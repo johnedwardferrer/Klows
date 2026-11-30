@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Klows colors (see CLAUDE.md "UI guidelines"). Use as bg-primary, text-ink, etc. */
+@theme {
+  --color-primary: #12533a;
+  --color-green: #1f7a54;
+  --color-green-soft: #dceedf;
+  --color-accent: #ffc533;
+  --color-ink: #14211a;
+  --color-muted: #5b6b61;
+  --color-bg: #f2f5f0;
+  --color-line: #e1e7df;
+  --color-error: #c2352b;
+
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
