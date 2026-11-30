@@ -1,0 +1,323 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+// ".ts" so scripts/test-orders.ts can import this file directly with Node.
+import { formatPrice } from "./format.ts";
+
+// Orders as the customer sees them: shapes from customer_orders(), status labels, the
+// timeline, and plain messages for place_order() / update_order_status() error codes.
+
+export type OrderStatus =
+  | "pending"
+  | "accepted"
+  | "preparing"
+  | "ready_for_pickup"
+  | "out_for_delivery"
+  | "completed"
+  | "declined"
+  | "cancelled";
+
+export type Fulfillment = "pickup" | "delivery";
+
+export type OrderItem = { product_id: string | null; name: string; price: number; qty: number };
+
+export type HistoryEntry = {
+  status: OrderStatus;
+  reason: string | null;
+  changed_by: string | null;
+  created_at: string;
+};
+
+export type CustomerOrder = {
+  id: number;
+  vendor_id: string;
+  vendor_name: string;
+  vendor_phone: string | null;
+  pickup_address: string | null; // null until the vendor accepts
+  status: OrderStatus;
+  fulfillment: Fulfillment;
+  delivery_address: string | null;
+  subtotal: number;
+  delivery_fee: number;
+  total: number;
+  payment_method: string;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+  items: OrderItem[];
+  timezone: string; // the vendor's, for showing times
+};
+
+export type TrackedOrder = CustomerOrder & { history: HistoryEntry[] };
+
+export const ENDED: OrderStatus[] = ["completed", "declined", "cancelled"];
+
+export function isActive(status: OrderStatus): boolean {
+  return !ENDED.includes(status);
+}
+
+// Short label for pills and lists.
+export const STATUS_TEXT: Record<OrderStatus, string> = {
+  pending: "Waiting for vendor",
+  accepted: "Accepted",
+  preparing: "Preparing",
+  ready_for_pickup: "Ready for pickup",
+  out_for_delivery: "On the way",
+  completed: "Completed",
+  declined: "Declined",
+  cancelled: "Cancelled",
+};
+
+// Pill tone per status. Red is for errors only, so declined/cancelled are neutral.
+export const STATUS_TONE: Record<OrderStatus, "open" | "busy" | "neutral"> = {
+  pending: "busy",
+  accepted: "open",
+  preparing: "open",
+  ready_for_pickup: "open",
+  out_for_delivery: "open",
+  completed: "neutral",
+  declined: "neutral",
+  cancelled: "neutral",
+};
+
+// The normal path of an order, depending on pickup or delivery.
+export function orderSteps(fulfillment: Fulfillment): OrderStatus[] {
+  return [
+    "pending",
+    "accepted",
+    "preparing",
+    fulfillment === "pickup" ? "ready_for_pickup" : "out_for_delivery",
+    "completed",
+  ];
+}
+
+export const STEP_TEXT: Record<OrderStatus, string> = {
+  pending: "Order placed",
+  accepted: "Accepted by the vendor",
+  preparing: "Preparing your order",
+  ready_for_pickup: "Ready for pickup",
+  out_for_delivery: "On the way to you",
+  completed: "Completed",
+  declined: "Declined by the vendor",
+  cancelled: "Cancelled",
+};
+
+export type TimelineStep = {
+  status: OrderStatus;
+  label: string;
+  state: "done" | "now" | "todo" | "ended";
+  at: string | null;
+  reason: string | null;
+};
+
+// Steps for the order timeline. A declined or cancelled order shows the steps it reached,
+// then the step that ended it (with the reason).
+export function timeline(order: TrackedOrder, viewerId: string | null): TimelineStep[] {
+  const firstAt = (s: OrderStatus) => order.history.find((h) => h.status === s) ?? null;
+  const steps = orderSteps(order.fulfillment);
+
+  if (order.status === "declined" || order.status === "cancelled") {
+    const reached = steps
+      .filter((s) => firstAt(s))
+      .map((s): TimelineStep => ({ status: s, label: STEP_TEXT[s], state: "done", at: firstAt(s)!.created_at, reason: null }));
+    const end = firstAt(order.status);
+    const byMe = !!end && !!viewerId && end.changed_by === viewerId;
+    const label =
+      order.status === "declined"
+        ? STEP_TEXT.declined
+        : byMe
+          ? "Cancelled by you"
+          : "Cancelled by the vendor";
+    return [...reached, { status: order.status, label, state: "ended", at: end?.created_at ?? null, reason: end?.reason ?? null }];
+  }
+
+  const now = steps.indexOf(order.status);
+  return steps.map((s, i): TimelineStep => {
+    const state = order.status === "completed" || i < now ? "done" : i === now ? "now" : "todo";
+    return { status: s, label: STEP_TEXT[s], state, at: firstAt(s)?.created_at ?? null, reason: null };
+  });
+}
+
+// Big line at the top of the tracking page, and the line under it.
+export function orderHeadline(order: TrackedOrder, viewerId: string | null): { title: string; text: string } {
+  const cash = `Pay ${formatPrice(order.total)} in cash`;
+  const end = order.history.find((h) => h.status === order.status);
+  const reason = end?.reason ? ` Reason: ${end.reason}.` : "";
+  switch (order.status) {
+    case "pending":
+      return {
+        title: "Waiting for the vendor to accept",
+        text: "You'll see the update here as soon as they answer. You can cancel while you wait.",
+      };
+    case "accepted":
+      return { title: "The vendor accepted your order", text: "They'll start preparing it soon." };
+    case "preparing":
+      return { title: "Your order is being prepared", text: order.fulfillment === "pickup" ? "We'll tell you when it's ready for pickup." : "We'll tell you when it's on the way." };
+    case "ready_for_pickup":
+      return { title: "Ready for pickup", text: `${cash} when you pick it up.` };
+    case "out_for_delivery":
+      return { title: "Your order is on the way", text: `${cash} when it arrives.` };
+    case "completed":
+      return { title: "Order completed", text: "Thank you for ordering on Klows!" };
+    case "declined":
+      return { title: "The vendor declined this order", text: `You weren't charged.${reason}` };
+    case "cancelled":
+      return {
+        title: end?.changed_by && end.changed_by === viewerId ? "You cancelled this order" : "The vendor cancelled this order",
+        text: `You weren't charged.${reason}`,
+      };
+  }
+}
+
+export function paymentText(fulfillment: Fulfillment): string {
+  return fulfillment === "pickup" ? "Cash on pickup" : "Cash on delivery";
+}
+
+// "2× Adobo rice, 1× Iced tea"
+export function itemSummary(items: OrderItem[]): string {
+  return items.map((i) => `${i.qty}× ${i.name}`).join(", ");
+}
+
+// --- Error messages ---
+
+export const PLACE_ORDER_CODES = [
+  "NOT_CUSTOMER",
+  "VENDOR_NOT_FOUND",
+  "STORE_CLOSED",
+  "OUTSIDE_HOURS",
+  "INVALID_FULFILLMENT",
+  "PICKUP_NOT_OFFERED",
+  "DELIVERY_NOT_OFFERED",
+  "ADDRESS_REQUIRED",
+  "EMPTY_CART",
+  "INVALID_ITEMS",
+  "INVALID_QTY",
+  "PRODUCT_NOT_FOUND",
+  "PRODUCT_UNAVAILABLE",
+  "BELOW_MIN_ORDER",
+  "FULLY_BOOKED",
+] as const;
+export type PlaceOrderCode = (typeof PLACE_ORDER_CODES)[number] | "NETWORK" | "UNKNOWN";
+
+export function toPlaceOrderCode(message: string | undefined): PlaceOrderCode {
+  return (PLACE_ORDER_CODES as readonly string[]).includes(message ?? "")
+    ? (message as PlaceOrderCode)
+    : "UNKNOWN";
+}
+
+// One clear message per place_order() error code.
+export function placeOrderMessage(
+  code: PlaceOrderCode,
+  ctx: { vendorName: string; minOrder: number; subtotal: number },
+): string {
+  const v = ctx.vendorName || "This store";
+  switch (code) {
+    case "STORE_CLOSED":
+      return `${v} is closed right now and isn't taking orders. Try again when it opens.`;
+    case "OUTSIDE_HOURS":
+      return `${v} is outside its opening hours right now. Check the store's hours and order when it's open.`;
+    case "FULLY_BOOKED":
+      return `${v} is full for today: it has reached its order limit. Try again tomorrow.`;
+    case "PRODUCT_UNAVAILABLE":
+      return "Some food in your cart isn't available anymore. Remove it and try again.";
+    case "PRODUCT_NOT_FOUND":
+      return "Some food in your cart is no longer on the menu. Remove it and try again.";
+    case "BELOW_MIN_ORDER": {
+      const short = Math.max(0, ctx.minOrder - ctx.subtotal);
+      return `${v}'s minimum order is ${formatPrice(ctx.minOrder)}.${short > 0 ? ` Add ${formatPrice(short)} more to order.` : ""}`;
+    }
+    case "VENDOR_NOT_FOUND":
+      return "This store is no longer on Klows. Clear your cart to order from another store.";
+    case "ADDRESS_REQUIRED":
+      return "Enter the address where the vendor should deliver your order.";
+    case "DELIVERY_NOT_OFFERED":
+      return `${v} doesn't deliver. Choose pickup instead.`;
+    case "PICKUP_NOT_OFFERED":
+      return `${v} doesn't offer pickup. Choose delivery instead.`;
+    case "INVALID_FULFILLMENT":
+      return "Choose pickup or delivery.";
+    case "EMPTY_CART":
+      return "Your cart is empty. Add some food first.";
+    case "INVALID_QTY":
+      return "Each item must have a quantity from 1 to 99.";
+    case "INVALID_ITEMS":
+      return "Something in your cart doesn't look right. Clear your cart and add the food again.";
+    case "NOT_CUSTOMER":
+      return "Only customer accounts can place orders.";
+    case "NETWORK":
+      return "We couldn't reach Klows. Check your connection and try again. Your order was not placed.";
+    case "UNKNOWN":
+      return "Something went wrong and your order was not placed. Please try again.";
+  }
+}
+
+export function minOrderMessage(vendorName: string, minOrder: number, shortBy: number): string {
+  return `${vendorName}'s minimum order is ${formatPrice(minOrder)}. Add ${formatPrice(shortBy)} more to order.`;
+}
+
+export function cancelOrderMessage(code: string | undefined): string {
+  if (code === "INVALID_TRANSITION") {
+    return "The vendor has already answered this order, so it can't be cancelled here. Contact the vendor if you need to change it.";
+  }
+  if (code === "ORDER_NOT_FOUND") return "We couldn't find this order.";
+  return "We couldn't cancel the order. Check your connection and try again.";
+}
+
+// --- Loading (works with the server client and the browser client) ---
+
+type OrderRow = Omit<CustomerOrder, "timezone">;
+
+function numericOrder(row: OrderRow, timezone: string): CustomerOrder {
+  return {
+    ...row,
+    id: Number(row.id),
+    subtotal: Number(row.subtotal),
+    delivery_fee: Number(row.delivery_fee),
+    total: Number(row.total),
+    items: (row.items ?? []).map((i) => ({ ...i, price: Number(i.price), qty: Number(i.qty) })),
+    timezone,
+  };
+}
+
+async function timezones(supabase: SupabaseClient, vendorIds: string[]): Promise<Map<string, string>> {
+  if (!vendorIds.length) return new Map();
+  // vendors.timezone is a public column (never select('*') on vendors).
+  const { data, error } = await supabase.from("vendors").select("id, timezone").in("id", vendorIds);
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((v) => [v.id as string, v.timezone as string]));
+}
+
+// All of the customer's orders, newest first.
+export async function loadMyOrders(supabase: SupabaseClient): Promise<CustomerOrder[]> {
+  const { data, error } = await supabase.rpc("customer_orders");
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as OrderRow[];
+  const tz = await timezones(supabase, [...new Set(rows.map((r) => r.vendor_id))]);
+  return rows.map((r) => numericOrder(r, tz.get(r.vendor_id) ?? "UTC"));
+}
+
+// One order with its status history, or null when it isn't the customer's.
+export async function loadMyOrder(supabase: SupabaseClient, orderId: number): Promise<TrackedOrder | null> {
+  const [orderRes, historyRes] = await Promise.all([
+    supabase.rpc("customer_orders", { p_order_id: orderId }),
+    supabase
+      .from("order_status_history")
+      .select("status, reason, changed_by, created_at")
+      .eq("order_id", orderId)
+      .order("id"),
+  ]);
+  if (orderRes.error) throw new Error(orderRes.error.message);
+  if (historyRes.error) throw new Error(historyRes.error.message);
+  const row = ((orderRes.data ?? []) as OrderRow[])[0];
+  if (!row) return null;
+  const tz = await timezones(supabase, [row.vendor_id]);
+  return {
+    ...numericOrder(row, tz.get(row.vendor_id) ?? "UTC"),
+    history: (historyRes.data ?? []) as HistoryEntry[],
+  };
+}
+
+// Order numbers are positive whole numbers; anything else is "not found".
+export function parseOrderId(value: string): number | null {
+  if (!/^\d{1,15}$/.test(value)) return null;
+  const n = Number(value);
+  return n > 0 ? n : null;
+}

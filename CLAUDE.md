@@ -34,6 +34,10 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
   real login/sign-up/logout/redirect checks against a running app (`npm run dev` first; set
   `AUTH_TEST_URL` if not `http://localhost:3000`). Throwaway `@klows-authtest.test` users.
   Run it after any auth or routing change.
+- `npm run test:orders` â€” runs `scripts/test-orders.ts`: unit tests for the cart and order texts,
+  then real orders against the linked project using ONLY its own throwaway store and users
+  (`@klows-ordertest.test`, never the seeded demo stores), deleted afterwards even on failure.
+  Run it after any cart, checkout or order change.
 
 ## Environment variables
 
@@ -62,7 +66,8 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
   `requireRole('customer' | 'vendor')` first; RLS stays the data security boundary.
   (`requireRole` is wrapped in React `cache()`, so a layout and its page share one lookup.)
 - Customer screens live in `src/app/(customer)/`: `/home`, `/browse` (`?q=&cat=&tab=food&open=1&view=map`),
-  `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/orders`, `/account`. The storefront is
+  `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
+  (tracking; `?placed=1` adds the confirmation), `/account`. The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
 
 ## Data model (Supabase, all tables have RLS ON)
@@ -134,6 +139,16 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
   cancelled orders free a slot;
   completed orders still count.
 - One vendor per cart. Adding from another vendor asks to start a new cart.
+  - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1â€“99 per item, money in centavos);
+    saved in localStorage per user (`src/lib/cart-store.ts`, key `klows.cart.v1.<userId>`) and
+    shared by `CartProvider` (customer layout), which also shows the "Start a new cart?" sheet
+    and the "Added" toast. The mango "+" adds 1 at once; the product page adds the chosen qty.
+  - Cart and checkout re-check the store and products from the database (`useCartCheck`) and
+    block checkout when the store is closed/full, an item is gone or unavailable, or the
+    subtotal is below the minimum. `place_order()` still checks everything.
+  - Checkout calls the `placeOrder` Server Action (`src/app/(customer)/checkout/actions.ts`),
+    sending only product ids and quantities. Error codes become messages in one place:
+    `placeOrderMessage()` in `src/lib/orders.ts`.
 - Cash only. No payment gateway, no GCash.
 - Fulfillment: customer pickup or seller-managed delivery. No riders.
 
@@ -171,6 +186,9 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 
 - Supabase Realtime on `orders` for status changes and new orders, PLUS a 10-second refresh and a
   refresh when the page becomes visible again, as a backup (phones sleep).
+  - As built (Step 6): `useLiveOrders(refetch, orderId?)` in `src/components/use-live-orders.ts`
+    does all three; every event just calls `refetch`. Reuse it for the vendor screens.
+    Order times are shown in the vendor's time zone (`formatClock`/`formatDateTime`).
 
 ## UI guidelines
 

@@ -1,0 +1,77 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useRef, useState } from "react";
+import { OrderStatusPill } from "@/components/customer/order-parts";
+import { Icon } from "@/components/icons";
+import { Notice } from "@/components/ui/notice";
+import { useLiveOrders } from "@/components/use-live-orders";
+import { formatDateTime, formatPrice } from "@/lib/format";
+import { isActive, itemSummary, loadMyOrders, type CustomerOrder } from "@/lib/orders";
+import { createClient } from "@/lib/supabase/client";
+
+// Order history: active orders first, then past ones. Kept up to date live.
+export function OrdersList({ initial }: { initial: CustomerOrder[] }) {
+  const [orders, setOrders] = useState(initial);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const seq = useRef(0);
+
+  const refetch = useCallback(async () => {
+    const mine = ++seq.current;
+    try {
+      const fresh = await loadMyOrders(createClient());
+      if (mine !== seq.current) return;
+      setOrders(fresh);
+      setRefreshFailed(false);
+    } catch (err) {
+      if (mine !== seq.current) return;
+      console.error("Refreshing orders failed:", err);
+      setRefreshFailed(true);
+    }
+  }, []);
+  useLiveOrders(refetch);
+
+  const active = orders.filter((o) => isActive(o.status));
+  const past = orders.filter((o) => !isActive(o.status));
+
+  return (
+    <div className="px-4 pt-4">
+      {refreshFailed && <Notice tone="error">We couldn&apos;t refresh your orders. Trying again…</Notice>}
+      {active.length > 0 && <Group title="Active" orders={active} />}
+      {past.length > 0 && <Group title="Past orders" orders={past} />}
+    </div>
+  );
+}
+
+function Group({ title, orders }: { title: string; orders: CustomerOrder[] }) {
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 text-[17px] font-bold tracking-tight">{title}</h2>
+      <ul className="grid gap-3">
+        {orders.map((o) => (
+          <li key={o.id}>
+            <Link href={`/orders/${o.id}`} className="block rounded-card bg-surface p-4 shadow-card active:scale-[.99]">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="truncate font-bold">{o.vendor_name}</div>
+                  <div className="text-[13px] text-muted">
+                    #{o.id} · {formatDateTime(o.created_at, o.timezone)}
+                  </div>
+                </div>
+                <OrderStatusPill status={o.status} />
+              </div>
+              <p className="mt-2 line-clamp-2 text-[14px] text-muted">{itemSummary(o.items)}</p>
+              <div className="mt-2 flex items-center justify-between">
+                <span className="font-bold">{formatPrice(o.total)}</span>
+                <span className="flex items-center gap-1 text-sm font-semibold text-primary">
+                  {isActive(o.status) ? "Track order" : "View order"}
+                  <Icon name="chev" className="h-4 w-4" />
+                </span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

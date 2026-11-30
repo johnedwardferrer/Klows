@@ -42,6 +42,8 @@ const PATHS = {
     </>
   ),
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
   store: <path d="M4 10l1.5-6h13L20 10M5 10v10h14V10M4 10h16M10 20v-5h4v5" />,
   bike: (
     <>

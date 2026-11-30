@@ -1,32 +1,18 @@
 import Link from "next/link";
 import { FoodArt } from "@/components/food-art";
-import { Icon } from "@/components/icons";
 import { categoryOf } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { STATUS_LABEL, vendorStatus, type NearbyVendor, type Product } from "@/lib/vendors";
+import { AddButton } from "./add-button";
 import { Pill } from "./status-pill";
 
-type VendorState = Pick<NearbyVendor, "name" | "is_open" | "open_now" | "full_today">;
+type VendorState = Pick<NearbyVendor, "id" | "name" | "is_open" | "open_now" | "full_today">;
 
 // Why a product can't be ordered right now, or null when it can.
 export function productBlock(product: Product, vendor: VendorState): string | null {
   if (!product.is_available) return "Unavailable";
   const status = vendorStatus(vendor);
   return status === "open" ? null : STATUS_LABEL[status];
-}
-
-// The mango "+" button. Until the cart arrives (Step 6) it opens the product page,
-// where the quantity is picked.
-function AddButton({ product }: { product: Product }) {
-  return (
-    <Link
-      href={`/product/${product.id}`}
-      aria-label={`Choose how many ${product.name}`}
-      className="relative z-[2] grid h-11 w-11 flex-none place-items-center rounded-full bg-accent text-on-accent active:scale-95"
-    >
-      <Icon name="plus" />
-    </Link>
-  );
 }
 
 // Grid card (Home "Popular food", Browse "Food" tab).
@@ -52,7 +38,7 @@ export function ProductCard({ product, vendor }: { product: Product; vendor: Ven
       <div className="mx-1 truncate text-[12.5px] text-muted">{vendor.name}</div>
       <div className="mx-1 mt-auto flex items-center justify-between pt-2">
         <span className="text-base font-bold">{formatPrice(product.price)}</span>
-        {!block && <AddButton product={product} />}
+        {!block && <AddButton product={product} vendor={vendor} />}
       </div>
     </div>
   );
@@ -82,7 +68,7 @@ export function ProductRow({ product, vendor }: { product: Product; vendor: Vend
           )}
         </div>
       </div>
-      {!block && <AddButton product={product} />}
+      {!block && <AddButton product={product} vendor={vendor} />}
     </div>
   );
 }

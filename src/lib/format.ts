@@ -44,3 +44,21 @@ export function formatTime(value: string): string {
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return m ? `${h12}:${String(m).padStart(2, "0")} ${suffix}` : `${h12} ${suffix}`;
 }
+
+// Order times are shown in the vendor's time zone, so the server and the phone print the
+// same thing. "2:15 PM"
+export function formatClock(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-PH", { timeZone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+}
+
+// "Mon, Nov 30, 2:15 PM"
+export function formatDateTime(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}

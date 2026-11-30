@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActionBar } from "@/components/customer/action-bar";
 import { EmptyState } from "@/components/customer/empty-state";
 import { Pill } from "@/components/customer/status-pill";
 import { TopBar } from "@/components/customer/top-bar";
@@ -124,18 +125,13 @@ export default async function ProductPage({ params }: Props) {
       </div>
 
       {ok ? (
-        <ProductActions price={product.price} />
+        <ProductActions product={product} vendor={{ id: vendor.id, name: vendor.name }} />
       ) : (
-        <div className="fixed inset-x-0 bottom-[calc(63px+env(safe-area-inset-bottom))] z-[950] border-t border-line bg-surface">
-          <div className="mx-auto max-w-xl px-4 py-3">
-            <Link
-              href={`/store/${vendor.id}`}
-              className={buttonClass("secondary", "w-full")}
-            >
-              See other food from this vendor
-            </Link>
-          </div>
-        </div>
+        <ActionBar>
+          <Link href={`/store/${vendor.id}`} className={buttonClass("secondary", "w-full")}>
+            See other food from this vendor
+          </Link>
+        </ActionBar>
       )}
     </main>
   );

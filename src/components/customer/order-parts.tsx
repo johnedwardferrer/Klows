@@ -1,0 +1,97 @@
+import { Icon } from "@/components/icons";
+import { formatClock, formatPrice } from "@/lib/format";
+import { STATUS_TEXT, STATUS_TONE, type OrderItem, type OrderStatus, type TimelineStep } from "@/lib/orders";
+import { Pill } from "./status-pill";
+
+// Small pieces shared by the order screens.
+
+export function OrderStatusPill({ status }: { status: OrderStatus }) {
+  return <Pill tone={STATUS_TONE[status]}>{STATUS_TEXT[status]}</Pill>;
+}
+
+// Order timeline (prototype .tl): done steps get a check, the current step a ring.
+export function Timeline({ steps, timeZone }: { steps: TimelineStep[]; timeZone: string }) {
+  return (
+    <ol className="grid">
+      {steps.map((s, i) => {
+        const last = i === steps.length - 1;
+        const dot =
+          s.state === "done"
+            ? "bg-primary text-white"
+            : s.state === "now"
+              ? "bg-surface ring-[3px] ring-primary ring-inset"
+              : s.state === "ended"
+                ? "bg-muted text-white"
+                : "bg-line";
+        return (
+          <li key={s.status} className="relative flex gap-3 pb-4 last:pb-0" aria-current={s.state === "now" ? "step" : undefined}>
+            {!last && (
+              <span
+                aria-hidden="true"
+                className={`absolute top-7 bottom-0 left-[13px] w-0.5 ${s.state === "done" ? "bg-primary" : "bg-line"}`}
+              />
+            )}
+            <span className={`relative grid h-7 w-7 flex-none place-items-center rounded-full ${dot}`}>
+              {s.state === "done" && <Icon name="check" className="h-4 w-4" />}
+              {s.state === "ended" && <Icon name="x" className="h-4 w-4" />}
+              {s.state === "now" && <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-primary" />}
+            </span>
+            <div className="min-w-0 pt-0.5">
+              <div className={`font-semibold ${s.state === "todo" ? "text-muted" : ""}`}>{s.label}</div>
+              {(s.at || s.reason) && (
+                <div className="text-[13px] text-muted">
+                  {s.at && formatClock(s.at, timeZone)}
+                  {s.at && s.reason && " · "}
+                  {s.reason && `Reason: ${s.reason}`}
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function ItemLines({ items }: { items: OrderItem[] }) {
+  return (
+    <ul className="grid gap-2 text-[15px]">
+      {items.map((i, n) => (
+        <li key={`${i.product_id}-${n}`} className="flex gap-2">
+          <span className="w-8 flex-none font-semibold text-muted">{i.qty}×</span>
+          <span className="min-w-0 flex-1">{i.name}</span>
+          <span className="font-semibold">{formatPrice(i.price * i.qty)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Totals({
+  subtotal,
+  deliveryFee,
+  total,
+  delivery,
+}: {
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  delivery: boolean;
+}) {
+  return (
+    <dl className="grid gap-1.5 text-[15px]">
+      <div className="flex justify-between">
+        <dt className="text-muted">Subtotal</dt>
+        <dd>{formatPrice(subtotal)}</dd>
+      </div>
+      <div className="flex justify-between">
+        <dt className="text-muted">{delivery ? "Delivery fee" : "Pickup"}</dt>
+        <dd>{deliveryFee > 0 ? formatPrice(deliveryFee) : "Free"}</dd>
+      </div>
+      <div className="flex justify-between text-lg font-bold">
+        <dt>Total</dt>
+        <dd>{formatPrice(total)}</dd>
+      </div>
+    </dl>
+  );
+}
