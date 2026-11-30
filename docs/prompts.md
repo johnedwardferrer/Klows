@@ -197,6 +197,39 @@ Show me the plan first.
 
 ---
 
+Step 10b — Product options
+
+Customers choose a size, sugar level, or add-ons, like on Grab and Foodpanda. Do it right after Step 10, because both change place_order(), and before Step 11, so the seeded past orders include options. About 1.5 to 2 days.
+
+text
+Read CLAUDE.md. Step 10b: product options (like size, sugar level, add-ons). First add
+"Step 10b Product options" to the roadmap in CLAUDE.md and docs/prompts.md.
+
+- Tables: option_groups (product_id, name, kind 'one' or 'many', required, max_choices for 'many',
+  sort_order) and options (group_id, name, extra_price >= 0, is_available, sort_order).
+  RLS: anyone signed in can read; only the product's vendor can change them.
+- order_items saves the chosen options as a copy (group name, option name, extra price), like name
+  and price already are. Item price = base price + chosen extras.
+- place_order() checks options in the database: each option belongs to that product and is
+  available; every required group has a choice; 'one' groups have exactly one; 'many' groups stay
+  within max_choices. It works out every price itself and never trusts prices from the browser.
+  New error codes with clear messages (for example "Choose a size for Iced Coffee").
+- Product page: radio buttons for 'one' groups, checkboxes for 'many' groups, "Required" labels,
+  extra prices, and a live total. "Add to cart" stays disabled until required groups are chosen.
+- Cart: the same product with different options is a separate line, with the options under the
+  name. Old carts saved in the browser without options must still work.
+- Vendor: in the product editor, add, edit, reorder, and remove option groups and options, and mark
+  an option unavailable. Order details show each item's options clearly.
+- The Step 9 budget filter and "Lowest price" sort use the base price.
+- Seed: options on a few drinks (size, sugar level) and rice meals (extra rice, extra egg).
+- Tests with throwaway data only: missing required choice, an option from another product, too many
+  choices, and the right total. Check at 360 px. Commit before and after, push.
+  Show me the plan first.
+
+Done when: an iced coffee with Large and an extra shot shows the right price in the cart and on the order; the vendor phone shows those options on the order; ordering without a required choice is blocked with a clear message.
+
+## If time runs out: skip options and add only a "Note for this item" box (for example "less sugar"); it takes about an hour.
+
 ## Step 11 — Ratings and reviews
 
 ```text
