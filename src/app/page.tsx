@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Brand } from "@/components/brand";
+
 const features = [
   {
     emoji: "📍",
@@ -20,15 +23,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col">
       <header className="bg-primary px-5 pt-10 pb-12 text-white sm:rounded-b-3xl">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-2xl font-extrabold text-primary"
-          >
-            K
-          </span>
-          <span className="text-2xl font-extrabold tracking-tight">Klows</span>
-        </div>
+        <Brand />
         <h1 className="mt-8 text-3xl leading-tight font-extrabold tracking-tight">
           Home-cooked food from your neighbors in Imus
         </h1>
@@ -58,6 +53,21 @@ export default function Home() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-label="Get started" className="mt-6 grid gap-3 px-4">
+        <Link
+          href="/signup"
+          className="flex min-h-[50px] items-center justify-center rounded-[14px] bg-accent px-5 text-base font-bold text-ink"
+        >
+          Create account
+        </Link>
+        <Link
+          href="/login"
+          className="flex min-h-[50px] items-center justify-center rounded-[14px] bg-white px-5 text-base font-bold text-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
+        >
+          Log in
+        </Link>
       </section>
 
       <footer className="mt-auto px-5 pt-10 pb-8 text-center text-sm text-muted">

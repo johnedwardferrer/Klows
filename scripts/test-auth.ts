@@ -1,0 +1,493 @@
+// Login, sign-up and role-routing test. Run with: npm run test:auth
+//
+// Part 1 (unit): parseRole, the redirect rules, and getViewer with fake Supabase clients
+//   (role query errors/throws, missing profile, invalid role, bad session).
+// Part 2 (integration): real HTTP requests to a running app (AUTH_TEST_URL, default
+//   http://localhost:3000; start it with `npm run dev` first). Posts the real login,
+//   sign-up and logout forms, like a browser without JavaScript.
+//   Creates throwaway users (@klows-authtest.test) and deletes them afterwards.
+//   SUPABASE_SECRET_KEY is used only here, for setup and cleanup.
+
+import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { parseRole, redirectFor, type Viewer } from "../src/lib/auth/roles.ts";
+import { getViewer } from "../src/lib/auth/viewer.ts";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const secretKey = process.env.SUPABASE_SECRET_KEY;
+const BASE = (process.env.AUTH_TEST_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
+if (!url || !publishableKey || !secretKey) {
+  console.error(
+    "Missing NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY in .env.local",
+  );
+  process.exit(1);
+}
+
+const DOMAIN = "@klows-authtest.test";
+const PASSWORD = `Test-${crypto.randomUUID()}`;
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(url, secretKey, noSession);
+
+let passed = 0;
+let failed = 0;
+
+function check(name: string, ok: boolean, detail?: unknown) {
+  if (ok) {
+    passed++;
+    console.log(`  PASS  ${name}`);
+  } else {
+    failed++;
+    console.log(`  FAIL  ${name}`, detail ?? "");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Part 1: unit tests
+// ---------------------------------------------------------------------------
+
+function unitTests() {
+  console.log("\nparseRole");
+  check("accepts customer", parseRole("customer") === "customer");
+  check("accepts vendor", parseRole("vendor") === "vendor");
+  for (const bad of ["admin", "Vendor", " vendor", "vendor ", "", null, undefined, 1, {}, ["vendor"]]) {
+    check(`rejects ${JSON.stringify(bad) ?? "undefined"}`, parseRole(bad) === null);
+  }
+
+  console.log("\nredirect rules");
+  const anon: Viewer = { kind: "anon" };
+  const unknown: Viewer = { kind: "unknown", userId: "u" };
+  const customer: Viewer = { kind: "user", userId: "u", role: "customer" };
+  const vendor: Viewer = { kind: "user", userId: "u", role: "vendor" };
+
+  const table: [string, Viewer, string | null][] = [
+    ["/", anon, null],
+    ["/login", anon, null],
+    ["/signup", anon, null],
+    ["/home", anon, "/login"],
+    ["/orders/1001", anon, "/login"],
+    ["/vendor", anon, "/login"],
+    ["/vendor/orders", anon, "/login"],
+
+    ["/", customer, "/home"],
+    ["/login", customer, "/home"],
+    ["/signup", customer, "/home"],
+    ["/home", customer, null],
+    ["/browse", customer, null],
+    ["/vendor", customer, "/home"],
+    ["/vendor/products", customer, "/home"],
+    ["/vendorx", customer, null], // not a vendor page
+
+    ["/", vendor, "/vendor"],
+    ["/login", vendor, "/vendor"],
+    ["/home", vendor, "/vendor"],
+    ["/cart", vendor, "/vendor"],
+    ["/vendor", vendor, null],
+    ["/vendor/orders", vendor, null],
+
+    // Logged in, role unknown: blocked everywhere protected, public pages stay open.
+    ["/", unknown, null],
+    ["/login", unknown, null],
+    ["/signup", unknown, null],
+    ["/home", unknown, "/login?error=account"],
+    ["/vendor", unknown, "/login?error=account"],
+  ];
+  for (const [path, viewer, expected] of table) {
+    const label = viewer.kind === "user" ? viewer.role : viewer.kind;
+    const got = redirectFor(path, viewer);
+    check(`${label} ${path} -> ${expected ?? "allowed"}`, got === expected, got);
+  }
+
+  // No redirect loops: following redirects always ends within 1 hop.
+  const paths = ["/", "/login", "/signup", "/home", "/browse", "/vendor", "/vendor/orders"];
+  let loops = 0;
+  for (const viewer of [anon, unknown, customer, vendor]) {
+    for (const start of paths) {
+      const first = redirectFor(start, viewer);
+      if (first && redirectFor(new URL(first, "http://x").pathname, viewer) !== null) loops++;
+    }
+  }
+  check("no redirect chains or loops for any viewer", loops === 0, loops);
+}
+
+// A fake Supabase client: just enough for getViewer().
+function fakeClient(opts: {
+  claims?: () => Promise<unknown>;
+  profile?: () => Promise<unknown>;
+}): SupabaseClient {
+  const query = {
+    select: () => query,
+    eq: () => query,
+    maybeSingle: opts.profile ?? (async () => ({ data: null, error: null })),
+  };
+  return {
+    auth: { getClaims: opts.claims ?? (async () => ({ data: { claims: { sub: "user-1" } }, error: null })) },
+    from: () => query,
+  } as unknown as SupabaseClient;
+}
+
+async function viewerTests() {
+  console.log("\ngetViewer (fail closed)");
+  const quiet = console.error;
+  console.error = () => {}; // the code under test logs failures on purpose
+
+  const cases: [string, Parameters<typeof fakeClient>[0], string][] = [
+    ["valid vendor profile -> vendor", { profile: async () => ({ data: { role: "vendor" }, error: null }) }, "user:vendor"],
+    ["valid customer profile -> customer", { profile: async () => ({ data: { role: "customer" }, error: null }) }, "user:customer"],
+    ["role query error -> unknown", { profile: async () => ({ data: null, error: { message: "boom" } }) }, "unknown"],
+    ["role query throws -> unknown", { profile: async () => { throw new Error("network"); } }, "unknown"],
+    ["missing profile -> unknown", { profile: async () => ({ data: null, error: null }) }, "unknown"],
+    ["invalid role 'admin' -> unknown", { profile: async () => ({ data: { role: "admin" }, error: null }) }, "unknown"],
+    ["null role -> unknown", { profile: async () => ({ data: { role: null }, error: null }) }, "unknown"],
+    ["getClaims error -> anon", { claims: async () => ({ data: null, error: { message: "expired" } }) }, "anon"],
+    ["getClaims throws -> anon", { claims: async () => { throw new Error("network"); } }, "anon"],
+    ["no claims (logged out) -> anon", { claims: async () => ({ data: null, error: null }) }, "anon"],
+    ["claims without sub -> anon", { claims: async () => ({ data: { claims: {} }, error: null }) }, "anon"],
+  ];
+  for (const [name, opts, expected] of cases) {
+    const v = await getViewer(fakeClient(opts));
+    const got = v.kind === "user" ? `user:${v.role}` : v.kind;
+    check(name, got === expected, got);
+  }
+  console.error = quiet;
+}
+
+// ---------------------------------------------------------------------------
+// Part 2: integration tests against the running app
+// ---------------------------------------------------------------------------
+
+// Minimal cookie jar for one "browser".
+class Jar {
+  cookies = new Map<string, string>();
+
+  update(res: Response) {
+    for (const line of res.headers.getSetCookie()) {
+      const [pair, ...attrs] = line.split(";").map((s) => s.trim());
+      const eq = pair.indexOf("=");
+      const name = pair.slice(0, eq);
+      const value = pair.slice(eq + 1);
+      const gone =
+        !value ||
+        attrs.some((a) => /^max-age=0$/i.test(a)) ||
+        attrs.some((a) => /^expires=/i.test(a) && new Date(a.slice(8)) < new Date());
+      if (gone) this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
+  }
+
+  header() {
+    return [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+  }
+
+  authCookieNames() {
+    return [...this.cookies.keys()].filter((k) => /^sb-.+-auth-token(\.\d+)?$/.test(k));
+  }
+
+  // Reads the Supabase session stored in the (possibly chunked) auth cookie.
+  readSession(): Record<string, unknown> {
+    const names = this.authCookieNames().sort((a, b) => chunkIndex(a) - chunkIndex(b));
+    const raw = names.map((n) => this.cookies.get(n)).join("");
+    const json = raw.startsWith("base64-")
+      ? Buffer.from(raw.slice(7), "base64url").toString("utf8")
+      : decodeURIComponent(raw);
+    return JSON.parse(json);
+  }
+
+  // Replaces the session with a modified copy (stored as one unchunked cookie).
+  writeSession(session: Record<string, unknown>) {
+    const names = this.authCookieNames();
+    const base = names[0].replace(/\.\d+$/, "");
+    for (const n of names) this.cookies.delete(n);
+    this.cookies.set(base, "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"));
+  }
+
+  clone() {
+    const j = new Jar();
+    j.cookies = new Map(this.cookies);
+    return j;
+  }
+}
+
+function chunkIndex(name: string) {
+  const m = name.match(/\.(\d+)$/);
+  return m ? Number(m[1]) : -1;
+}
+
+type Result = { status: number; location: string | null; body: string };
+
+async function request(path: string, jar: Jar, init: RequestInit = {}): Promise<Result> {
+  const res = await fetch(BASE + path, {
+    ...init,
+    redirect: "manual",
+    headers: { ...(init.headers ?? {}), cookie: jar.header() },
+  });
+  jar.update(res);
+  const loc = res.headers.get("location");
+  const location = loc ? new URL(loc, BASE).pathname + new URL(loc, BASE).search : null;
+  return { status: res.status, location, body: await res.text() };
+}
+
+function decodeHtml(s: string) {
+  return s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
+// Loads a page, finds its Nth form, fills in the fields, and submits it the way a
+// browser without JavaScript would (Next.js progressive-enhancement form post).
+async function submitForm(
+  pagePath: string,
+  jar: Jar,
+  fields: Record<string, string>,
+  formIndex = 0,
+): Promise<Result> {
+  const page = await request(pagePath, jar);
+  const forms = page.body.match(/<form[\s\S]*?<\/form>/g) ?? [];
+  const form = forms[formIndex];
+  if (!form) throw new Error(`No form #${formIndex} on ${pagePath} (status ${page.status})`);
+
+  const body = new FormData();
+  for (const m of form.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?\/?>/g)) {
+    body.append(decodeHtml(m[1]), decodeHtml(m[2] ?? ""));
+  }
+  for (const [k, v] of Object.entries(fields)) body.append(k, v);
+  return request(pagePath, jar, { method: "POST", body, headers: { origin: BASE } });
+}
+
+const text = (r: Result) => decodeHtml(r.body);
+
+async function expectRedirect(name: string, path: string, jar: Jar, to: string | null) {
+  const r = await request(path, jar);
+  if (to === null) check(`${name}: ${path} opens`, r.status === 200, `${r.status} ${r.location ?? ""}`);
+  else check(`${name}: ${path} -> ${to}`, r.status >= 300 && r.status < 400 && r.location === to, `${r.status} ${r.location}`);
+}
+
+async function deleteTestUsers() {
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    for (const user of data.users) {
+      if (user.email?.endsWith(DOMAIN)) {
+        const { error: delError } = await admin.auth.admin.deleteUser(user.id);
+        if (delError) throw delError;
+      }
+    }
+    if (data.users.length < 1000) break;
+  }
+}
+
+async function makeUser(name: string, role: "customer" | "vendor") {
+  const email = `${name}${DOMAIN}`;
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password: PASSWORD,
+    email_confirm: true,
+    user_metadata: { role, full_name: `Test ${name}`, phone: "0917 000 0000" },
+  });
+  if (error) throw new Error(`createUser ${email}: ${error.message}`);
+  return { id: data.user.id, email };
+}
+
+async function login(email: string, jar = new Jar()) {
+  const r = await submitForm("/login", jar, { email, password: PASSWORD });
+  return { jar, r };
+}
+
+async function profileRole(userId: string) {
+  const { data } = await admin.from("profiles").select("role, full_name, phone").eq("id", userId).maybeSingle();
+  return data;
+}
+
+async function integrationTests() {
+  try {
+    await fetch(BASE + "/", { redirect: "manual" });
+  } catch {
+    console.log(`\nSKIPPED integration tests: no app running at ${BASE}. Start it with \`npm run dev\`.`);
+    failed++;
+    return;
+  }
+
+  await deleteTestUsers();
+  try {
+    const customer = await makeUser("customer", "customer");
+    const vendor = await makeUser("vendor", "vendor");
+    const tamper = await makeUser("tamper", "customer");
+    const orphan = await makeUser("orphan", "customer");
+
+    console.log("\nlogged out");
+    const anon = new Jar();
+    for (const p of ["/", "/login", "/signup"]) await expectRedirect("anon", p, anon, null);
+    for (const p of ["/home", "/orders", "/vendor", "/vendor/orders"]) await expectRedirect("anon", p, anon, "/login");
+
+    console.log("\nlogin form");
+    {
+      const r = await submitForm("/login", new Jar(), { email: customer.email, password: "wrong-password" });
+      check("wrong password shows an error", r.status === 200 && text(r).includes("Wrong email or password."), r.status);
+    }
+    {
+      const jar = new Jar();
+      const r = await submitForm("/login", jar, { email: "", password: "" });
+      check("empty form shows an error", r.status === 200 && text(r).includes("Enter your email and password."), r.status);
+      check("failed login sets no session", jar.authCookieNames().length === 0, jar.authCookieNames());
+    }
+
+    console.log("\ncustomer");
+    const c = await login(customer.email);
+    check("customer login -> /home", c.r.status === 303 && c.r.location === "/home", `${c.r.status} ${c.r.location}`);
+    await expectRedirect("customer", "/home", c.jar, null);
+    for (const p of ["/vendor", "/vendor/orders", "/login", "/signup", "/"]) {
+      await expectRedirect("customer", p, c.jar, "/home");
+    }
+
+    console.log("\nvendor");
+    const v = await login(vendor.email);
+    check("vendor login -> /vendor", v.r.status === 303 && v.r.location === "/vendor", `${v.r.status} ${v.r.location}`);
+    await expectRedirect("vendor", "/vendor", v.jar, null);
+    for (const p of ["/home", "/browse", "/login", "/"]) await expectRedirect("vendor", p, v.jar, "/vendor");
+
+    console.log("\nrole in user_metadata is ignored");
+    {
+      const client = createClient(url!, publishableKey!, noSession);
+      const { error: signInError } = await client.auth.signInWithPassword({ email: tamper.email, password: PASSWORD });
+      const { error: updError } = await client.auth.updateUser({ data: { role: "vendor" } });
+      check("user can edit their own metadata (setup)", !signInError && !updError, signInError ?? updError);
+      const t = await login(tamper.email);
+      check("tampered user still goes to /home", t.r.location === "/home", t.r.location);
+      await expectRedirect("tampered", "/vendor", t.jar, "/home");
+      check("profiles.role is still customer", (await profileRole(tamper.id))?.role === "customer");
+    }
+
+    console.log("\nsession problems");
+    {
+      // Expired access token and an unusable refresh token: treated as logged out.
+      const expired = c.jar.clone();
+      const s = expired.readSession();
+      expired.writeSession({ ...s, expires_at: Math.floor(Date.now() / 1000) - 3600, refresh_token: "not-a-real-token" });
+      await expectRedirect("expired session", "/home", expired, "/login");
+      await expectRedirect("expired session", "/login", expired, null);
+
+      // Forged access token that has not "expired": signature check fails.
+      const forged = c.jar.clone();
+      const fs = forged.readSession();
+      const [h, p] = String(fs.access_token).split(".");
+      const claims = JSON.parse(Buffer.from(p, "base64url").toString());
+      const fakeToken = `${h}.${Buffer.from(JSON.stringify({ ...claims, sub: vendor.id })).toString("base64url")}.invalidsignature`;
+      forged.writeSession({ ...fs, access_token: fakeToken, expires_at: Math.floor(Date.now() / 1000) + 3600 });
+      await expectRedirect("forged token", "/vendor", forged, "/login");
+      await expectRedirect("forged token", "/home", forged, "/login");
+
+      const garbage = new Jar();
+      garbage.cookies.set(c.jar.authCookieNames()[0].replace(/\.\d+$/, ""), "base64-bm90IGpzb24");
+      await expectRedirect("garbage cookie", "/home", garbage, "/login");
+      await expectRedirect("garbage cookie", "/", garbage, null);
+    }
+
+    console.log("\nmissing profile (fail closed, no loop)");
+    {
+      const o = await login(orphan.email);
+      check("orphan logs in while the profile exists", o.r.location === "/home", o.r.location);
+      const { error } = await admin.from("profiles").delete().eq("id", orphan.id);
+      check("profile deleted (setup)", !error, error);
+
+      await expectRedirect("no profile", "/home", o.jar, "/login?error=account");
+      await expectRedirect("no profile", "/vendor", o.jar, "/login?error=account");
+      const errPage = await request("/login?error=account", o.jar);
+      check("no profile: /login?error=account opens with a message", errPage.status === 200 && text(errPage).includes("load your account"), errPage.status);
+      await expectRedirect("no profile", "/", o.jar, null);
+
+      // Logging in again fails closed and leaves no session behind.
+      const again = await login(orphan.email);
+      check("no profile: login shows an error", again.r.status === 200 && text(again.r).includes("load your account"), `${again.r.status} ${again.r.location}`);
+      check("no profile: login leaves no session", again.jar.authCookieNames().length === 0, again.jar.authCookieNames());
+
+      // The "Log out" button on the error page works.
+      const out = await submitForm("/login?error=account", o.jar, {}, 0);
+      check("no profile: Log out -> /login", out.location === "/login", `${out.status} ${out.location}`);
+      await expectRedirect("no profile, logged out", "/home", o.jar, "/login");
+    }
+
+    console.log("\nlogout");
+    {
+      const out = await submitForm("/home", c.jar, {});
+      check("Log out -> /login", out.status === 303 && out.location === "/login", `${out.status} ${out.location}`);
+      check("Log out clears the auth cookie", c.jar.authCookieNames().length === 0, c.jar.authCookieNames());
+      await expectRedirect("after logout", "/home", c.jar, "/login");
+    }
+
+    console.log("\nsign-up");
+    const signupFields = (email: string, role: string) => ({
+      role,
+      full_name: "Test Signup",
+      phone: "+1 555 0100",
+      email,
+      password: PASSWORD,
+    });
+    for (const forgedRole of ["admin", "Vendor", "", "vendor "]) {
+      const email = `forged${Math.random().toString(36).slice(2, 8)}${DOMAIN}`;
+      const jar = new Jar();
+      const r = await submitForm("/signup", jar, signupFields(email, forgedRole));
+      const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const created = data.users.some((u) => u.email === email);
+      check(`role ${JSON.stringify(forgedRole)} is rejected`, r.status === 200 && text(r).includes("Choose how you") && !created, `${r.status} created=${created}`);
+    }
+    {
+      const jar = new Jar();
+      const r = await submitForm("/signup", jar, { ...signupFields(`short${DOMAIN}`, "customer"), password: "12345" });
+      check("short password is rejected", r.status === 200 && text(r).includes("at least 6 characters"), r.status);
+    }
+    {
+      const jar = new Jar();
+      const r = await submitForm("/signup", jar, signupFields(customer.email, "customer"));
+      check("existing email shows an error", r.status === 200 && text(r).includes("already exists"), `${r.status} ${r.location}`);
+    }
+    for (const role of ["vendor", "customer"] as const) {
+      const email = `new${role}${DOMAIN}`;
+      const jar = new Jar();
+      const r = await submitForm("/signup", jar, signupFields(email, role));
+      const home = role === "vendor" ? "/vendor" : "/home";
+      check(`new ${role} -> ${home}`, r.status === 303 && r.location === home, `${r.status} ${r.location}`);
+      const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const user = data.users.find((u) => u.email === email);
+      const profile = user ? await profileRole(user.id) : null;
+      check(`new ${role}: profile saved`, profile?.role === role && profile?.full_name === "Test Signup" && profile?.phone === "+1 555 0100", profile);
+      await expectRedirect(`new ${role}`, home, jar, null);
+      if (role === "vendor") {
+        const page = await request("/vendor", jar);
+        check("new vendor sees 'No store yet'", text(page).includes("No store yet"));
+      }
+    }
+  } finally {
+    await deleteTestUsers();
+  }
+}
+
+// The secret key must never reach the browser bundle.
+function bundleTest() {
+  console.log("\nbrowser bundle");
+  const dir = ".next/static";
+  if (!existsSync(dir)) {
+    console.log("  (skipped: no .next/static; run `npm run build` first)");
+    return;
+  }
+  const hits: string[] = [];
+  const walk = (d: string) => {
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else {
+        const content = readFileSync(p, "utf8");
+        if (content.includes(secretKey!) || content.includes("SUPABASE_SECRET_KEY")) hits.push(p);
+      }
+    }
+  };
+  walk(dir);
+  check("SUPABASE_SECRET_KEY is not in .next/static", hits.length === 0, hits);
+}
+
+unitTests();
+await viewerTests();
+bundleTest();
+await integrationTests();
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

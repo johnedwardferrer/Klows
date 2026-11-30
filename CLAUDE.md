@@ -30,6 +30,10 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
 - `npx supabase migration new <name>` then `npx supabase db push --remote` — database changes
 - `npm run test:db` — runs `scripts/test-db.ts` against the linked project (throwaway
   `@klows-dbtest.test` users, cleaned up after). Run it after every database change.
+- `npm run test:auth` — runs `scripts/test-auth.ts`: unit tests for the role/redirect rules, then
+  real login/sign-up/logout/redirect checks against a running app (`npm run dev` first; set
+  `AUTH_TEST_URL` if not `http://localhost:3000`). Throwaway `@klows-authtest.test` users.
+  Run it after any auth or routing change.
 
 ## Environment variables
 
@@ -48,6 +52,14 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
 - `customer` and `vendor`, stored in `profiles.role`. No admin.
 - After login: customers go to `/home`, vendors go to `/vendor`.
 - `proxy.ts` protects routes: `/vendor/*` for vendors only; customer pages for customers only.
+  Public pages: `/`, `/login`, `/signup` (logged-in users are sent to their home). Rules live in
+  `src/lib/auth/roles.ts`.
+- The role always comes from `profiles.role` (`fetchRole` / `getViewer` in `src/lib/auth/viewer.ts`),
+  never from `user_metadata` (users can edit that). Accept exactly `customer` or `vendor`.
+- Fail closed: a logged-in user with no profile, an invalid role, or a failed role lookup is sent
+  to `/login?error=account` (public, so no redirect loop) and gets no protected page.
+- `proxy.ts` is navigation only. Every protected Server Component and Server Action calls
+  `requireRole('customer' | 'vendor')` first; RLS stays the data security boundary.
 
 ## Data model (Supabase, all tables have RLS ON)
 

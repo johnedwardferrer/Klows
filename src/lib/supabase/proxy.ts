@@ -1,8 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { redirectFor } from "@/lib/auth/roles";
+import { getViewer } from "@/lib/auth/viewer";
 
-// Refreshes the Supabase auth session on every request (called from src/proxy.ts).
-// Route protection by role is added here in Step 4.
+// Refreshes the Supabase auth session on every request (called from src/proxy.ts) and
+// sends people to the right pages for their role. This is navigation only: pages and
+// Server Actions check the role again, and RLS protects the data.
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -31,11 +34,26 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Do not run code between createServerClient and getClaims():
-  // getClaims() is what refreshes an expired session.
-  await supabase.auth.getClaims();
+  // Do not run code between createServerClient and getViewer(): its getClaims() call
+  // is what refreshes an expired session.
+  const viewer = await getViewer(supabase);
 
-  // Always return supabaseResponse. An earlier or new response would not carry
-  // the refreshed cookies, and the user would be signed out on the next request.
-  return supabaseResponse;
+  const target = redirectFor(request.nextUrl.pathname, viewer);
+  if (!target) {
+    // Always return supabaseResponse. A new response would not carry the refreshed
+    // cookies, and the user would be signed out on the next request.
+    return supabaseResponse;
+  }
+
+  // A redirect must carry the same refreshed cookies and no-cache headers.
+  const redirect = NextResponse.redirect(new URL(target, request.url));
+  supabaseResponse.cookies.getAll().forEach((cookie) =>
+    redirect.cookies.set(cookie),
+  );
+  // (Only the cache headers: the others on supabaseResponse are Next.js internals.)
+  for (const key of ["cache-control", "expires", "pragma"]) {
+    const value = supabaseResponse.headers.get(key);
+    if (value) redirect.headers.set(key, value);
+  }
+  return redirect;
 }

@@ -1,0 +1,145 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { homeFor, parseRole } from "@/lib/auth/roles";
+import { fetchRole } from "@/lib/auth/viewer";
+
+export type AuthFormState = {
+  error?: string;
+  notice?: string;
+  // Typed values, sent back so the form keeps them after an error (never the password).
+  values?: { email?: string; full_name?: string; phone?: string; role?: string };
+};
+
+const ACCOUNT_PROBLEM =
+  "We couldn't load your account. Please try again in a moment.";
+
+function text(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+// Password is not trimmed: spaces may be part of it.
+function password(formData: FormData): string {
+  const value = formData.get("password");
+  return typeof value === "string" ? value : "";
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Turns Supabase Auth errors into short, plain messages.
+function authMessage(error: { code?: string; message: string; status?: number }): string {
+  switch (error.code) {
+    case "invalid_credentials":
+      return "Wrong email or password.";
+    case "email_not_confirmed":
+      return "Please confirm your email first. Check your inbox for the link.";
+    case "user_already_exists":
+    case "email_exists":
+      return "An account with this email already exists. Log in instead.";
+    case "weak_password":
+      return "Please choose a stronger password (at least 6 characters).";
+    case "email_address_invalid":
+      return "Please enter a valid email address.";
+    case "signup_disabled":
+      return "Sign-up is turned off right now.";
+    case "over_request_rate_limit":
+    case "over_email_send_rate_limit":
+      return "Too many tries. Wait a minute and try again.";
+  }
+  if (error.status === 429) return "Too many tries. Wait a minute and try again.";
+  console.error("Auth error:", error.code, error.message);
+  return "Something went wrong. Please try again.";
+}
+
+export async function login(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const email = text(formData, "email");
+  const pw = password(formData);
+  const values = { email };
+
+  if (!email || !pw) {
+    return { error: "Enter your email and password.", values };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password: pw,
+  });
+  if (error || !data.user) {
+    return { error: error ? authMessage(error) : ACCOUNT_PROBLEM, values };
+  }
+
+  // Fail closed: no valid role in profiles means no session.
+  const role = await fetchRole(supabase, data.user.id);
+  if (!role) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: ACCOUNT_PROBLEM, values };
+  }
+
+  redirect(homeFor(role));
+}
+
+export async function signup(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const fullName = text(formData, "full_name");
+  const phone = text(formData, "phone");
+  const email = text(formData, "email");
+  const pw = password(formData);
+  // Never trust the role from the browser: only exactly "customer" or "vendor"
+  // (not trimmed, no case changes).
+  const role = parseRole(formData.get("role"));
+  const values = { email, full_name: fullName, phone, role: role ?? undefined };
+
+  if (!role) return { error: "Choose how you'll use Klows.", values };
+  if (!fullName) return { error: "Enter your name.", values };
+  if (fullName.length > 100) return { error: "Your name is too long.", values };
+  if (!phone) return { error: "Enter your phone number.", values };
+  if (phone.length > 30) return { error: "Your phone number is too long.", values };
+  if (!EMAIL_PATTERN.test(email)) {
+    return { error: "Please enter a valid email address.", values };
+  }
+  if (pw.length < 6) {
+    return { error: "Your password needs at least 6 characters.", values };
+  }
+  if (pw.length > 72) {
+    return { error: "Your password is too long (72 characters at most).", values };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password: pw,
+    // The sign-up trigger copies these into profiles.
+    options: { data: { role, full_name: fullName, phone } },
+  });
+  if (error) return { error: authMessage(error), values };
+
+  if (!data.session || !data.user) {
+    // Email confirmation is on in Supabase Auth settings.
+    return {
+      notice: "Check your email and tap the link to confirm your account, then log in.",
+    };
+  }
+
+  // The profiles row is the source of truth for the role, not the form.
+  const savedRole = await fetchRole(supabase, data.user.id);
+  if (!savedRole) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: ACCOUNT_PROBLEM, values };
+  }
+
+  redirect(homeFor(savedRole));
+}
+
+export async function logout() {
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login");
+}

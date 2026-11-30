@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "node --experimental-strip-types --env-file=.env.local scripts/seed.ts",
-    "test:db":"node --experimental-strip-types --env-file=.env.local scripts/test-db.ts"
+    "test:db": "node --experimental-strip-types --env-file=.env.local scripts/test-db.ts",
+    "test:auth": "node --experimental-strip-types --env-file=.env.local scripts/test-auth.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

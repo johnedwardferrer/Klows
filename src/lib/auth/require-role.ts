@@ -1,0 +1,18 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { ACCOUNT_ERROR_PATH, LOGIN_PATH, homeFor, type Role } from "./roles";
+import { getViewer } from "./viewer";
+
+// Call at the top of every protected Server Component and Server Action. proxy.ts already
+// redirects, but it is navigation only; this is the server-side check. Fails closed:
+// no session, no profile, an invalid role, or a failed lookup never gets through.
+export async function requireRole(role: Role) {
+  const supabase = await createClient();
+  const viewer = await getViewer(supabase);
+
+  if (viewer.kind === "anon") redirect(LOGIN_PATH);
+  if (viewer.kind === "unknown") redirect(ACCOUNT_ERROR_PATH);
+  if (viewer.role !== role) redirect(homeFor(viewer.role));
+
+  return { supabase, userId: viewer.userId, role: viewer.role };
+}
