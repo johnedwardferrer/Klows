@@ -177,6 +177,10 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
   (`lorna@klows.test`, `mika@klows.test`, ...). Password = `SEED_PASSWORD`.
 - `scripts/seed.ts` creates users with the admin API (email already confirmed), deletes old demo
   data first, and prints all logins at the end.
+  - Cleanup deletes only the exact login emails listed in the seed JSON (not every `@klows.test`
+    address), plus their `product-photos/<user id>/` files; FK cascades remove their profile,
+    store, hours, products and orders. It refuses to run if a seed email is not `@klows.test`.
+    If a demo account is removed from the JSON, delete that old user by hand.
 
 ## Out of scope for Milestone 1
 
