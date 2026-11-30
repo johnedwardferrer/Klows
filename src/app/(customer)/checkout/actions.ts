@@ -10,12 +10,15 @@ export type PlaceOrderInput = {
   items: { product_id: string; qty: number }[];
   deliveryAddress: string;
   note: string;
+  // When the customer wants it (ISO time), or null for ASAP.
+  readyAt: string | null;
 };
 
 export type PlaceOrderResult = { ok: true; orderId: number } | { ok: false; code: PlaceOrderCode };
 
 // Places the order through place_order(), which checks everything again in one
-// transaction (store open, hours, items, minimum, daily limit) and uses database prices.
+// transaction (store open, hours, the chosen time, items, minimum, daily limit) and uses
+// database prices.
 // Only product ids and quantities are sent; the browser never decides a price.
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const { supabase } = await requireRole("customer");
@@ -32,12 +35,15 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     return { ok: false, code: "INVALID_FULFILLMENT" };
   }
   const delivery = input.fulfillment === "delivery";
+  const readyMs = input.readyAt == null ? null : Date.parse(String(input.readyAt));
+  if (readyMs !== null && Number.isNaN(readyMs)) return { ok: false, code: "READY_OUTSIDE_HOURS" };
   const { data, error } = await supabase.rpc("place_order", {
     p_vendor_id: input.vendorId,
     p_fulfillment: input.fulfillment,
     p_items: items,
     p_delivery_address: delivery ? String(input.deliveryAddress ?? "").slice(0, 500) : null,
     p_note: String(input.note ?? "").slice(0, 500) || null,
+    p_ready_at: readyMs === null ? null : new Date(readyMs).toISOString(),
   });
 
   if (error) {

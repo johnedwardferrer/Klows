@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { ItemLines, OrderStatusPill, Timeline, Totals } from "@/components/ui/order-parts";
+import { ItemLines, OrderStatusPill, Timeline, Totals, WantedPill } from "@/components/ui/order-parts";
 import { TopBar } from "@/components/ui/top-bar";
 import { Icon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useLiveOrders } from "@/components/use-live-orders";
 import { formatDateTime } from "@/lib/format";
+import { requestedText } from "@/lib/serve-time";
 import { isActive, loadMyOrder, orderHeadline, paymentText, timeline, type TrackedOrder } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/client";
 import { cancelOrder } from "../actions";
@@ -97,7 +98,11 @@ export function OrderTracker({
             </h2>
             <OrderStatusPill status={order.status} />
           </div>
-          <p className="mt-1 mb-4 text-[14px] text-muted">{head.text}</p>
+          <p className="mt-1 text-[14px] text-muted">{head.text}</p>
+          <div className="mt-2.5 mb-4 flex items-center gap-2 text-[14px] text-muted">
+            <span>You want it</span>
+            <WantedPill requestedAt={order.requested_at} timeZone={order.timezone} />
+          </div>
           <Timeline steps={steps} timeZone={order.timezone} />
           {order.status === "pending" && (
             <Button block variant="secondary" className="mt-5" onClick={() => setConfirmCancel(true)}>
@@ -133,6 +138,7 @@ export function OrderTracker({
               </Detail>
             )}
             {order.note && <Detail label="Your note">{order.note}</Detail>}
+            <Detail label="Wanted">{requestedText(order.requested_at, order.timezone)}</Detail>
             <Detail label="Placed">{formatDateTime(order.created_at, order.timezone)}</Detail>
           </dl>
         </section>

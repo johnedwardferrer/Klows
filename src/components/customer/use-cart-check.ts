@@ -10,6 +10,7 @@ import {
   numericProduct,
   numericVendor,
   vendorStatus,
+  type Hours,
   type Product,
   type StoreVendor,
 } from "@/lib/vendors";
@@ -21,6 +22,8 @@ export type CartCheck =
   | {
       state: "ready";
       vendor: StoreVendor | null;
+      // The store's weekly hours (checkout checks the chosen time against them).
+      hours: Hours[];
       problems: CartProblems & { messages: string[] };
       pricesChanged: boolean;
       retry: () => void;
@@ -35,7 +38,7 @@ export type CartCheck =
 export function useCartCheck(cart: Cart | null): CartCheck {
   const { refresh } = useCart();
   const [data, setData] = useState<
-    { key: string; vendor: StoreVendor | null; products: Product[]; pricesChanged: boolean } | "error" | null
+    { key: string; vendor: StoreVendor | null; products: Product[]; hours: Hours[]; pricesChanged: boolean } | "error" | null
   >(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -51,18 +54,19 @@ export function useCartCheck(cart: Cart | null): CartCheck {
     Promise.all([
       supabase.rpc("get_vendor", { p_vendor_id: vendorId }),
       supabase.from("products").select(PRODUCT_COLUMNS).in("id", ids.split(",")),
+      supabase.from("operating_hours").select("day_of_week, opens, closes").eq("vendor_id", vendorId),
     ])
-      .then(([v, p]) => {
+      .then(([v, p, h]) => {
         if (stale) return;
-        if (v.error || p.error) {
-          console.error("Checking the cart failed:", v.error?.message ?? p.error?.message);
+        if (v.error || p.error || h.error) {
+          console.error("Checking the cart failed:", v.error?.message ?? p.error?.message ?? h.error?.message);
           setData("error");
           return;
         }
         const row = (v.data as StoreVendor[] | null)?.[0];
         const products = ((p.data ?? []) as Product[]).map(numericProduct);
         const pricesChanged = refresh(products.filter((x) => x.vendor_id === vendorId));
-        setData({ key, vendor: row ? numericVendor(row) : null, products, pricesChanged });
+        setData({ key, vendor: row ? numericVendor(row) : null, products, hours: (h.data ?? []) as Hours[], pricesChanged });
       })
       .catch((err) => {
         if (stale) return;
@@ -105,6 +109,7 @@ export function useCartCheck(cart: Cart | null): CartCheck {
     return {
       state: "ready",
       vendor: v,
+      hours: data.hours,
       problems: { ...base, messages },
       pricesChanged: data.pricesChanged,
       retry,

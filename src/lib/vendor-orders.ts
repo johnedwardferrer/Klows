@@ -18,6 +18,7 @@ export type VendorOrder = {
   note: string | null;
   created_at: string;
   updated_at: string;
+  requested_at: string | null; // when the customer wants it; null = ASAP
   customer_name: string;
   customer_phone: string | null; // null until the vendor accepts
   delivery_address: string | null; // null until the vendor accepts
@@ -51,7 +52,8 @@ export type MyStore = {
   is_open: boolean;
   daily_capacity: number;
   open_now: boolean;
-  orders_today: number;
+  orders_today: number; // Klows orders + sales outside Klows today (what counts toward the limit)
+  outside_today: number; // sales outside Klows today ("Sold outside Klows" counter)
 };
 
 // --- Statuses and buttons ---
@@ -259,5 +261,6 @@ export async function loadMyStore(supabase: SupabaseClient): Promise<MyStore | n
     lat: Number(row.lat),
     lng: Number(row.lng),
     orders_today: Number(row.orders_today),
+    outside_today: Number(row.outside_today ?? 0),
   };
 }

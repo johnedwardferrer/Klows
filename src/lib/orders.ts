@@ -42,6 +42,7 @@ export type CustomerOrder = {
   note: string | null;
   created_at: string;
   updated_at: string;
+  requested_at: string | null; // when the customer wants it; null = ASAP
   items: OrderItem[];
   timezone: string; // the vendor's, for showing times
 };
@@ -187,6 +188,8 @@ export const PLACE_ORDER_CODES = [
   "PICKUP_NOT_OFFERED",
   "DELIVERY_NOT_OFFERED",
   "ADDRESS_REQUIRED",
+  "READY_TOO_SOON",
+  "READY_OUTSIDE_HOURS",
   "EMPTY_CART",
   "INVALID_ITEMS",
   "INVALID_QTY",
@@ -203,13 +206,22 @@ export function toPlaceOrderCode(message: string | undefined): PlaceOrderCode {
     : "UNKNOWN";
 }
 
-// One clear message per place_order() error code.
+// One clear message per place_order() error code. `when` is the chosen time as shown to
+// the customer ("3:00 PM"), or null for ASAP.
 export function placeOrderMessage(
   code: PlaceOrderCode,
-  ctx: { vendorName: string; minOrder: number; subtotal: number },
+  ctx: { vendorName: string; minOrder: number; subtotal: number; when?: string | null },
 ): string {
   const v = ctx.vendorName || "This store";
   switch (code) {
+    case "READY_TOO_SOON":
+      return ctx.when
+        ? `${v} can't have your order ready by ${ctx.when}: it needs more time to prepare. Pick a later time or ASAP.`
+        : `${v} needs more time to prepare your order. Pick a later time.`;
+    case "READY_OUTSIDE_HOURS":
+      return ctx.when
+        ? `${v} isn't open at ${ctx.when}. Pick a time inside its opening hours, or ASAP.`
+        : `${v} closes before your order would be ready. Pick another store, or order when it opens again.`;
     case "STORE_CLOSED":
       return `${v} is closed right now and isn't taking orders. Try again when it opens.`;
     case "OUTSIDE_HOURS":

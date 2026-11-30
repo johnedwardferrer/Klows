@@ -6,6 +6,7 @@ import { updateOrderStatus } from "@/app/vendor/actions";
 import { Icon } from "@/components/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { WantedPill } from "@/components/ui/order-parts";
 import { Pill } from "@/components/ui/status-pill";
 import { TabBar } from "@/components/ui/tab-bar";
 import { formatClock, formatPrice } from "@/lib/format";
@@ -215,7 +216,10 @@ export function OrderCard({ order, timeZone }: { order: VendorOrder; timeZone: s
       <Link href={`/vendor/orders/${order.id}`} className="block p-4 pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="font-bold">#{order.id}</div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-bold">#{order.id}</span>
+              <WantedPill requestedAt={order.requested_at} timeZone={timeZone} />
+            </div>
             <div className="truncate text-[13px] text-muted">
               {order.customer_name} · {formatClock(order.created_at, timeZone)}
             </div>

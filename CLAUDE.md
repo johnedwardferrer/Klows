@@ -49,6 +49,11 @@ Clean UI like a normal food ordering app; nothing fancy.
   (`src/lib/browse-filters.ts`), then `nearby_vendors` at 1/3/5/10 km and the budget rules on
   throwaway stores placed in the ocean far from the demo stores (`@klows-browsetest.test`),
   deleted afterwards even on failure. Run it after any Browse, search or filter change.
+- `npm run test:serve` — runs `scripts/test-serve.ts`: unit tests for the "Can serve you" rules
+  (`src/lib/serve-time.ts`, with fixed clocks and several time zones), then `place_order()` with
+  a requested time, the new error codes and "Sold outside Klows" on a throwaway store whose time
+  zone is picked so its local time is mid-day (`@klows-servetest.test`), deleted afterwards even
+  on failure. Run it after any change to ready times, the time picker, capacity or place_order.
 
 ## Environment variables
 
@@ -99,7 +104,10 @@ Clean UI like a normal food ordering app; nothing fancy.
   have more than one range per day
 - `products` (vendor_id, name, description, price, category, emoji, photo_url, is_available, popular)
 - `orders` (customer_id, vendor_id, fulfillment pickup|delivery, delivery_address, subtotal,
-  delivery_fee, total, payment_method = 'cash', status, note, created_at)
+  delivery_fee, total, payment_method = 'cash', status, note, created_at, requested_at)
+  - `requested_at` (Step 10) = when the customer wants it; null = ASAP.
+- `outside_sales` (vendor_id, sale_date = the vendor's local date, qty 0–999) (Step 10) —
+  "Sold outside Klows". Owner can read; written only by `change_outside_sales()`.
 - `order_items` (order_id, product_id, name, price, qty) — name and price copied at order time
 - `order_status_history` (order_id, status, reason, changed_by, created_at)
 - Storage bucket `product-photos`: public read; a vendor writes only to their own folder
@@ -117,11 +125,19 @@ Clean UI like a normal food ordering app; nothing fancy.
   - `get_my_vendor()` — the vendor's own store with exact `lat`/`lng`, `pickup_address`, `orders_today`
   - `vendor_orders(p_order_id?)` — `customer_phone` and `delivery_address` are null until accepted
   - `customer_orders(p_order_id?)` — `pickup_address` is null until accepted
-- `place_order(p_vendor_id, p_fulfillment, p_items [{product_id, qty}], p_delivery_address?, p_note?)`
-  returns the order id. Error codes in `error.message`: NOT_CUSTOMER, VENDOR_NOT_FOUND,
-  STORE_CLOSED, OUTSIDE_HOURS, INVALID_FULFILLMENT, PICKUP_NOT_OFFERED, DELIVERY_NOT_OFFERED,
-  ADDRESS_REQUIRED, EMPTY_CART, INVALID_ITEMS, INVALID_QTY (1–99), PRODUCT_NOT_FOUND,
-  PRODUCT_UNAVAILABLE, BELOW_MIN_ORDER, FULLY_BOOKED.
+- `place_order(p_vendor_id, p_fulfillment, p_items [{product_id, qty}], p_delivery_address?, p_note?, p_ready_at?)`
+  returns the order id. `p_ready_at` (Step 10) = the requested time, null = ASAP. Error codes in
+  `error.message`: NOT_CUSTOMER, VENDOR_NOT_FOUND, STORE_CLOSED, OUTSIDE_HOURS,
+  INVALID_FULFILLMENT, PICKUP_NOT_OFFERED, DELIVERY_NOT_OFFERED, ADDRESS_REQUIRED,
+  READY_OUTSIDE_HOURS (the time isn't today or isn't inside the hours; for ASAP: the store closes
+  before the food would be ready), READY_TOO_SOON (earlier than now + prep time), EMPTY_CART,
+  INVALID_ITEMS, INVALID_QTY (1–99), PRODUCT_NOT_FOUND, PRODUCT_UNAVAILABLE, BELOW_MIN_ORDER,
+  FULLY_BOOKED.
+- `change_outside_sales(p_delta)` (Step 10) adds ±n to today's "Sold outside Klows" count for the
+  caller's store (the store's local day, never below 0, max 999) and returns the new count.
+  Error codes STORE_NOT_FOUND, INVALID_DELTA. `get_my_vendor()` returns `orders_today` (Klows
+  orders + outside sales) and `outside_today`; `vendor_orders()` / `customer_orders()` return
+  `requested_at`.
 - `update_order_status(p_order_id, p_new_status, p_reason?)` error codes: ORDER_NOT_FOUND (also
   for someone else's order), INVALID_TRANSITION, REASON_REQUIRED, INVALID_REASON.
 - Realtime: subscribe to `orders`; RLS limits events to your own orders and hidden columns are
@@ -162,7 +178,20 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   - Every change adds a row to `order_status_history`.
 - Capacity = maximum number of ORDERS per calendar day (in the vendor's time zone). Declined or
   cancelled orders free a slot;
-  completed orders still count.
+  completed orders still count. Sales outside Klows (walk-in, Messenger: the dashboard's "Sold
+  outside Klows" counter) count too and start again at 0 each day (`private.vendor_orders_today`).
+- **Can serve you (Step 10)**: the customer picks ASAP (default) or a time later today in
+  15-minute steps (`WhenProvider`, saved in the browser by `src/lib/when-store.ts`; a time that
+  has passed is ASAP). Earliest ready time = now + `prep_minutes` (+15 min for delivery), rounded
+  up to 5 minutes. A store can serve only if it is switched on AND open right now (no
+  pre-orders), not full today, and the time (for ASAP: the earliest ready time) is inside its
+  hours (closing time included) and not before the earliest ready time. The rule lives in
+  `src/lib/serve-time.ts` (pure, used by Home, Browse, the map, the storefront and checkout) and
+  again in `place_order()`, which decides. All of it uses the store's time zone; the picker's
+  "today" is the phone's day. Lists use pickup timing (delivery when the store only delivers or
+  the "Offers delivery" filter is on); checkout uses the customer's choice. Orders show
+  "For 3:00 PM" or "ASAP" (`WantedPill`) to the vendor (cards and order page) and on the
+  customer's tracking page and Orders list.
 - One vendor per cart. Adding from another vendor asks to start a new cart.
   - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1–99 per item, money in centavos);
     saved in localStorage per user (`src/lib/cart-store.ts`, key `klows.cart.v1.<userId>`) and
@@ -201,12 +230,17 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     button (location sheet, Home/Browse note, map) asks again from a tap. GPS needs HTTPS.
   - Home, Browse and the map all load data through `fetchNearby()` (`src/lib/vendors.ts`), which
     calls `nearby_vendors` via `useNearby(radiusM)`. Home uses `NEARBY_RADIUS_M` (10 km,
-    `src/lib/config.ts`); Browse and the map pass the chosen distance (Step 9).
+    `src/lib/config.ts`); Browse and the map pass the chosen distance (Step 9). It also loads the
+    stores' hours (for ready times) and refreshes quietly every 60 s and when the page is
+    visible again (Step 10), so a store that fills up shows as full without a reload.
 - Browse filters (as built, Step 9): rules in `src/lib/browse-filters.ts` (pure; tested by
   `test:browse`), sheet in `src/components/customer/filter-sheet.tsx`.
   - Sort: Nearest, Lowest price (`SORTS`; add Top rated / Most popular there in Steps 11–12).
     Distance 1/3/5/10 km (default 10). "Spend up to" budget: ₱100/200/300/500, Any, or a
-    custom whole amount. Open now. Offers delivery. Apply and Reset add a history entry.
+    custom whole amount. Open now. Offers delivery. "Can serve my time" (Step 10, on by
+    default, `serve=0` in the URL when off): stores that can't serve the chosen time move to a
+    "Can't serve at that time" list with the reason, and get a grey marker on the map.
+    Apply and Reset add a history entry.
   - Budget = how much the customer wants to spend: show only food at or under it; hide stores
     whose minimum order is above it or that have no available food within it. The storefront
     hides nothing but tags items "Over budget"; cart and checkout show "₱50 over your ₱200
@@ -319,8 +353,8 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
 
 - **Step 9 — Browse filters, budget, radius** (done): filter sheet (sort, distance, budget, open
   now, delivery), the same filters for list and map, radius circle on the map.
-- **Step 10 — Can serve you**: the customer picks a time (ASAP or later today); show only vendors
-  that can have the order ready by then; "Sold outside Klows" counter for the vendor.
+- **Step 10 — Can serve you** (done): the customer picks a time (ASAP or later today); show only
+  vendors that can have the order ready by then; "Sold outside Klows" counter for the vendor.
 - **Step 11 — Ratings and reviews**: the customer rates a completed order; vendor replies;
   stars on the storefront and Browse; past demo orders with reviews in the seed.
 - **Step 12 — Recommendations and vendor analytics**: Best sellers, Most loved, Order again,
@@ -334,6 +368,10 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   push optional (Step 15b, after Step 16).
 - **Step 16 — Photos, test cases, user guide**: real product photos in the seed,
   `docs/test-cases.md`, `docs/user-guide.md`, updated demo checklist.
+- **Possible later step (not in scope now) — Pre-orders (order now for later today)**: let a
+  customer order while the store is outside its hours (e.g. at 8 AM for 12 PM when it opens at
+  10 AM). Today every order needs the store open right now (decided in Step 10); allowing this
+  would change `place_order()`'s OUTSIDE_HOURS rule, the cart and the "+" buttons.
 
 ## Milestone 2 rules
 

@@ -47,6 +47,7 @@ export type Product = {
 };
 
 export type Hours = { day_of_week: number; opens: string; closes: string };
+export type VendorHours = Hours & { vendor_id: string };
 
 // Always list columns (CLAUDE.md: never select('*') on vendors or orders).
 export const PRODUCT_COLUMNS =
@@ -83,14 +84,15 @@ export const STATUS_WHY: Record<VendorStatus, string> = {
 };
 
 // Vendors within radiusM of the customer (NEARBY_RADIUS_M by default; Browse passes the
-// chosen distance), nearest first, with their products. Home, Browse (list) and the map
-// all load data through this one function.
+// chosen distance), nearest first, with their products and weekly hours (for "Ready by"
+// and "Can't serve at that time", serve-time.ts). Home, Browse (list) and the map all load
+// data through this one function.
 export async function fetchNearby(
   supabase: SupabaseClient,
   lat: number,
   lng: number,
   radiusM: number = NEARBY_RADIUS_M,
-): Promise<{ vendors: NearbyVendor[]; products: Product[] }> {
+): Promise<{ vendors: NearbyVendor[]; products: Product[]; hours: VendorHours[] }> {
   const { data, error } = await supabase.rpc("nearby_vendors", {
     lat,
     lng,
@@ -98,18 +100,31 @@ export async function fetchNearby(
   });
   if (error) throw new Error(error.message);
   const vendors = ((data ?? []) as NearbyVendor[]).map(numericVendor);
-  if (!vendors.length) return { vendors, products: [] };
+  if (!vendors.length) return { vendors, products: [], hours: [] };
 
-  const { data: rows, error: pError } = await supabase
-    .from("products")
-    .select(PRODUCT_COLUMNS)
-    .in(
-      "vendor_id",
-      vendors.map((v) => v.id),
-    )
-    .order("name");
-  if (pError) throw new Error(pError.message);
-  return { vendors, products: ((rows ?? []) as Product[]).map(numericProduct) };
+  const ids = vendors.map((v) => v.id);
+  const [productsRes, hoursRes] = await Promise.all([
+    supabase.from("products").select(PRODUCT_COLUMNS).in("vendor_id", ids).order("name"),
+    supabase.from("operating_hours").select("vendor_id, day_of_week, opens, closes").in("vendor_id", ids),
+  ]);
+  if (productsRes.error) throw new Error(productsRes.error.message);
+  if (hoursRes.error) throw new Error(hoursRes.error.message);
+  return {
+    vendors,
+    products: ((productsRes.data ?? []) as Product[]).map(numericProduct),
+    hours: (hoursRes.data ?? []) as VendorHours[],
+  };
+}
+
+// Weekly hours grouped by store.
+export function hoursByVendor(hours: VendorHours[]): Map<string, Hours[]> {
+  const map = new Map<string, Hours[]>();
+  for (const h of hours) {
+    const list = map.get(h.vendor_id) ?? [];
+    list.push(h);
+    map.set(h.vendor_id, list);
+  }
+  return map;
 }
 
 // Postgres numeric columns can arrive as strings; make them numbers.

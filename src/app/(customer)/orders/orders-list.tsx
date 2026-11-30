@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { Notice } from "@/components/ui/notice";
 import { useLiveOrders } from "@/components/use-live-orders";
 import { formatDateTime, formatPrice } from "@/lib/format";
+import { requestedText } from "@/lib/serve-time";
 import { isActive, itemSummary, loadMyOrders, type CustomerOrder } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/client";
 
@@ -55,7 +56,7 @@ function Group({ title, orders }: { title: string; orders: CustomerOrder[] }) {
                 <div className="min-w-0">
                   <div className="truncate font-bold">{o.vendor_name}</div>
                   <div className="text-[13px] text-muted">
-                    #{o.id} · {formatDateTime(o.created_at, o.timezone)}
+                    #{o.id} · {formatDateTime(o.created_at, o.timezone)} · {requestedText(o.requested_at, o.timezone)}
                   </div>
                 </div>
                 <OrderStatusPill status={o.status} />

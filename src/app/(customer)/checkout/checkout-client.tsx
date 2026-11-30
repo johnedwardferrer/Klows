@@ -10,6 +10,7 @@ import { BudgetNote } from "@/components/customer/budget-bits";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TopBar } from "@/components/ui/top-bar";
 import { useCartCheck } from "@/components/customer/use-cart-check";
+import { useWhen } from "@/components/customer/when-provider";
 import { Icon } from "@/components/icons";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -17,6 +18,8 @@ import { TextAreaField } from "@/components/ui/text-field";
 import { orderItems, orderTotal } from "@/lib/cart";
 import { formatMinutes, formatPrice } from "@/lib/format";
 import { paymentText, placeOrderMessage, type Fulfillment } from "@/lib/orders";
+import { canServe, clock, reasonText, whenLabel } from "@/lib/serve-time";
+import { vendorStatus } from "@/lib/vendors";
 import { placeOrder } from "./actions";
 
 type Profile = { full_name: string | null; phone: string | null; address: string | null };
@@ -27,6 +30,7 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
   const router = useRouter();
   const { ready, cart, subtotal, clear } = useCart();
   const check = useCartCheck(cart);
+  const { when, now, lapsed, openPicker } = useWhen();
 
   const [choice, setChoice] = useState<Fulfillment | null>(null);
   const [address, setAddress] = useState(profile.address ?? "");
@@ -94,7 +98,12 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
           : "delivery";
   const fee = fulfillment === "delivery" && vendor ? vendor.delivery_fee : 0;
   const total = orderTotal(subtotal, fee);
-  const blocked = check.state !== "ready" || !vendor || check.problems.messages.length > 0;
+  // Can the store have it ready by the chosen time (ASAP or later today)? place_order()
+  // checks this again.
+  const serve = vendor && check.state === "ready" ? canServe(vendor, check.hours, when, fulfillment, now) : null;
+  const storeOpen = vendor ? vendorStatus(vendor) === "open" : false;
+  const blocked =
+    check.state !== "ready" || !vendor || check.problems.messages.length > 0 || (serve !== null && !serve.ok);
   const place = vendor ? [vendor.area, vendor.city].filter(Boolean).join(", ") : "";
 
   async function submit() {
@@ -115,6 +124,7 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
         items: orderItems(cart),
         deliveryAddress: address,
         note,
+        readyAt: when ? when.toISOString() : null,
       });
     } catch (err) {
       console.error("Placing the order failed:", err);
@@ -128,7 +138,12 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
     }
     setSending(false);
     setServerError(
-      placeOrderMessage(result.code, { vendorName: vendor.name, minOrder: vendor.min_order, subtotal }),
+      placeOrderMessage(result.code, {
+        vendorName: vendor.name,
+        minOrder: vendor.min_order,
+        subtotal,
+        when: when ? clock(when, vendor.timezone) : null,
+      }),
     );
     // Show the store's current state (closed, full, items gone) and mark the cart.
     if (check.state === "ready") check.recheck();
@@ -196,6 +211,45 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
                 error={addressError}
                 hint="Shared with the vendor only after they accept your order."
               />
+            </div>
+          )}
+        </section>
+
+        <section className={card} data-testid="checkout-when">
+          <h2 className="mb-3 text-[17px] font-bold">When do you want it?</h2>
+          <div className="flex items-center gap-3 rounded-btn bg-bg px-3.5 py-3">
+            <Icon name="clock" className="h-5 w-5 flex-none text-primary" />
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold">{whenLabel(when)}</div>
+              <div className="text-[13.5px] text-muted" data-testid="checkout-ready">
+                {!vendor || !serve
+                  ? "Checking the store's time…"
+                  : serve.ok
+                    ? `Ready by ${clock(serve.readyAt, vendor.timezone)} for ${fulfillment}.`
+                    : storeOpen
+                      ? "The store can't serve this time."
+                      : "The store isn't taking orders right now."}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={openPicker}
+              className="-mr-1.5 min-h-11 flex-none rounded-btn px-2 text-sm font-semibold text-primary"
+            >
+              Change
+            </button>
+          </div>
+          {lapsed && !when && (
+            <div className="mt-3" data-testid="when-lapsed">
+              <Notice tone="info">
+                The time you picked ({clock(lapsed)}) has passed, so your order is set to ASAP. Tap Change to
+                pick another time.
+              </Notice>
+            </div>
+          )}
+          {vendor && serve && !serve.ok && storeOpen && (
+            <div className="mt-3">
+              <Notice tone="error">{reasonText(serve, when, vendor)}</Notice>
             </div>
           )}
         </section>

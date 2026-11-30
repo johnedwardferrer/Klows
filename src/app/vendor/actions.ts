@@ -87,6 +87,23 @@ export async function setDailyCapacity(capacity: number): Promise<Result> {
   return updateMyStore({ daily_capacity: parseWhole(capacity) });
 }
 
+// "Sold outside Klows" (Step 10): +1 or -1 to today's walk-in / Messenger sales. They count
+// toward today's order limit. change_outside_sales() uses the store's own "today" and never
+// goes below 0. Returns the new count.
+export async function changeOutsideSales(
+  delta: number,
+): Promise<{ ok: true; count: number } | { ok: false; message: string }> {
+  const { supabase } = await requireRole("vendor");
+  if (delta !== 1 && delta !== -1) return { ok: false, message: NETWORK };
+  const { data, error } = await supabase.rpc("change_outside_sales", { p_delta: delta });
+  if (error) {
+    if (error.message === "STORE_NOT_FOUND") return { ok: false, message: NO_STORE };
+    console.error("Changing outside sales failed:", error.message);
+    return { ok: false, message: NETWORK };
+  }
+  return { ok: true, count: Number(data) };
+}
+
 export async function saveStoreDetails(input: Partial<Record<StoreField, unknown>>): Promise<FormResult<StoreField>> {
   const checked = checkStore(input ?? {});
   if (!checked.ok) return { ok: false, message: "Check the fields marked in red.", errors: checked.errors };

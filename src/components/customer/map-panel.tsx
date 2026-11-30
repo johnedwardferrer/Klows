@@ -18,10 +18,14 @@ import {
 } from "@/lib/vendors";
 import { LocationTag, useCustomerLocation } from "./location-provider";
 import { Pill, StatusPill } from "@/components/ui/status-pill";
-import { VendorMeta } from "./vendor-card";
+import { ServeReason, VendorMeta } from "./vendor-card";
+import type { Serve } from "@/lib/serve-time";
 
 type Props = {
   vendors: NearbyVendor[]; // already filtered by search, category and the filter sheet
+  // Per store: can it serve the chosen time? Stores that can't get a grey marker.
+  serves?: Map<string, Serve>;
+  when: Date | null;
   emojis: Map<string, string[]>;
   loading: boolean;
   radiusKm: number; // the circle around the customer (the distance filter)
@@ -59,7 +63,7 @@ const mapBtn = "grid h-11 w-11 place-items-center rounded-btn bg-surface text-in
 // location (blue dot) inside the distance circle, a preview card for the tapped vendor,
 // and "pick a spot" mode.
 export default function MapPanel(props: Props) {
-  const { vendors, emojis, loading, picking, focusId, radiusKm } = props;
+  const { vendors, emojis, loading, picking, focusId, radiusKm, serves, when } = props;
   const { location, openSheet, requestGps, gps } = useCustomerLocation();
 
   const host = useRef<HTMLDivElement>(null);
@@ -142,12 +146,13 @@ export default function MapPanel(props: Props) {
     for (const v of vendors) {
       keep.add(v.id);
       const status = vendorStatus(v);
+      const cant = status === "open" && serves?.get(v.id)?.ok === false;
       const emoji = emojis.get(v.id)?.[0] ?? "🍽️";
       const icon = L.divIcon({
         className: "mkwrap",
         iconSize: [40, 50],
         iconAnchor: [20, 50],
-        html: `<div class="mk${MARKER_CLASS[status]}${selected === v.id ? " is-sel" : ""}"><span>${esc(emoji)}</span></div>`,
+        html: `<div class="mk${cant ? " mk--off" : MARKER_CLASS[status]}${selected === v.id ? " is-sel" : ""}"><span>${esc(emoji)}</span></div>`,
       });
       let m = markers.current.get(v.id);
       if (!m) {
@@ -158,7 +163,7 @@ export default function MapPanel(props: Props) {
       }
       m.setLatLng([v.approx_lat, v.approx_lng]);
       m.setIcon(icon);
-      m.setZIndexOffset(selected === v.id ? 1000 : status === "open" ? 100 : 0);
+      m.setZIndexOffset(selected === v.id ? 1000 : status === "open" && !cant ? 100 : 0);
     }
     for (const [id, m] of markers.current) {
       if (!keep.has(id)) {
@@ -166,7 +171,7 @@ export default function MapPanel(props: Props) {
         markers.current.delete(id);
       }
     }
-  }, [vendors, emojis, selected]);
+  }, [vendors, emojis, selected, serves]);
 
   // The customer's location (a blue dot; the tag says GPS, pin or default).
   useEffect(() => {
@@ -326,12 +331,18 @@ export default function MapPanel(props: Props) {
       {/* Bottom: preview of the tapped vendor, or the legend */}
       <div className="absolute right-2.5 bottom-6 left-2.5 z-[1100]">
         {sel ? (
-          <VendorPreview vendor={sel} emoji={emojis.get(sel.id)?.[0] ?? "🍽️"} onClose={() => setSelected(null)} />
+          <VendorPreview
+            vendor={sel}
+            emoji={emojis.get(sel.id)?.[0] ?? "🍽️"}
+            serve={serves?.get(sel.id)}
+            when={when}
+            onClose={() => setSelected(null)}
+          />
         ) : (
           <div className="inline-flex flex-wrap gap-x-3 gap-y-1 rounded-btn bg-surface/95 px-3 py-2 text-xs font-semibold text-muted shadow-card">
             <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-open" />Open</span>
             <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-busy" />Full for today</span>
-            <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-muted" />Closed</span>
+            <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-muted" />Closed or can&apos;t serve</span>
             <span className="basis-full font-bold text-ink">
               {loading ? `Finding vendors within ${radiusKm} km…` : props.summary}
               <span className="font-semibold text-muted"> (positions approximate)</span>
@@ -346,10 +357,14 @@ export default function MapPanel(props: Props) {
 function VendorPreview({
   vendor,
   emoji,
+  serve,
+  when,
   onClose,
 }: {
   vendor: NearbyVendor;
   emoji: string;
+  serve?: Serve;
+  when: Date | null;
   onClose: () => void;
 }) {
   const status = vendorStatus(vendor);
@@ -366,7 +381,8 @@ function VendorPreview({
               <Pill tone="neutral">{vendor.vendor_type}</Pill>
             )}
           </div>
-          <VendorMeta vendor={vendor} />
+          <VendorMeta vendor={vendor} serve={serve} />
+          <ServeReason vendor={vendor} serve={serve} when={when} className="mt-1.5" />
         </div>
         <button
           type="button"

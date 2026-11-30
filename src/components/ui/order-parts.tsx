@@ -1,7 +1,22 @@
 import { Icon } from "@/components/icons";
 import { formatClock, formatPrice } from "@/lib/format";
 import { STATUS_TEXT, STATUS_TONE, type OrderItem, type OrderStatus, type TimelineStep } from "@/lib/orders";
+import { requestedText } from "@/lib/serve-time";
 import { Pill } from "./status-pill";
+
+// When the customer wants the order: "For 3:00 PM" or "ASAP" (in the store's time zone).
+// Shown on vendor order cards, the vendor order page and the customer's tracking page.
+export function WantedPill({ requestedAt, timeZone }: { requestedAt: string | null; timeZone: string }) {
+  return (
+    <span
+      data-testid="wanted"
+      className="inline-flex flex-none items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-[13px] font-bold whitespace-nowrap text-primary-dark"
+    >
+      <Icon name="clock" className="h-3.5 w-3.5" />
+      {requestedText(requestedAt, timeZone)}
+    </span>
+  );
+}
 
 // Small pieces shared by the order screens.
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DistanceFromMe } from "@/components/customer/distance-from-me";
+import { StoreServe } from "@/components/customer/store-serve";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProductRow } from "@/components/customer/product-card";
 import { Pill, StatusPill } from "@/components/ui/status-pill";
@@ -119,6 +120,8 @@ export default async function StorePage({ params }: Props) {
               </span>
             </div>
           )}
+
+          <StoreServe vendor={vendor} hours={hours} />
 
           <dl className="mt-3.5 grid grid-cols-2 gap-2.5">
             <Fact label="Location">

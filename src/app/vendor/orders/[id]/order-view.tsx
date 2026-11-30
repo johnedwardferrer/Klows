@@ -3,13 +3,14 @@
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { ItemLines, Totals } from "@/components/ui/order-parts";
+import { ItemLines, Totals, WantedPill } from "@/components/ui/order-parts";
 import { TopBar } from "@/components/ui/top-bar";
 import { useLiveOrders } from "@/components/use-live-orders";
 import { ReasonSheet, VendorStatusPill, useOrderAction } from "@/components/vendor/vendor-parts";
 import { useVendor } from "@/components/vendor/vendor-provider";
 import { formatClock, formatDateTime } from "@/lib/format";
 import { isActive, paymentText } from "@/lib/orders";
+import { requestedText } from "@/lib/serve-time";
 import { createClient } from "@/lib/supabase/client";
 import {
   VENDOR_STATUS_TITLE,
@@ -67,6 +68,10 @@ export function VendorOrderView({ initial }: { initial: VendorOrderDetail }) {
               {VENDOR_STATUS_TITLE[order.status]}
             </h2>
             <VendorStatusPill status={order.status} />
+          </div>
+          <div className="mt-2 flex items-center gap-2 text-[14px] text-muted">
+            <span>Customer wants it</span>
+            <WantedPill requestedAt={order.requested_at} timeZone={tz} />
           </div>
           {(order.status === "declined" || order.status === "cancelled") && (
             <p className="mt-2 text-[14px] text-muted">
@@ -131,6 +136,7 @@ export function VendorOrderView({ initial }: { initial: VendorOrderDetail }) {
             </Detail>
             <Detail label="Payment">{paymentText(order.fulfillment)}</Detail>
             {order.note && <Detail label="Note">{order.note}</Detail>}
+            <Detail label="Wanted">{requestedText(order.requested_at, tz)}</Detail>
             <Detail label="Placed">{formatDateTime(order.created_at, tz)}</Detail>
           </dl>
         </section>

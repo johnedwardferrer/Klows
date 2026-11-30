@@ -8,7 +8,8 @@ import { LiveNote, OrderCards, STORE_WHY, StorePill, VendorHeader, storeStatus }
 import { useVendor } from "@/components/vendor/vendor-provider";
 import { formatPrice } from "@/lib/format";
 import { completedToday, dashboardCounts, ordersIn } from "@/lib/vendor-orders";
-import { setStoreOpen } from "./actions";
+import { changeOutsideSales, setStoreOpen } from "./actions";
+import { Icon } from "@/components/icons";
 
 export function Dashboard() {
   const { store, orders } = useVendor();
@@ -16,6 +17,7 @@ export function Dashboard() {
   const used = Math.min(store.orders_today, store.daily_capacity);
   const pct = Math.round((used / Math.max(1, store.daily_capacity)) * 100);
   const full = store.orders_today >= store.daily_capacity;
+  const klowsToday = Math.max(0, store.orders_today - store.outside_today);
 
   return (
     <main>
@@ -47,14 +49,19 @@ export function Dashboard() {
           >
             <span className={`block h-full rounded-full ${full ? "bg-busy" : "bg-open"}`} style={{ width: `${pct}%` }} />
           </div>
-          <p className="mt-2 text-[13px] text-muted">
-            {store.orders_today} {store.orders_today === 1 ? "order" : "orders"} today. Declined and cancelled
-            orders don&apos;t count.{" "}
+          <p className="mt-2 text-[13px] text-muted" data-testid="limit-text">
+            {klowsToday} Klows {klowsToday === 1 ? "order" : "orders"}
+            {store.outside_today > 0 && ` + ${store.outside_today} sold outside Klows`} today. Declined and
+            cancelled orders don&apos;t count.{" "}
             <Link href="/vendor/store" className="-my-3 inline-block py-3 font-semibold text-primary">
               Change limit
             </Link>
           </p>
         </section>
+      </div>
+
+      <div className="mt-4 px-4">
+        <OutsideSalesCard />
       </div>
 
       <Section title="New orders" testId="section-new">
@@ -68,6 +75,84 @@ export function Dashboard() {
       </Section>
       <LiveNote />
     </main>
+  );
+}
+
+// "Sold outside Klows": walk-in and Messenger sales today, with − and + buttons. They use
+// up today's order limit like Klows orders, so customers see "Full today" when the limit
+// is reached. Starts again at 0 each day (the store's own day).
+function OutsideSalesCard() {
+  const { store, patchStore, refresh } = useVendor();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function change(delta: 1 | -1) {
+    if (saving) return;
+    const before = { outside_today: store.outside_today, orders_today: store.orders_today };
+    if (delta === -1 && before.outside_today === 0) return;
+    setSaving(true);
+    setError("");
+    patchStore({ outside_today: before.outside_today + delta, orders_today: before.orders_today + delta });
+    try {
+      const res = await changeOutsideSales(delta);
+      if (!res.ok) {
+        patchStore(before);
+        setError(res.message);
+      }
+    } catch {
+      patchStore(before);
+      setError("We couldn't save that. Check your connection and try again.");
+    }
+    await refresh();
+    setSaving(false);
+  }
+
+  const btn =
+    "grid h-11 w-11 place-items-center rounded-full bg-surface shadow-card disabled:opacity-40 active:scale-95";
+  return (
+    <section className="rounded-card bg-surface p-4 shadow-card" aria-labelledby="outside-title">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="outside-title" className="text-[17px] font-bold">
+            Sold outside Klows
+          </h2>
+          <p className="text-[13px] text-muted">Walk-in and Messenger sales today.</p>
+        </div>
+        <div className="inline-flex flex-none items-center rounded-full bg-line p-[3px]">
+          <button
+            type="button"
+            onClick={() => change(-1)}
+            disabled={saving || store.outside_today === 0}
+            aria-label="One less sale outside Klows"
+            className={btn}
+            data-testid="outside-minus"
+          >
+            <Icon name="minus" className="h-4 w-4" />
+          </button>
+          <span className="w-12 text-center text-lg font-bold" aria-live="polite" data-testid="outside-count">
+            {store.outside_today}
+          </span>
+          <button
+            type="button"
+            onClick={() => change(1)}
+            disabled={saving || store.outside_today >= 999}
+            aria-label="One more sale outside Klows"
+            className={btn}
+            data-testid="outside-plus"
+          >
+            <Icon name="plus" className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <p className="mt-2.5 text-[12.5px] text-muted">
+        These count toward today&apos;s order limit, so Klows stops taking orders when you&apos;re full.
+      </p>
+      {error && (
+        <div className="mt-2.5">
+          <Notice tone="error">{error}</Notice>
+        </div>
+      )}
+    </section>
   );
 }
 

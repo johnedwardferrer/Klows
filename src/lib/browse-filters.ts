@@ -1,9 +1,10 @@
-// Browse filters (Step 9): sort, distance, budget, open now, delivery. Pure functions only,
-// so the list, the map and the tests all use the same rules. The filters live in the URL
-// (/browse?sort=price&km=3&max=200&open=1&del=1); radius and budget are also remembered in
-// the browser (browse-prefs.ts).
+// Browse filters (Step 9): sort, distance, budget, open now, delivery, and (Step 10) "Can
+// serve my time". Pure functions only, so the list, the map and the tests all use the same
+// rules. The filters live in the URL (/browse?sort=price&km=3&max=200&open=1&del=1&serve=0);
+// radius and budget are also remembered in the browser (browse-prefs.ts).
 
 import { formatPrice } from "./format.ts";
+import { REASON_ORDER, type Serve } from "./serve-time.ts";
 import { canOrder, type NearbyVendor, type Product } from "./vendors.ts";
 
 // Room for "Top rated" (Step 11) and "Most popular" (Step 12): add them here.
@@ -25,6 +26,9 @@ export type BrowseFilters = {
   max: number | null; // "spend up to", in whole pesos; null = any
   open: boolean;
   delivery: boolean;
+  // "Can serve my time" (on by default): stores that can't have the order ready by the
+  // chosen time move to a separate "Can't serve at that time" list.
+  serve: boolean;
 };
 
 export const DEFAULT_FILTERS: BrowseFilters = {
@@ -33,6 +37,7 @@ export const DEFAULT_FILTERS: BrowseFilters = {
   max: null,
   open: false,
   delivery: false,
+  serve: true,
 };
 
 type Params = { get(name: string): string | null };
@@ -68,6 +73,7 @@ export function parseFilters(params: Params): BrowseFilters {
     max: parseBudget(params.get("max")),
     open: params.get("open") === "1",
     delivery: params.get("del") === "1",
+    serve: params.get("serve") !== "0",
   };
 }
 
@@ -79,6 +85,7 @@ export function filtersToParams(f: BrowseFilters): Record<string, string | null>
     max: f.max === null ? null : String(f.max),
     open: f.open ? "1" : null,
     del: f.delivery ? "1" : null,
+    serve: f.serve ? null : "0",
   };
 }
 
@@ -89,7 +96,8 @@ export function activeFilterCount(f: BrowseFilters): number {
     Number(f.km !== DEFAULT_KM) +
     Number(f.max !== null) +
     Number(f.open) +
-    Number(f.delivery)
+    Number(f.delivery) +
+    Number(!f.serve)
   );
 }
 
@@ -116,16 +124,21 @@ export function overBudgetText(amount: number, max: number | null): string | nul
   return over > 0 ? `${formatPrice(over)} over your ${formatPrice(max)} budget` : null;
 }
 
-// Applies budget, open now, delivery and sort to results that already passed the search
-// and category (searchNearby). `menu` is every product of these vendors (used to check
-// whether a store has food within the budget); `cat` is the chosen category, if any.
-// Distance is not checked here: nearby_vendors() already got the chosen radius.
+// Applies budget, open now, delivery, "Can serve my time" and sort to results that already
+// passed the search and category (searchNearby). `menu` is every product of these vendors
+// (used to check whether a store has food within the budget); `cat` is the chosen
+// category, if any; `serves` says per vendor whether it can serve the chosen time
+// (serveAll() in serve-time.ts). Distance is not checked here: nearby_vendors() already
+// got the chosen radius.
+// With "Can serve my time" on, `vendors` and `products` are only the stores that can serve;
+// the others are in `cantServe` (closest to serving first). With it off, `cantServe` is empty.
 export function applyFilters(
   found: { vendors: NearbyVendor[]; products: Product[] },
   menu: Product[],
   f: BrowseFilters,
   cat: string | null = null,
-): { vendors: NearbyVendor[]; products: Product[] } {
+  serves?: Map<string, Serve>,
+): { vendors: NearbyVendor[]; products: Product[]; cantServe: NearbyVendor[] } {
   const withinBudget = (p: Product) => f.max === null || p.price <= f.max;
 
   // Cheapest available food per vendor that fits the category and the budget.
@@ -143,7 +156,15 @@ export function applyFilters(
     return true;
   };
 
-  const vendors = found.vendors.filter(keepVendor);
+  const matching = found.vendors.filter(keepVendor);
+  const split = f.serve && serves !== undefined;
+  const serving = (v: NearbyVendor) => !split || serves?.get(v.id)?.ok === true;
+  const vendors = matching.filter(serving);
+  const rank = (v: NearbyVendor) => {
+    const s = serves?.get(v.id);
+    return s && !s.ok ? REASON_ORDER[s.reason] : 99;
+  };
+  const cantServe = matching.filter((v) => !serving(v)).sort((a, b) => rank(a) - rank(b));
   const kept = new Set(vendors.map((v) => v.id));
   const products = found.products.filter((p) => kept.has(p.vendor_id) && withinBudget(p));
 
@@ -154,5 +175,5 @@ export function applyFilters(
     );
     products.sort((a, b) => a.price - b.price);
   }
-  return { vendors, products };
+  return { vendors, products, cantServe };
 }

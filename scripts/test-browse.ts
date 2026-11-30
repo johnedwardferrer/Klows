@@ -119,7 +119,7 @@ function unitTests() {
   check(
     "all params are read",
     JSON.stringify(p("sort=price&km=3&max=200&open=1&del=1")) ===
-      JSON.stringify({ sort: "price", km: 3, max: 200, open: true, delivery: true }),
+      JSON.stringify({ sort: "price", km: 3, max: 200, open: true, delivery: true, serve: true }),
     p("sort=price&km=3&max=200&open=1&del=1"),
   );
   check("Home's /browse?open=1 link still works", p("open=1").open === true);

@@ -8,8 +8,11 @@ import { LocationNote } from "@/components/customer/location-note";
 import { ProductCard } from "@/components/customer/product-card";
 import { emojisByVendor, useNearby } from "@/components/customer/use-nearby";
 import { VendorCard } from "@/components/customer/vendor-card";
+import { useServes } from "@/components/customer/use-serves";
+import { WhenChip, useWhen } from "@/components/customer/when-provider";
 import { Icon } from "@/components/icons";
 import { CATEGORIES, TONE_CLASS } from "@/lib/categories";
+import { clock, type Serve } from "@/lib/serve-time";
 import { canOrder } from "@/lib/vendors";
 import { buttonClass } from "@/components/ui/button";
 
@@ -45,6 +48,10 @@ export function HomeClient({ firstName }: { firstName: string }) {
         <p className="mt-1.5 text-[15px] text-muted">
           Home-cooked meals, merienda and street food from small sellers near you.
         </p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="text-sm font-semibold text-muted">I want it</span>
+          <WhenChip />
+        </div>
         <Link
           href="/browse?focus=search"
           className="mt-4 flex min-h-[52px] items-center gap-2.5 rounded-btn bg-bg px-4 text-[15.5px] text-muted ring-[1.5px] ring-line ring-inset"
@@ -120,9 +127,11 @@ export function HomeClient({ firstName }: { firstName: string }) {
 }
 
 function HomeLists({ data }: { data: NonNullable<ReturnType<typeof useNearby>["data"]> }) {
+  const { when, openPicker } = useWhen();
+  const serves = useServes(data) ?? new Map<string, Serve>();
   const emojis = emojisByVendor(data.products);
   const vendorById = new Map(data.vendors.map((v) => [v.id, v]));
-  const openNow = data.vendors.filter(canOrder).slice(0, 6);
+  const canServe = data.vendors.filter((v) => serves.get(v.id)?.ok).slice(0, 6);
   const popular = data.products
     .filter((p) => p.popular)
     .map((p) => ({ p, v: vendorById.get(p.vendor_id)! }))
@@ -136,18 +145,35 @@ function HomeLists({ data }: { data: NonNullable<ReturnType<typeof useNearby>["d
   return (
     <>
       <section className="mt-8">
-        <SectionHead title="Open now near you" link={{ href: "/browse?open=1", label: "See all" }} />
-        {openNow.length ? (
+        <SectionHead
+          title={when ? `Can serve you by ${clock(when)}` : "Can serve you ASAP"}
+          link={{ href: "/browse", label: "See all" }}
+        />
+        {canServe.length ? (
           <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto px-4 pt-0.5 pb-3">
-            {openNow.map((v) => (
-              <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} className="w-[272px] flex-none snap-start" />
+            {canServe.map((v) => (
+              <VendorCard
+                key={v.id}
+                vendor={v}
+                emojis={emojis.get(v.id) ?? []}
+                serve={serves.get(v.id)}
+                when={when}
+                className="w-[272px] flex-none snap-start"
+              />
             ))}
           </div>
         ) : (
           <div className="px-4">
-            <p className={`${card} p-4 text-sm text-muted`}>
-              No vendor near you is taking orders right now. Check the list below for their hours.
-            </p>
+            <div className={`${card} grid gap-3 p-4 text-sm text-muted`}>
+              <p>
+                {when
+                  ? `No vendor near you can have an order ready by ${clock(when)}. Try another time, or check the list below for their hours.`
+                  : "No vendor near you can take an order right now. Pick a later time, or check the list below for their hours."}
+              </p>
+              <button type="button" onClick={openPicker} className={buttonClass("secondary", "min-h-11 text-sm")}>
+                Change time
+              </button>
+            </div>
           </div>
         )}
       </section>
@@ -167,7 +193,7 @@ function HomeLists({ data }: { data: NonNullable<ReturnType<typeof useNearby>["d
         <SectionHead title="Nearest to you" link={{ href: "/browse?view=map", label: "Open map" }} />
         <div className="grid gap-4 px-4">
           {data.vendors.slice(0, 6).map((v) => (
-            <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} />
+            <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} serve={serves.get(v.id)} when={when} />
           ))}
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3 px-4">

@@ -10,6 +10,8 @@ import { ProductCard } from "@/components/customer/product-card";
 import { TopBar } from "@/components/ui/top-bar";
 import { emojisByVendor, useNearby } from "@/components/customer/use-nearby";
 import { VendorCard } from "@/components/customer/vendor-card";
+import { useServes } from "@/components/customer/use-serves";
+import { WhenChip, useWhen } from "@/components/customer/when-provider";
 import { FilterSheet } from "@/components/customer/filter-sheet";
 import { useBrowsePrefs } from "@/components/customer/use-browse-prefs";
 import { Icon } from "@/components/icons";
@@ -32,6 +34,7 @@ import { saveBrowsePrefs } from "@/lib/browse-prefs";
 import { CATEGORIES, isCategoryId } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { searchNearby } from "@/lib/search";
+import { clock } from "@/lib/serve-time";
 
 // Leaflet touches `window`, so the map is only ever loaded in the browser.
 const MapPanel = dynamic(() => import("@/components/customer/map-panel"), {
@@ -72,6 +75,8 @@ export function BrowseClient() {
   const [synced, setSynced] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const { data, error, loading, retry } = useNearby(filters.km * 1000, synced);
+  const { when, openPicker } = useWhen();
+  const serves = useServes(data, filters.delivery);
   const [query, setQuery] = useState(q);
 
   // First visit: fill in the remembered radius and budget when the URL doesn't say. Only
@@ -120,6 +125,7 @@ export function BrowseClient() {
         data.products,
         filters,
         cat,
+        serves,
       )
     : null;
   const emojis = data ? emojisByVendor(data.products) : new Map<string, string[]>();
@@ -128,10 +134,10 @@ export function BrowseClient() {
 
   return (
     <main className="flex flex-1 flex-col">
-      {!isMap && <TopBar title="Browse" />}
+      {!isMap && <TopBar title="Browse" end={<WhenChip className="mr-1" />} />}
 
-      <div className={`px-4 ${isMap ? "pt-2.5" : "pt-4"}`}>
-        <label className="flex min-h-[50px] items-center gap-2.5 rounded-btn bg-surface px-3.5 shadow-card ring-[1.5px] ring-line ring-inset focus-within:ring-2 focus-within:ring-primary">
+      <div className={`flex items-center gap-2 px-4 ${isMap ? "pt-2.5" : "pt-4"}`}>
+        <label className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2.5 rounded-btn bg-surface px-3.5 shadow-card ring-[1.5px] ring-line ring-inset focus-within:ring-2 focus-within:ring-primary">
           <Icon name="search" className="h-5 w-5 text-muted" />
           <span className="sr-only">Search vendors and food</span>
           <input
@@ -161,6 +167,8 @@ export function BrowseClient() {
             </button>
           )}
         </label>
+        {/* The list shows this in the top bar; the map has no top bar. */}
+        {isMap && <WhenChip />}
       </div>
 
       {/* One row that scrolls sideways, with faded edges where there's more to swipe. The
@@ -229,7 +237,9 @@ export function BrowseClient() {
       {isMap ? (
         <div className="relative mt-2.5 h-[calc(100dvh-262px-env(safe-area-inset-bottom))] min-h-[340px]">
           <MapPanel
-            vendors={results?.vendors ?? []}
+            vendors={results ? [...results.vendors, ...results.cantServe] : []}
+            serves={serves}
+            when={when}
             emojis={emojis}
             loading={loading}
             radiusKm={filters.km}
@@ -297,6 +307,18 @@ export function BrowseClient() {
                 ? `Try a bigger distance, share your location, or pick another spot on the map.`
                 : `Try sharing your location or picking another spot on the map.`}
             </EmptyState>
+          ) : results.vendors.length === 0 && results.cantServe.length > 0 ? (
+            <EmptyState
+              emoji="⏰"
+              title={when ? `No store can have it ready by ${clock(when)}` : "No store can make it ASAP"}
+              actions={
+                <button type="button" onClick={openPicker} className={buttonClass()}>
+                  Change time
+                </button>
+              }
+            >
+              See why below, or pick another time.
+            </EmptyState>
           ) : (tab === "vendors" ? results.vendors : results.products).length === 0 ? (
             <EmptyState
               emoji="🔎"
@@ -322,7 +344,7 @@ export function BrowseClient() {
           ) : tab === "vendors" ? (
             <div className="mt-4 grid gap-4 px-4">
               {results.vendors.map((v) => (
-                <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} />
+                <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} serve={serves?.get(v.id)} when={when} />
               ))}
             </div>
           ) : (
@@ -331,6 +353,26 @@ export function BrowseClient() {
                 <ProductCard key={p.id} product={p} vendor={vendorById.get(p.vendor_id)!} />
               ))}
             </div>
+          )}
+
+          {results.cantServe.length > 0 && (
+            <section className="mt-8 px-4" aria-labelledby="cant-serve" data-testid="cant-serve">
+              <h2 id="cant-serve" className="text-[17px] font-bold tracking-tight">
+                Can&apos;t serve at that time{" "}
+                <span className="font-semibold text-muted">({results.cantServe.length})</span>
+              </h2>
+              <p className="mt-0.5 mb-3 text-[13px] text-muted">
+                {when ? `They can't have your order ready by ${clock(when)}.` : "They can't make your order right now."}{" "}
+                <button type="button" onClick={openPicker} className="-my-3 inline-block py-3 font-semibold text-primary">
+                  Change time
+                </button>
+              </p>
+              <div className="grid gap-4">
+                {results.cantServe.map((v) => (
+                  <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} serve={serves?.get(v.id)} when={when} />
+                ))}
+              </div>
+            </section>
           )}
         </>
       ) : null}

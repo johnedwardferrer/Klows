@@ -148,6 +148,12 @@ export function FilterSheet({
         </fieldset>
 
         <div className="-my-2">
+          <SettingRow
+            title="Can serve my time"
+            text="Stores that can't have your order ready by your chosen time go in a separate list."
+          >
+            <Switch label="Can serve my time" checked={draft.serve} onChange={(serve) => set({ serve })} />
+          </SettingRow>
           <SettingRow title="Open now" text="Only stores taking orders right now.">
             <Switch label="Open now" checked={draft.open} onChange={(open) => set({ open })} />
           </SettingRow>
