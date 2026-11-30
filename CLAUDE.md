@@ -1,10 +1,12 @@
 # Klows — project brief for Claude Code
 
 Klows is a web-based multi-vendor food ordering and vendor discovery app for local food
-vendors (home cooks, home bakers, snack and street-food sellers) in Imus, Cavite, Philippines.
-Customers find nearby vendors on a map or list, order for pickup or seller delivery, and track
-the order. Vendors manage their store, products, hours, availability, a daily order limit, and
-incoming orders.
+vendors (home cooks, home bakers, snack and street-food sellers). Customers find nearby vendors
+on a map or list, order for pickup or seller delivery, and track the order. Vendors manage their
+store, products, hours, availability, a daily order limit, and incoming orders.
+
+Klows launches in **Imus, Cavite, Philippines** (the first demo region and the seed data), but it
+must work in any city, region, or country. See "Geographic scope".
 
 The goal right now is **Milestone 1: a working two-phone demo** — a customer on one phone and a
 vendor on another phone log in, order, and see each other's status updates, using seeded data.
@@ -25,7 +27,9 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
 - `npm run build` — must pass before every commit
 - `npm run lint`
 - `npm run seed` — runs `scripts/seed.ts`; resets and reloads demo data (safe to run again)
-- `npx supabase migration new <name>` then `npx supabase db push` — database changes
+- `npx supabase migration new <name>` then `npx supabase db push --remote` — database changes
+- `npm run test:db` — runs `scripts/test-db.ts` against the linked project (throwaway
+  `@klows-dbtest.test` users, cleaned up after). Run it after every database change.
 
 ## Environment variables
 
@@ -33,6 +37,9 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
 - `SUPABASE_SECRET_KEY` — bypasses all Row Level Security. Use ONLY in `scripts/` and server-only
   code. Never import it into client components, never prefix it with `NEXT_PUBLIC_`.
 - `SEED_PASSWORD` — password for all demo accounts (seed script only)
+- `NEXT_PUBLIC_DEFAULT_LAT`, `NEXT_PUBLIC_DEFAULT_LNG`, `NEXT_PUBLIC_DEFAULT_LOCATION_LABEL` —
+  optional default customer location. When empty, the app uses the Imus demo location
+  (see "Location and privacy"). Read them in one config module only.
 - Real values live in `.env.local` (git-ignored). `.env.example` lists the names with no values.
   If `.gitignore` ignores `.env*`, add `!.env.example` so the example is committed.
 
@@ -45,9 +52,11 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
 ## Data model (Supabase, all tables have RLS ON)
 
 - `profiles` (id = auth user id, role, full_name, phone, address)
-- `vendors` (owner_id, name, vendor_type, tagline, description, area, location geography point,
-  pickup_address, contact_phone, offers_pickup, offers_delivery, delivery_fee, min_order,
-  prep_minutes, is_open, daily_capacity)
+- `vendors` (owner_id, name, vendor_type, tagline, description, area, city, region, country_code,
+  timezone, location geography point, pickup_address, contact_phone, offers_pickup,
+  offers_delivery, delivery_fee, min_order, prep_minutes, is_open, daily_capacity)
+  - `area` = neighborhood or barangay label; `city`, `region` = free text; `country_code` =
+    ISO 3166-1 alpha-2 (e.g. `PH`); `timezone` = IANA name (e.g. `Asia/Manila`), required.
 - `operating_hours` (vendor_id, day_of_week 0=Sunday..6=Saturday, opens, closes) — a vendor can
   have more than one range per day
 - `products` (vendor_id, name, description, price, category, emoji, photo_url, is_available, popular)
@@ -55,7 +64,33 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
   delivery_fee, total, payment_method = 'cash', status, note, created_at)
 - `order_items` (order_id, product_id, name, price, qty) — name and price copied at order time
 - `order_status_history` (order_id, status, reason, changed_by, created_at)
-- Storage bucket `product-photos`: public read; a vendor writes only to their own folder.
+- Storage bucket `product-photos`: public read; a vendor writes only to their own folder
+  (`<auth user id>/<file>`). Max 5 MB; jpeg, png, webp.
+
+### Database as built (Step 2)
+
+- `orders.id` is a bigint starting at 1001 and is the order number shown to people.
+- One store per vendor account (`vendors.owner_id` is unique). No overnight hours (opens < closes).
+- Hidden columns (column grants): `vendors.location`, `vendors.pickup_address`,
+  `orders.delivery_address`. **Never `select('*')` on `vendors` or `orders`** — list columns.
+  Read the hidden data only through these functions (all require login):
+  - `nearby_vendors(lat, lng, radius_m)` and `get_vendor(p_vendor_id)` — public store info with
+    `open_now`, `full_today`, and `approx_lat`/`approx_lng` (rounded to ~100 m)
+  - `get_my_vendor()` — the vendor's own store with exact `lat`/`lng`, `pickup_address`, `orders_today`
+  - `vendor_orders(p_order_id?)` — `customer_phone` and `delivery_address` are null until accepted
+  - `customer_orders(p_order_id?)` — `pickup_address` is null until accepted
+- `place_order(p_vendor_id, p_fulfillment, p_items [{product_id, qty}], p_delivery_address?, p_note?)`
+  returns the order id. Error codes in `error.message`: NOT_CUSTOMER, VENDOR_NOT_FOUND,
+  STORE_CLOSED, OUTSIDE_HOURS, INVALID_FULFILLMENT, PICKUP_NOT_OFFERED, DELIVERY_NOT_OFFERED,
+  ADDRESS_REQUIRED, EMPTY_CART, INVALID_ITEMS, INVALID_QTY (1–99), PRODUCT_NOT_FOUND,
+  PRODUCT_UNAVAILABLE, BELOW_MIN_ORDER, FULLY_BOOKED.
+- `update_order_status(p_order_id, p_new_status, p_reason?)` error codes: ORDER_NOT_FOUND (also
+  for someone else's order), INVALID_TRANSITION, REASON_REQUIRED, INVALID_REASON.
+- Realtime: subscribe to `orders`; RLS limits events to your own orders and hidden columns are
+  not sent. Treat an event as "refetch", and wait for the channel's `system` message
+  (`extension: postgres_changes`, `status: ok`) before relying on it.
+- The sign-up trigger reads `role`, `full_name`, `phone`, `address` from user metadata
+  (missing/unknown role → customer). Users cannot change their own role.
 
 Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks — see
 `seed/klows-seed.json` for names and icons.
@@ -67,8 +102,9 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   product is available and belongs to that vendor; delivery only if the vendor offers it;
   subtotal ≥ min_order; and today's orders (not declined or cancelled) < daily_capacity.
   Then insert the order, items, and the first history row. Return clear error codes.
-- **"Today" and "now" use the Asia/Manila time zone** (`now() at time zone 'Asia/Manila'`).
-  The database runs in UTC.
+- **"Today" and "now" use the vendor's time zone** (`now() at time zone v.timezone`), never a
+  hardcoded zone. Operating hours are local times in that zone. The database runs in UTC; store
+  timestamps as `timestamptz`.
 - **Status changes only through `update_order_status(order_id, new_status, reason)`**:
   - Statuses: pending, accepted, preparing, ready_for_pickup, out_for_delivery, completed,
     declined, cancelled.
@@ -78,17 +114,31 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     either → completed; may cancel an accepted or preparing order with a reason.
   - Decline/cancel reasons: No capacity left, Closed, Too far, Not enough time.
   - Every change adds a row to `order_status_history`.
-- Capacity = maximum number of ORDERS per calendar day. Declined or cancelled orders free a slot;
+- Capacity = maximum number of ORDERS per calendar day (in the vendor's time zone). Declined or
+  cancelled orders free a slot;
   completed orders still count.
 - One vendor per cart. Adding from another vendor asks to start a new cart.
 - Cash only. No payment gateway, no GCash.
 - Fulfillment: customer pickup or seller-managed delivery. No riders.
 
+## Geographic scope
+
+- No city, province, or country is hardcoded in business logic, SQL functions, or RLS. "Imus" may
+  appear only in seed data, the default-location fallback, and marketing copy.
+- Every vendor has coordinates (PostGIS `geography`). "Nearby" always means a distance query from
+  the customer's coordinates, never a match on city or area names.
+- Addresses are free text. No Philippines-specific validation (barangay lists, postal codes,
+  `+63`/`09` phone formats). Store phone numbers as entered.
+- The map centers on the customer's location, not on a fixed city.
+- Currency: Milestone 1 uses Philippine pesos only, but every price is formatted through one
+  helper (`formatPrice`), so a per-vendor currency can be added later without touching screens.
+
 ## Location and privacy
 
-- `nearby_vendors(lat, lng, radius_m default 10000)` returns vendors within 10 km, nearest first,
-  with the distance.
-- Customer location: browser GPS (with permission), or a tap on the map, or the default demo
+- `nearby_vendors(lat, lng, radius_m default 10000)` returns vendors within the radius (10 km by
+  default), nearest first, with the distance.
+- Customer location: browser GPS (with permission), or a tap on the map, or the default location.
+  The default comes from the `NEXT_PUBLIC_DEFAULT_*` variables, falling back to the Imus demo
   location (Malagasang I-C, Imus: 14.3894, 120.9289). Always label which one is used.
 - The map shows approximate vendor locations. The exact pickup address is shown to the customer
   only after the vendor accepts.
@@ -111,7 +161,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 - Colors: primary green `#12533A`, green `#1F7A54`, accent yellow `#FFC533`, text `#14211A`,
   background `#F2F5F0`, borders `#E1E7DF`, error red `#C2352B`. System font stack.
 - Customer tabs: Home, Browse, Cart, Orders, Account. Vendor tabs: Dashboard, Orders, Products, Store.
-- Prices as Philippine pesos: `₱1,250` (use `Intl.NumberFormat('en-PH')`).
+- Prices as Philippine pesos: `₱1,250`, always via `formatPrice` (`Intl.NumberFormat('en-PH')`).
 - Products without a photo show their emoji on a soft colored tile (as in the prototype).
 - Plain, short English in the UI. Buttons say exactly what they do ("Place order", "Accept order").
 - Every screen needs a loading state, an empty state, and a clear error message.
@@ -121,6 +171,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 - `seed/klows-seed.json`: 12 vendors, 66 products, 2 customers, categories, default location.
   All made up. One vendor is closed (Oven ni Carmi) and one product is unavailable.
+  All seed vendors are in Imus; the JSON has no city/country/timezone fields, so the seed script
+  sets `city` Imus, `region` Cavite, `country_code` PH, `timezone` Asia/Manila for each one.
 - Logins: `customer@klows.test`, `customer2@klows.test`, and one per vendor
   (`lorna@klows.test`, `mika@klows.test`, ...). Password = `SEED_PASSWORD`.
 - `scripts/seed.ts` creates users with the admin API (email already confirmed), deletes old demo
