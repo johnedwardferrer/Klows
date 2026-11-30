@@ -834,6 +834,1122 @@
           "closes": "20:00"
         }
       ]
+    },
+    {
+      "key": "n1",
+      "login_email": "romy@klows.test",
+      "name": "Lugawan ni Mang Romy",
+      "vendor_type": "Lugaw stall",
+      "tagline": "Hot lugaw, goto, and tokwa't baboy all night long",
+      "description": "Mang Romy opens his lugawan when the sun goes down and keeps the pot hot until morning. A favorite of night-shift workers and students.",
+      "area": "Malagasang I-A",
+      "lat": 14.39652,
+      "lng": 120.92471,
+      "pickup_address": "8 Rizal St., Malagasang I-A",
+      "contact_phone": "0900 123 4513",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 25,
+      "min_order": 50,
+      "prep_minutes": 10,
+      "is_open": true,
+      "daily_capacity": 40,
+      "hours_text": "6:00 PM – 6:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "18:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n2",
+      "login_email": "kuyajun@klows.test",
+      "name": "Kuya Jun's Pares House",
+      "vendor_type": "Night carinderia",
+      "tagline": "Beef pares with garlic rice and free sabaw, until 4 in the morning",
+      "description": "Kuya Jun simmers his beef pares from the afternoon so it's soft by evening. Every order comes with clear beef soup.",
+      "area": "Malagasang II-A",
+      "lat": 14.37812,
+      "lng": 120.93204,
+      "pickup_address": "Blk 2 Lot 9, Narra St., Malagasang II-A",
+      "contact_phone": "0900 123 4514",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 35,
+      "min_order": 100,
+      "prep_minutes": 15,
+      "is_open": true,
+      "daily_capacity": 30,
+      "hours_text": "7:00 PM – 4:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "04:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "04:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "04:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "04:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "04:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "04:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "04:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "19:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n3",
+      "login_email": "weng@klows.test",
+      "name": "Ate Weng's Midnight Silog",
+      "vendor_type": "Silog stall",
+      "tagline": "Tapsilog, tocilog, and longsilog for night owls and early risers",
+      "description": "Ate Weng cooks silog to order from 8 PM until 7 in the morning. Big servings, sunny-side-up eggs, and spicy vinegar on the side.",
+      "area": "Anabu I-A",
+      "lat": 14.39421,
+      "lng": 120.94318,
+      "pickup_address": "15 Gen. Castañeda St., Anabu I-A",
+      "contact_phone": "0900 123 4515",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 30,
+      "min_order": 100,
+      "prep_minutes": 15,
+      "is_open": true,
+      "daily_capacity": 35,
+      "hours_text": "8:00 PM – 7:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "20:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n4",
+      "login_email": "isko@klows.test",
+      "name": "Mang Isko's Balut at Penoy",
+      "vendor_type": "Street vendor",
+      "tagline": "Warm balut, penoy, and kwek-kwek from dusk until 2 AM",
+      "description": "Mang Isko sells from his gate with a basket of warm eggs. Salt and spiced vinegar included. Pickup only.",
+      "area": "Malagasang I-E",
+      "lat": 14.38532,
+      "lng": 120.92416,
+      "pickup_address": "41 Bonifacio St., Malagasang I-E",
+      "contact_phone": "0900 123 4516",
+      "offers_pickup": true,
+      "offers_delivery": false,
+      "delivery_fee": 0,
+      "min_order": 0,
+      "prep_minutes": 5,
+      "is_open": true,
+      "daily_capacity": 50,
+      "hours_text": "5:00 PM – 2:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "02:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "02:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "02:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "02:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "02:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "02:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "02:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "17:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n5",
+      "login_email": "bert@klows.test",
+      "name": "Bert's Sisig at Pulutan",
+      "vendor_type": "Home kitchen",
+      "tagline": "Sizzling sisig and late-night pulutan until 3 AM",
+      "description": "Bert cooks Kapampangan-style sisig in his garage kitchen. Good for sharing, best eaten hot.",
+      "area": "Bucandala I",
+      "lat": 14.40478,
+      "lng": 120.92062,
+      "pickup_address": "Blk 11 Lot 4, Molave St., Bucandala I",
+      "contact_phone": "0900 123 4517",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 40,
+      "min_order": 150,
+      "prep_minutes": 20,
+      "is_open": true,
+      "daily_capacity": 25,
+      "hours_text": "6:00 PM – 3:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "18:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n6",
+      "login_email": "lydia@klows.test",
+      "name": "Gotohan ni Aling Lydia",
+      "vendor_type": "Lugaw stall",
+      "tagline": "Goto and arroz caldo from 9 PM until 8 in the morning",
+      "description": "Aling Lydia starts her goto late at night for jeepney drivers and night-shift nurses, and keeps serving until breakfast.",
+      "area": "Tanzang Luma I",
+      "lat": 14.41286,
+      "lng": 120.93021,
+      "pickup_address": "3 Aguinaldo St., Tanzang Luma I",
+      "contact_phone": "0900 123 4518",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 30,
+      "min_order": 60,
+      "prep_minutes": 10,
+      "is_open": true,
+      "daily_capacity": 40,
+      "hours_text": "9:00 PM – 8:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "08:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "21:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "08:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "21:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "08:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "21:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "08:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "21:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "08:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "21:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "08:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "21:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "08:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "21:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n7",
+      "login_email": "celso@klows.test",
+      "name": "Panaderya ni Mang Celso",
+      "vendor_type": "Home bakery",
+      "tagline": "Pandesal straight from the oven, from 10 PM until 9 AM",
+      "description": "Mang Celso bakes through the night so the first pandesal is ready before dawn. Order a bag and pick it up hot.",
+      "area": "Malagasang I-F",
+      "lat": 14.38211,
+      "lng": 120.93096,
+      "pickup_address": "19 Kamagong St., Malagasang I-F",
+      "contact_phone": "0900 123 4519",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 20,
+      "min_order": 40,
+      "prep_minutes": 10,
+      "is_open": true,
+      "daily_capacity": 60,
+      "hours_text": "10:00 PM – 9:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "09:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "09:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "09:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "09:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "09:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "09:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "09:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "22:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n8",
+      "login_email": "rodel@klows.test",
+      "name": "Rodel's Night Kapihan",
+      "vendor_type": "Coffee and snack stall",
+      "tagline": "Barako coffee, champorado, and kakanin from 8 PM until 6 AM",
+      "description": "Rodel brews strong Batangas barako all night. Pair it with champorado or puto for a quiet midnight snack.",
+      "area": "Medicion I-A",
+      "lat": 14.41723,
+      "lng": 120.93755,
+      "pickup_address": "27 Mabuhay St., Medicion I-A",
+      "contact_phone": "0900 123 4520",
+      "offers_pickup": true,
+      "offers_delivery": false,
+      "delivery_fee": 0,
+      "min_order": 0,
+      "prep_minutes": 5,
+      "is_open": true,
+      "daily_capacity": 45,
+      "hours_text": "8:00 PM – 6:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "20:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "06:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "20:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n9",
+      "login_email": "titababy@klows.test",
+      "name": "Tita Baby's Lomi House",
+      "vendor_type": "Noodle house",
+      "tagline": "Thick Batangas lomi and mami, 5 PM until 5 AM",
+      "description": "Tita Baby's thick lomi is loaded with liver, kikiam, and egg. A bowl is good for two if you're not too hungry.",
+      "area": "Malagasang II-B",
+      "lat": 14.37143,
+      "lng": 120.92163,
+      "pickup_address": "Blk 6 Lot 1, Ilang-Ilang St., Malagasang II-B",
+      "contact_phone": "0900 123 4521",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 35,
+      "min_order": 90,
+      "prep_minutes": 20,
+      "is_open": true,
+      "daily_capacity": 30,
+      "hours_text": "5:00 PM – 5:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "17:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "17:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n10",
+      "login_email": "ramil@klows.test",
+      "name": "Kuya Ramil's Burger Cart",
+      "vendor_type": "Burger cart",
+      "tagline": "Cheap, juicy cart burgers and hotdogs from 7 PM until 5 AM",
+      "description": "Kuya Ramil grills burgers on his cart outside his house. Simple, cheap, and always hot. Pickup only.",
+      "area": "Anabu II-B",
+      "lat": 14.38763,
+      "lng": 120.94527,
+      "pickup_address": "52 Sampaguita St., Anabu II-B",
+      "contact_phone": "0900 123 4522",
+      "offers_pickup": true,
+      "offers_delivery": false,
+      "delivery_fee": 0,
+      "min_order": 0,
+      "prep_minutes": 8,
+      "is_open": true,
+      "daily_capacity": 60,
+      "hours_text": "7:00 PM – 5:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "19:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "05:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "19:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n11",
+      "login_email": "grace@klows.test",
+      "name": "Ate Grace's Isaw at BBQ",
+      "vendor_type": "Ihaw-ihaw stall",
+      "tagline": "Isaw, pork BBQ, and betamax on the grill until 3 AM",
+      "description": "Ate Grace fires up her grill at 6 PM. Everything is marinated at home and grilled to order.",
+      "area": "Toclong I-A",
+      "lat": 14.42387,
+      "lng": 120.92644,
+      "pickup_address": "6 Luna St., Toclong I-A",
+      "contact_phone": "0900 123 4523",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 30,
+      "min_order": 80,
+      "prep_minutes": 15,
+      "is_open": true,
+      "daily_capacity": 40,
+      "hours_text": "6:00 PM – 3:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "18:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "03:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "18:00",
+          "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "n12",
+      "login_email": "pilar@klows.test",
+      "name": "Nanay Pilar's Bulalo at Mami",
+      "vendor_type": "Night carinderia",
+      "tagline": "Big bowls of bulalo for the cold early hours, 10 PM until 7 AM",
+      "description": "Nanay Pilar boils beef shank all evening for a rich bulalo broth. Order a family pot for the barkada.",
+      "area": "Poblacion II-A",
+      "lat": 14.42915,
+      "lng": 120.94232,
+      "pickup_address": "11 Nueno Ave., Poblacion II-A",
+      "contact_phone": "0900 123 4524",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 40,
+      "min_order": 120,
+      "prep_minutes": 20,
+      "is_open": true,
+      "daily_capacity": 25,
+      "hours_text": "10:00 PM – 7:00 AM (overnight)",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 0,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "22:00",
+          "closes": "23:59"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "00:00",
+          "closes": "07:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "22:00",
+          "closes": "23:59"
+        }
+      ]
     }
   ],
   "products": [
@@ -1494,6 +2610,596 @@
       "price": 75,
       "category": "cakes",
       "emoji": "🍧",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n1",
+      "name": "Plain Lugaw",
+      "description": "Rice porridge with ginger, garlic, and spring onion.",
+      "price": 35,
+      "category": "rice",
+      "emoji": "🥣",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n1",
+      "name": "Goto",
+      "description": "Lugaw with tender beef tripe and fried garlic.",
+      "price": 60,
+      "category": "rice",
+      "emoji": "🍲",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n1",
+      "name": "Lugaw with Egg",
+      "description": "Plain lugaw topped with a boiled egg.",
+      "price": 50,
+      "category": "rice",
+      "emoji": "🥚",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n1",
+      "name": "Tokwa't Baboy",
+      "description": "Fried tofu and pork ears in soy-vinegar with onion.",
+      "price": 70,
+      "category": "street",
+      "emoji": "🧆",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n1",
+      "name": "Calamansi Juice",
+      "description": "Cold calamansi juice, lightly sweet.",
+      "price": 25,
+      "category": "drinks",
+      "emoji": "🍋",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n2",
+      "name": "Beef Pares with Garlic Rice",
+      "description": "Sweet-savory braised beef, garlic rice, and a bowl of sabaw.",
+      "price": 110,
+      "category": "rice",
+      "emoji": "🍛",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n2",
+      "name": "Pares Mami",
+      "description": "Beef pares on egg noodles in hot broth.",
+      "price": 100,
+      "category": "noodles",
+      "emoji": "🍜",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n2",
+      "name": "Overload Pares",
+      "description": "Double beef, egg, and extra garlic rice.",
+      "price": 160,
+      "category": "rice",
+      "emoji": "🍖",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n2",
+      "name": "Extra Garlic Rice",
+      "description": "One cup of garlic fried rice.",
+      "price": 25,
+      "category": "rice",
+      "emoji": "🍚",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n2",
+      "name": "Iced Tea",
+      "description": "Sweet house iced tea, large.",
+      "price": 30,
+      "category": "drinks",
+      "emoji": "🧋",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n3",
+      "name": "Tapsilog",
+      "description": "Beef tapa, garlic rice, and fried egg.",
+      "price": 110,
+      "category": "rice",
+      "emoji": "🍳",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n3",
+      "name": "Tocilog",
+      "description": "Sweet pork tocino, garlic rice, and fried egg.",
+      "price": 100,
+      "category": "rice",
+      "emoji": "🥓",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n3",
+      "name": "Longsilog",
+      "description": "Garlicky longganisa, garlic rice, and fried egg.",
+      "price": 100,
+      "category": "rice",
+      "emoji": "🌭",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n3",
+      "name": "Bangsilog",
+      "description": "Fried milkfish, garlic rice, and fried egg.",
+      "price": 120,
+      "category": "rice",
+      "emoji": "🐟",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n3",
+      "name": "Hot Coffee",
+      "description": "3-in-1 or black, your choice.",
+      "price": 20,
+      "category": "drinks",
+      "emoji": "☕",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n4",
+      "name": "Balut",
+      "description": "One warm duck egg, with salt and spiced vinegar.",
+      "price": 22,
+      "category": "street",
+      "emoji": "🥚",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n4",
+      "name": "Penoy",
+      "description": "One warm unfertilized duck egg.",
+      "price": 20,
+      "category": "street",
+      "emoji": "🥚",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n4",
+      "name": "Kwek-Kwek (5 pcs)",
+      "description": "Battered quail eggs with sweet or spicy vinegar.",
+      "price": 30,
+      "category": "street",
+      "emoji": "🟠",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n4",
+      "name": "Tokneneng (2 pcs)",
+      "description": "Battered chicken eggs, fried to order.",
+      "price": 35,
+      "category": "street",
+      "emoji": "🟧",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n5",
+      "name": "Pork Sisig with Rice",
+      "description": "Sizzling chopped pork with onion, chili, and calamansi. With rice.",
+      "price": 140,
+      "category": "rice",
+      "emoji": "🍳",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n5",
+      "name": "Sisig Platter (good for 3)",
+      "description": "A big plate of pork sisig with egg on top.",
+      "price": 320,
+      "category": "trays",
+      "emoji": "🥘",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n5",
+      "name": "Chicharon Bulaklak",
+      "description": "Crispy fried pork ruffle fat with spiced vinegar.",
+      "price": 180,
+      "category": "street",
+      "emoji": "🥓",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n5",
+      "name": "Crispy Calamares",
+      "description": "Battered squid rings with garlic mayo.",
+      "price": 160,
+      "category": "street",
+      "emoji": "🦑",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n5",
+      "name": "Cucumber Lemonade",
+      "description": "Cold and fresh, large cup.",
+      "price": 45,
+      "category": "drinks",
+      "emoji": "🥒",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n6",
+      "name": "Goto Special",
+      "description": "Goto with tripe, egg, and toasted garlic.",
+      "price": 75,
+      "category": "rice",
+      "emoji": "🍲",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n6",
+      "name": "Arroz Caldo",
+      "description": "Chicken rice porridge with ginger and safflower.",
+      "price": 70,
+      "category": "rice",
+      "emoji": "🍗",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n6",
+      "name": "Lugaw with Tokwa",
+      "description": "Plain lugaw with fried tofu on top.",
+      "price": 55,
+      "category": "rice",
+      "emoji": "🥣",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n6",
+      "name": "Fried Lumpia (5 pcs)",
+      "description": "Small pork lumpia, crisp, with sweet chili.",
+      "price": 50,
+      "category": "street",
+      "emoji": "🌯",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n6",
+      "name": "Salabat",
+      "description": "Hot ginger tea, sweetened with brown sugar.",
+      "price": 20,
+      "category": "drinks",
+      "emoji": "🫚",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n7",
+      "name": "Pandesal (10 pcs)",
+      "description": "Soft, warm pandesal, baked through the night.",
+      "price": 40,
+      "category": "bread",
+      "emoji": "🥖",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n7",
+      "name": "Spanish Bread (5 pcs)",
+      "description": "Rolled bread with sweet butter-sugar filling.",
+      "price": 50,
+      "category": "bread",
+      "emoji": "🥐",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n7",
+      "name": "Cheese Bread (5 pcs)",
+      "description": "Soft rolls with a sugary cheese top.",
+      "price": 55,
+      "category": "bread",
+      "emoji": "🧀",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n7",
+      "name": "Monay (4 pcs)",
+      "description": "Dense, slightly sweet bread rolls.",
+      "price": 40,
+      "category": "bread",
+      "emoji": "🍞",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n7",
+      "name": "Kesong Puti Pandesal (6 pcs)",
+      "description": "Pandesal filled with fresh white cheese.",
+      "price": 75,
+      "category": "bread",
+      "emoji": "🥯",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n8",
+      "name": "Kapeng Barako",
+      "description": "Strong brewed Batangas coffee, with or without sugar.",
+      "price": 35,
+      "category": "drinks",
+      "emoji": "☕",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n8",
+      "name": "Iced Barako Latte",
+      "description": "Barako coffee with milk over ice.",
+      "price": 65,
+      "category": "drinks",
+      "emoji": "🧊",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n8",
+      "name": "Champorado",
+      "description": "Chocolate rice porridge with evaporated milk.",
+      "price": 55,
+      "category": "merienda",
+      "emoji": "🍫",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n8",
+      "name": "Puto (6 pcs)",
+      "description": "Soft steamed rice cakes with cheese.",
+      "price": 45,
+      "category": "merienda",
+      "emoji": "🍡",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n8",
+      "name": "Bibingka",
+      "description": "Rice cake baked with salted egg and cheese.",
+      "price": 60,
+      "category": "merienda",
+      "emoji": "🥮",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n9",
+      "name": "Special Lomi",
+      "description": "Thick egg noodles in rich broth with liver, kikiam, and egg.",
+      "price": 95,
+      "category": "noodles",
+      "emoji": "🍜",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n9",
+      "name": "Chicken Mami",
+      "description": "Egg noodles in clear chicken broth.",
+      "price": 75,
+      "category": "noodles",
+      "emoji": "🍲",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n9",
+      "name": "Lomi Family Size",
+      "description": "A big pot of special lomi, good for 4.",
+      "price": 300,
+      "category": "trays",
+      "emoji": "🥘",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n9",
+      "name": "Siomai (4 pcs)",
+      "description": "Steamed pork siomai with chili-garlic and soy.",
+      "price": 45,
+      "category": "street",
+      "emoji": "🥟",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n9",
+      "name": "Bottled Water",
+      "description": "500 ml.",
+      "price": 15,
+      "category": "drinks",
+      "emoji": "💧",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n10",
+      "name": "Classic Burger",
+      "description": "Beef patty, cabbage, and house dressing in a soft bun.",
+      "price": 45,
+      "category": "street",
+      "emoji": "🍔",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n10",
+      "name": "Cheeseburger with Egg",
+      "description": "Beef patty, cheese, and fried egg.",
+      "price": 70,
+      "category": "street",
+      "emoji": "🍔",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n10",
+      "name": "Hotdog Sandwich",
+      "description": "Grilled jumbo hotdog with ketchup and mayo.",
+      "price": 40,
+      "category": "street",
+      "emoji": "🌭",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n10",
+      "name": "Fries",
+      "description": "Salted or cheese powder.",
+      "price": 35,
+      "category": "street",
+      "emoji": "🍟",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n10",
+      "name": "Softdrink in Cup",
+      "description": "Cola or orange, with ice.",
+      "price": 20,
+      "category": "drinks",
+      "emoji": "🥤",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n11",
+      "name": "Chicken Isaw (5 sticks)",
+      "description": "Grilled chicken intestines with spiced vinegar.",
+      "price": 50,
+      "category": "street",
+      "emoji": "🍢",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n11",
+      "name": "Pork BBQ (2 sticks)",
+      "description": "Sweet-glazed pork skewers.",
+      "price": 60,
+      "category": "street",
+      "emoji": "🍢",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n11",
+      "name": "Betamax (3 sticks)",
+      "description": "Grilled blood cubes, smoky and soft.",
+      "price": 30,
+      "category": "street",
+      "emoji": "🟫",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n11",
+      "name": "Chicken Paa with Rice",
+      "description": "Grilled chicken leg quarter with java rice.",
+      "price": 120,
+      "category": "rice",
+      "emoji": "🍗",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n11",
+      "name": "Sago't Gulaman",
+      "description": "Brown sugar drink with sago and gulaman.",
+      "price": 25,
+      "category": "drinks",
+      "emoji": "🥤",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n12",
+      "name": "Bulalo Solo with Rice",
+      "description": "Beef shank and marrow in clear broth with corn and pechay.",
+      "price": 180,
+      "category": "rice",
+      "emoji": "🍲",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n12",
+      "name": "Bulalo Family Pot",
+      "description": "A big pot of bulalo, good for 4 to 5.",
+      "price": 650,
+      "category": "trays",
+      "emoji": "🥘",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "n12",
+      "name": "Beef Mami",
+      "description": "Egg noodles in beef broth with sliced beef.",
+      "price": 95,
+      "category": "noodles",
+      "emoji": "🍜",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n12",
+      "name": "Tapa with Rice",
+      "description": "Sweet beef tapa with garlic rice.",
+      "price": 120,
+      "category": "rice",
+      "emoji": "🥩",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "n12",
+      "name": "Hot Calamansi Tea",
+      "description": "Hot calamansi with honey.",
+      "price": 25,
+      "category": "drinks",
+      "emoji": "🍋",
       "is_available": true,
       "popular": false
     }

@@ -6,7 +6,7 @@ Put these files in your project folder before you start Claude Code.
 | --- | --- |
 | `CLAUDE.md` | The project brief. Claude Code reads it every session. Edit it when a decision changes. |
 | `docs/prompts.md` | The 8 step prompts to paste into Claude Code, one step per session. |
-| `seed/klows-seed.json` | Demo data: 12 Imus vendors, 66 products, 2 customers, categories. All made up. |
+| `seed/klows-seed.json` | Demo data: 24 Imus vendors (12 open overnight), 125 products, 2 customers, categories. All made up. |
 | `reference/prototype.html` | The earlier prototype. Open it in a browser; Claude Code copies its look. |
 | `.env.example` | The environment variable names, with no values. |
 

@@ -289,8 +289,11 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 - The live two-phone demo steps are in `docs/demo-checklist.md` (it must pass twice in a row).
 
-- `seed/klows-seed.json`: 12 vendors, 66 products, 2 customers, categories, default location.
+- `seed/klows-seed.json`: 24 vendors, 125 products, 2 customers, categories, default location.
   All made up. One vendor is closed (Oven ni Carmi) and one product is unavailable.
+  Vendors `v1`–`v12` are daytime stores; `n1`–`n12` are night stores (evening until morning,
+  every day) so the demo also works at night. Hours can't cross midnight (opens < closes), so a
+  night store has two ranges per day: evening–23:59 and 00:00–morning.
   All seed vendors are in Imus; the JSON has no city/country/timezone fields, so the seed script
   sets `city` Imus, `region` Cavite, `country_code` PH, `timezone` Asia/Manila for each one.
 - Logins: `customer@klows.test`, `customer2@klows.test`, and one per vendor
