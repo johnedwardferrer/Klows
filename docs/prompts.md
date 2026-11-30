@@ -135,3 +135,16 @@ one by one.
 By hand: in Supabase Auth settings set the Site URL to your Vercel link; run `npm run seed`.
 
 **Done when:** the two-phone demo checklist in the build plan passes twice in a row.
+
+---
+
+# Milestone 2 roadmap
+
+- **Step 9 — Browse filters, budget, and radius:** filter sheet (sort, 1–10 km distance, budget per item, open now, delivery) shared by list and map, with a radius circle on the map.
+- **Step 10 — Can serve you:** the customer picks ASAP or a time today; vendors show "Ready by …" and those that can't serve are listed with the reason; vendors count "Sold outside Klows" sales toward capacity.
+- **Step 11 — Ratings and reviews:** customers rate completed orders (one per order), vendors reply once, stars and breakdown on the storefront, "Top rated" sort; seeded past orders and reviews.
+- **Step 12 — Recommendations and vendor analytics:** Best sellers, Most loved, Order again and Popular near you on Home (plain SQL, no AI), "Most popular" sort, and a vendor Insights screen.
+- **Step 13 — Vendor onboarding and account:** "Set up your store" with a map pin picker for new vendors, map pin editing in the Store tab, and account editing plus password change for both roles.
+- **Step 14 — Order chat:** text-only chat inside an order between its customer and vendor, live with unread badges, read-only 24 hours after the order ends.
+- **Step 15 — Notifications:** in-app notifications made by database triggers, with a bell, toasts, and a new-order sound for vendors (optional Step 15b: web push, done after Step 16).
+- **Step 16 — Photos, test cases, user guide:** real product photos in the seed, `docs/test-cases.md`, `docs/user-guide.md`, and an updated demo checklist.

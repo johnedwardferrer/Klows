@@ -8,9 +8,10 @@ store, products, hours, availability, a daily order limit, and incoming orders.
 Klows launches in **Imus, Cavite, Philippines** (the first demo region and the seed data), but it
 must work in any city, region, or country. See "Geographic scope".
 
-The goal right now is **Milestone 1: a working two-phone demo** — a customer on one phone and a
-vendor on another phone log in, order, and see each other's status updates, using seeded data.
-Keep it simple, clean, and working. Clean UI like a normal food ordering app; nothing fancy.
+**Milestone 1** (a working two-phone demo: a customer on one phone and a vendor on another phone
+log in, order, and see each other's status updates, using seeded data) is done (Steps 1–8).
+The work now is **Milestone 2** — see "Milestone 2 roadmap". Keep it simple, clean, and working.
+Clean UI like a normal food ordering app; nothing fancy.
 
 ## Stack
 
@@ -278,18 +279,45 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     store, hours, products and orders. It refuses to run if a seed email is not `@klows.test`.
     If a demo account is removed from the JSON, delete that old user by hand.
 
-## Out of scope for Milestone 1
+## Out of scope
 
-Admin panel, payments, GCash, chat, SMS, push notifications, ratings and reviews, riders,
-live delivery tracking, custom orders, native apps, AI features.
+Payments, GCash, riders, live delivery tracking, SMS, email alerts, admin panel, AI features,
+custom orders, native apps.
 
-## Milestone 2 list (decided, not built yet)
+## Milestone 2 roadmap
 
-- **Create your store**: a vendor account with no store sets one up in the app (name, details,
-  map pin, time zone, country). Until then, a new vendor sees "No store yet" and stores are
-  created by the seed script or by hand.
-- **Map pin picker**: the vendor moves their store's map pin (`vendors.location`) on a map in
-  the Store tab. In Milestone 1 the location, time zone and country are shown read-only.
+One step per session, in this order. The full prompts are in `docs/prompts.md`.
+
+- **Step 9 — Browse filters, budget, radius**: filter sheet (sort, distance, budget, open now,
+  delivery), the same filters for list and map, radius circle on the map.
+- **Step 10 — Can serve you**: the customer picks a time (ASAP or later today); show only vendors
+  that can have the order ready by then; "Sold outside Klows" counter for the vendor.
+- **Step 11 — Ratings and reviews**: the customer rates a completed order; vendor replies;
+  stars on the storefront and Browse; past demo orders with reviews in the seed.
+- **Step 12 — Recommendations and vendor analytics**: Best sellers, Most loved, Order again,
+  Popular near you on Home; vendor Insights screen.
+- **Step 13 — Vendor onboarding and account**: "Set up your store" for a vendor with no store
+  (including the map pin picker, also in the Store tab); account editing and password change
+  for both roles. Until then, a new vendor sees "No store yet" and stores are created by the seed
+  script or by hand, and the store location, time zone and country are shown read-only.
+- **Step 14 — Order chat**: text chat inside an order between its customer and vendor.
+- **Step 15 — Notifications**: in-app first (bell, toasts, new-order sound for vendors);
+  push optional (Step 15b, after Step 16).
+- **Step 16 — Photos, test cases, user guide**: real product photos in the seed,
+  `docs/test-cases.md`, `docs/user-guide.md`, updated demo checklist.
+
+## Milestone 2 rules
+
+- **Reviews**: only the customer of a completed order can review it, one review per order.
+- **Chat**: only inside an order, only between that order's customer and that order's vendor,
+  text only. Sending closes 24 hours after the order ends (completed, declined, or cancelled);
+  after that the chat is read-only.
+- **Recommendations and analytics**: plain SQL counts and averages. No AI.
+- **Every new table has RLS on**, with policies written in the same migration.
+- **Tests use only throwaway data** (their own users and stores, deleted afterwards), never the
+  seeded demo vendors or customers.
+- **Notifications are created only by database triggers**, never inserted from the browser.
+  A user sees only their own notifications.
 
 ## How to work in this repo
 
