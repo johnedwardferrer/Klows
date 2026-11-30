@@ -76,6 +76,9 @@ function unitTests() {
     ["/signup", customer, "/home"],
     ["/home", customer, null],
     ["/browse", customer, null],
+    ["/store/00000000-0000-0000-0000-000000000000", customer, null],
+    ["/product/00000000-0000-0000-0000-000000000000", customer, null],
+    ["/account", customer, null],
     ["/vendor", customer, "/home"],
     ["/vendor/products", customer, "/home"],
     ["/vendorx", customer, null], // not a vendor page
@@ -84,6 +87,10 @@ function unitTests() {
     ["/login", vendor, "/vendor"],
     ["/home", vendor, "/vendor"],
     ["/cart", vendor, "/vendor"],
+    ["/browse", vendor, "/vendor"],
+    ["/store/00000000-0000-0000-0000-000000000000", vendor, "/vendor"],
+    ["/product/00000000-0000-0000-0000-000000000000", vendor, "/vendor"],
+    ["/store/x", anon, "/login"],
     ["/vendor", vendor, null],
     ["/vendor/orders", vendor, null],
 
@@ -334,7 +341,9 @@ async function integrationTests() {
     console.log("\ncustomer");
     const c = await login(customer.email);
     check("customer login -> /home", c.r.status === 303 && c.r.location === "/home", `${c.r.status} ${c.r.location}`);
-    await expectRedirect("customer", "/home", c.jar, null);
+    for (const p of ["/home", "/browse", "/browse?view=map", "/cart", "/orders", "/account"]) {
+      await expectRedirect("customer", p, c.jar, null);
+    }
     for (const p of ["/vendor", "/vendor/orders", "/login", "/signup", "/"]) {
       await expectRedirect("customer", p, c.jar, "/home");
     }
@@ -343,7 +352,9 @@ async function integrationTests() {
     const v = await login(vendor.email);
     check("vendor login -> /vendor", v.r.status === 303 && v.r.location === "/vendor", `${v.r.status} ${v.r.location}`);
     await expectRedirect("vendor", "/vendor", v.jar, null);
-    for (const p of ["/home", "/browse", "/login", "/"]) await expectRedirect("vendor", p, v.jar, "/vendor");
+    for (const p of ["/home", "/browse", "/store/x", "/product/x", "/account", "/login", "/"]) {
+      await expectRedirect("vendor", p, v.jar, "/vendor");
+    }
 
     console.log("\nrole in user_metadata is ignored");
     {
@@ -408,7 +419,7 @@ async function integrationTests() {
 
     console.log("\nlogout");
     {
-      const out = await submitForm("/home", c.jar, {});
+      const out = await submitForm("/account", c.jar, {});
       check("Log out -> /login", out.status === 303 && out.location === "/login", `${out.status} ${out.location}`);
       check("Log out clears the auth cookie", c.jar.authCookieNames().length === 0, c.jar.authCookieNames());
       await expectRedirect("after logout", "/home", c.jar, "/login");

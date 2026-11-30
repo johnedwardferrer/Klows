@@ -1,0 +1,89 @@
+import Link from "next/link";
+import { FoodArt } from "@/components/food-art";
+import { Icon } from "@/components/icons";
+import { categoryOf } from "@/lib/categories";
+import { formatPrice } from "@/lib/format";
+import { STATUS_LABEL, vendorStatus, type NearbyVendor, type Product } from "@/lib/vendors";
+
+type VendorState = Pick<NearbyVendor, "name" | "is_open" | "open_now" | "full_today">;
+
+// Why a product can't be ordered right now, or null when it can.
+export function productBlock(product: Product, vendor: VendorState): string | null {
+  if (!product.is_available) return "Unavailable";
+  const status = vendorStatus(vendor);
+  return status === "open" ? null : STATUS_LABEL[status];
+}
+
+// The yellow "+" button. Until the cart arrives (Step 6) it opens the product page,
+// where the quantity is picked.
+function AddButton({ product }: { product: Product }) {
+  return (
+    <Link
+      href={`/product/${product.id}`}
+      aria-label={`Choose how many ${product.name}`}
+      className="relative z-[2] grid h-11 w-11 flex-none place-items-center rounded-full bg-accent active:scale-95"
+    >
+      <Icon name="plus" />
+    </Link>
+  );
+}
+
+// Grid card (Home "Popular food", Browse "Food" tab).
+export function ProductCard({ product, vendor }: { product: Product; vendor: VendorState }) {
+  const block = productBlock(product, vendor);
+  const tone = categoryOf(product.category)?.tone ?? "mint";
+  return (
+    <div className="relative flex min-w-0 flex-col rounded-[20px] bg-white px-2 pt-2 pb-3 shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)]">
+      <Link
+        href={`/product/${product.id}`}
+        aria-label={product.name}
+        className="absolute inset-0 z-[1] rounded-[20px]"
+      />
+      {block && (
+        <span className="absolute top-3.5 left-3.5 z-[2] rounded-full bg-[rgba(20,33,26,.82)] px-2 py-0.5 text-[11.5px] font-bold text-white">
+          {block}
+        </span>
+      )}
+      <FoodArt emoji={product.emoji} tone={tone} photoUrl={product.photo_url} dim={!!block} className="w-full" />
+      <div className="mx-1 mt-2 mb-0.5 line-clamp-2 text-[14.5px] leading-tight font-bold">
+        {product.name}
+      </div>
+      <div className="mx-1 truncate text-[12.5px] text-[#77847B]">{vendor.name}</div>
+      <div className="mx-1 mt-auto flex items-center justify-between pt-2">
+        <span className="text-base font-extrabold">{formatPrice(product.price)}</span>
+        {!block && <AddButton product={product} />}
+      </div>
+    </div>
+  );
+}
+
+// List row on the storefront menu.
+export function ProductRow({ product, vendor }: { product: Product; vendor: VendorState }) {
+  const block = productBlock(product, vendor);
+  const tone = categoryOf(product.category)?.tone ?? "mint";
+  return (
+    <div className="relative flex items-center gap-3 p-3">
+      <Link
+        href={`/product/${product.id}`}
+        aria-label={product.name}
+        className="absolute inset-0 z-[1]"
+      />
+      <FoodArt emoji={product.emoji} tone={tone} photoUrl={product.photo_url} dim={!!block} className="w-[74px]" />
+      <div className="min-w-0 flex-1">
+        <div className="text-[15.5px] leading-tight font-bold">{product.name}</div>
+        {product.description && (
+          <div className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{product.description}</div>
+        )}
+        <div className="mt-1.5 flex items-center gap-2">
+          <span className="text-base font-extrabold">{formatPrice(product.price)}</span>
+          {!product.is_available && (
+            <span className="rounded-full bg-[#E9ECE8] px-2.5 py-0.5 text-[12px] font-bold text-ink-2">
+              Unavailable
+            </span>
+          )}
+        </div>
+      </div>
+      {!block && <AddButton product={product} />}
+    </div>
+  );
+}

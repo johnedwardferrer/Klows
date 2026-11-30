@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ACCOUNT_ERROR_PATH, LOGIN_PATH, homeFor, type Role } from "./roles";
 import { getViewer } from "./viewer";
@@ -6,7 +7,9 @@ import { getViewer } from "./viewer";
 // Call at the top of every protected Server Component and Server Action. proxy.ts already
 // redirects, but it is navigation only; this is the server-side check. Fails closed:
 // no session, no profile, an invalid role, or a failed lookup never gets through.
-export async function requireRole(role: Role) {
+// cache(): a layout and its page share one lookup per request (Server Components only;
+// Server Actions always run the check fresh).
+export const requireRole = cache(async function requireRole(role: Role) {
   const supabase = await createClient();
   const viewer = await getViewer(supabase);
 
@@ -15,4 +18,4 @@ export async function requireRole(role: Role) {
   if (viewer.role !== role) redirect(homeFor(viewer.role));
 
   return { supabase, userId: viewer.userId, role: viewer.role };
-}
+});

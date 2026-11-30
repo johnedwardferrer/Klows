@@ -60,6 +60,10 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
   to `/login?error=account` (public, so no redirect loop) and gets no protected page.
 - `proxy.ts` is navigation only. Every protected Server Component and Server Action calls
   `requireRole('customer' | 'vendor')` first; RLS stays the data security boundary.
+  (`requireRole` is wrapped in React `cache()`, so a layout and its page share one lookup.)
+- Customer screens live in `src/app/(customer)/`: `/home`, `/browse` (`?q=&cat=&tab=food&open=1&view=map`),
+  `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/orders`, `/account`. The storefront is
+  `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
 
 ## Data model (Supabase, all tables have RLS ON)
 
@@ -152,6 +156,13 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 - Customer location: browser GPS (with permission), or a tap on the map, or the default location.
   The default comes from the `NEXT_PUBLIC_DEFAULT_*` variables, falling back to the Imus demo
   location (Malagasang I-C, Imus: 14.3894, 120.9289). Always label which one is used.
+  - As built (Step 5): the choice is saved in the browser (`src/lib/location-store.ts`, localStorage)
+    and shared by `LocationProvider`. GPS is asked once on the first visit; a "Use my location"
+    button (location sheet, Home/Browse note, map) asks again from a tap. GPS needs HTTPS.
+  - Home, Browse and the map all load data through `fetchNearby()` (`src/lib/vendors.ts`), which
+    calls `nearby_vendors` with `NEARBY_RADIUS_M` (10 km, `src/lib/config.ts`), via `useNearby()`.
+  - The map (`src/components/customer/map-panel.tsx`) is loaded with `next/dynamic` `ssr: false`
+    and imports `leaflet/dist/leaflet.css`. Markers use `approx_lat`/`approx_lng` only.
 - The map shows approximate vendor locations. The exact pickup address is shown to the customer
   only after the vendor accepts.
 - The vendor sees the customer's phone and delivery address only after accepting the order.

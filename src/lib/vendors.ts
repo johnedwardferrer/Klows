@@ -1,0 +1,155 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { NEARBY_RADIUS_M } from "./config";
+import { formatPrice, formatTime } from "./format";
+
+// Shapes returned by nearby_vendors() / get_vendor() and the products table, plus the
+// rules for showing a vendor's status. Used on the server and in the browser.
+
+export type NearbyVendor = {
+  id: string;
+  name: string;
+  vendor_type: string | null;
+  tagline: string | null;
+  area: string | null;
+  city: string | null;
+  region: string | null;
+  country_code: string;
+  timezone: string;
+  offers_pickup: boolean;
+  offers_delivery: boolean;
+  delivery_fee: number;
+  min_order: number;
+  prep_minutes: number;
+  is_open: boolean;
+  open_now: boolean;
+  full_today: boolean;
+  approx_lat: number;
+  approx_lng: number;
+  distance_m: number;
+};
+
+export type StoreVendor = Omit<NearbyVendor, "distance_m"> & {
+  description: string | null;
+  contact_phone: string | null;
+};
+
+export type Product = {
+  id: string;
+  vendor_id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  category: string;
+  emoji: string;
+  photo_url: string | null;
+  is_available: boolean;
+  popular: boolean;
+};
+
+export type Hours = { day_of_week: number; opens: string; closes: string };
+
+// Always list columns (CLAUDE.md: never select('*') on vendors or orders).
+export const PRODUCT_COLUMNS =
+  "id, vendor_id, name, description, price, category, emoji, photo_url, is_available, popular";
+
+export type VendorStatus = "open" | "full" | "closed_now" | "closed";
+
+// open: taking orders now. full: daily limit reached. closed_now: switched on but outside
+// today's hours. closed: the vendor switched the store off. The database decides these
+// (open_now, full_today); the UI only labels them. place_order() checks them again.
+export function vendorStatus(v: Pick<NearbyVendor, "is_open" | "open_now" | "full_today">): VendorStatus {
+  if (!v.is_open) return "closed";
+  if (!v.open_now) return "closed_now";
+  if (v.full_today) return "full";
+  return "open";
+}
+
+export function canOrder(v: Pick<NearbyVendor, "is_open" | "open_now" | "full_today">): boolean {
+  return vendorStatus(v) === "open";
+}
+
+export const STATUS_LABEL: Record<VendorStatus, string> = {
+  open: "Open",
+  full: "Full for today",
+  closed_now: "Closed now",
+  closed: "Closed",
+};
+
+export const STATUS_WHY: Record<VendorStatus, string> = {
+  open: "",
+  full: "This store has reached its order limit for today. Try again tomorrow.",
+  closed_now: "This store is outside its opening hours right now.",
+  closed: "This store is closed and not taking orders right now.",
+};
+
+// Vendors within NEARBY_RADIUS_M of the customer, nearest first, with their products.
+// Home, Browse (list) and the map all load data through this one function.
+export async function fetchNearby(
+  supabase: SupabaseClient,
+  lat: number,
+  lng: number,
+): Promise<{ vendors: NearbyVendor[]; products: Product[] }> {
+  const { data, error } = await supabase.rpc("nearby_vendors", {
+    lat,
+    lng,
+    radius_m: NEARBY_RADIUS_M,
+  });
+  if (error) throw new Error(error.message);
+  const vendors = ((data ?? []) as NearbyVendor[]).map(numericVendor);
+  if (!vendors.length) return { vendors, products: [] };
+
+  const { data: rows, error: pError } = await supabase
+    .from("products")
+    .select(PRODUCT_COLUMNS)
+    .in(
+      "vendor_id",
+      vendors.map((v) => v.id),
+    )
+    .order("name");
+  if (pError) throw new Error(pError.message);
+  return { vendors, products: ((rows ?? []) as Product[]).map(numericProduct) };
+}
+
+// Postgres numeric columns can arrive as strings; make them numbers.
+export function numericVendor<T extends Pick<NearbyVendor, "delivery_fee" | "min_order">>(v: T): T {
+  return { ...v, delivery_fee: Number(v.delivery_fee), min_order: Number(v.min_order) };
+}
+export function numericProduct(p: Product): Product {
+  return { ...p, price: Number(p.price) };
+}
+
+// Store and product ids are UUIDs; anything else is "not found" (and never sent to the API).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isUuid(value: string): boolean {
+  return UUID.test(value);
+}
+
+// --- Operating hours (local times in the vendor's time zone) ---
+
+export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// Day of the week (0 = Sunday) right now in the vendor's time zone.
+export function todayIn(timezone: string, now = new Date()): number {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "long" }).format(now);
+  const i = DAY_NAMES.indexOf(name);
+  return i === -1 ? now.getDay() : i;
+}
+
+// "10 AM – 7 PM" or "6 – 10 AM, 4 – 9 PM"; "Closed" when there are no ranges.
+export function hoursText(ranges: Hours[]): string {
+  if (!ranges.length) return "Closed";
+  return [...ranges]
+    .sort((a, b) => a.opens.localeCompare(b.opens))
+    .map((r) => `${formatTime(r.opens)} – ${formatTime(r.closes)}`)
+    .join(", ");
+}
+
+// Short summary of how the customer gets the food.
+export function fulfillmentText(
+  v: Pick<NearbyVendor, "offers_pickup" | "offers_delivery" | "delivery_fee">,
+): string {
+  const fee = v.delivery_fee > 0 ? formatPrice(v.delivery_fee) : "free";
+  if (v.offers_pickup && v.offers_delivery) return `Pickup, or delivery ${fee}`;
+  if (v.offers_delivery) return `Delivery only, ${fee}`;
+  return "Pickup only";
+}
