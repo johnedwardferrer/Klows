@@ -45,6 +45,10 @@ Clean UI like a normal food ordering app; nothing fancy.
   hidden customer details, products, photo uploads, open switch, capacity, `set_my_hours`) using
   ONLY its own throwaway stores and users (`@klows-vendortest.test`), deleted afterwards (photos
   too) even on failure. Takes a few minutes. Run it after any vendor screen or order change.
+- `npm run test:browse` — runs `scripts/test-browse.ts`: unit tests for the Browse filter rules
+  (`src/lib/browse-filters.ts`), then `nearby_vendors` at 1/3/5/10 km and the budget rules on
+  throwaway stores placed in the ocean far from the demo stores (`@klows-browsetest.test`),
+  deleted afterwards even on failure. Run it after any Browse, search or filter change.
 
 ## Environment variables
 
@@ -72,7 +76,8 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `proxy.ts` is navigation only. Every protected Server Component and Server Action calls
   `requireRole('customer' | 'vendor')` first; RLS stays the data security boundary.
   (`requireRole` is wrapped in React `cache()`, so a layout and its page share one lookup.)
-- Customer screens live in `src/app/(customer)/`: `/home`, `/browse` (`?q=&cat=&tab=food&open=1&view=map`),
+- Customer screens live in `src/app/(customer)/`: `/home`, `/browse`
+  (`?q=&cat=&tab=food&view=map` + filters `sort=price&km=3&max=200&open=1&del=1`),
   `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
   (tracking; `?placed=1` adds the confirmation), `/account`. The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
@@ -195,7 +200,24 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     and shared by `LocationProvider`. GPS is asked once on the first visit; a "Use my location"
     button (location sheet, Home/Browse note, map) asks again from a tap. GPS needs HTTPS.
   - Home, Browse and the map all load data through `fetchNearby()` (`src/lib/vendors.ts`), which
-    calls `nearby_vendors` with `NEARBY_RADIUS_M` (10 km, `src/lib/config.ts`), via `useNearby()`.
+    calls `nearby_vendors` via `useNearby(radiusM)`. Home uses `NEARBY_RADIUS_M` (10 km,
+    `src/lib/config.ts`); Browse and the map pass the chosen distance (Step 9).
+- Browse filters (as built, Step 9): rules in `src/lib/browse-filters.ts` (pure; tested by
+  `test:browse`), sheet in `src/components/customer/filter-sheet.tsx`.
+  - Sort: Nearest, Lowest price (`SORTS`; add Top rated / Most popular there in Steps 11–12).
+    Distance 1/3/5/10 km (default 10). "Spend up to" budget: ₱100/200/300/500, Any, or a
+    custom whole amount. Open now. Offers delivery. Apply and Reset add a history entry.
+  - Budget = how much the customer wants to spend: show only food at or under it; hide stores
+    whose minimum order is above it or that have no available food within it. The storefront
+    hides nothing but tags items "Over budget"; cart and checkout show "₱50 over your ₱200
+    budget" as a note only, never a block (`budget-bits.tsx`).
+  - The URL is the source of truth. Radius and budget are also remembered in the browser
+    (`src/lib/browse-prefs.ts`, key `klows.browse.v1`) and filled into the URL only once, when
+    Browse opens without them, so Back always shows the filters it showed before.
+  - Map: the user is a blue dot (`me` token) for every source, with the GPS / pin / default tag;
+    a distance circle (`.radius-circle` in `globals.css`, soft ube fill, thin ube border); the
+    map fits the circle when the location or distance changes. Empty states offer the next
+    bigger distance.
   - The map (`src/components/customer/map-panel.tsx`) is loaded with `next/dynamic` `ssr: false`
     and imports `leaflet/dist/leaflet.css`. Markers use `approx_lat`/`approx_lng` only.
 - The map shows approximate vendor locations. The exact pickup address is shown to the customer
@@ -236,6 +258,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     and the View cart bar
   - `bg` `#F7F7F8`, `surface` `#FFFFFF`, `line` (borders, grey fills) `#EEF0F2`
   - `ink` (text) `#111827`, `muted` (secondary text) `#6B7280`
+  - `me` `#2563EB` — ONLY for the customer's own location dot on the map
   - Status only: `open` `#16A34A`, `busy` (full) `#D97706`, `error` `#DC2626`, each with
     `-soft` (pill background) and `-ink` (text) shades. Closed = neutral grey (`neutral` pill,
     grey map marker), never red. Red is for errors only.
@@ -249,7 +272,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 - Buttons: use `Button` / `buttonClass()` from `src/components/ui/button.tsx` — `primary` (ube,
   white text), `secondary` (white, ube outline), `neutral` (grey). Pills: `Pill` / `StatusPill`
   (`open`, `busy`, `neutral`, `error`).
-- Shared parts for both sides are in `src/components/ui/`: `TabBar`, `TopBar`, `BottomSheet`,
+- Shared parts for both sides are in `src/components/ui/`: `TabBar`, `TopBar`, `BottomSheet`, `Chip`,
   `EmptyState`, `Pill`/`StatusPill`, order parts (`ItemLines`, `Totals`, `Timeline`), `Switch` +
   `SettingRow`, `Stepper`, `TextField`/`TextAreaField` (with `error`), `Notice`. Reuse them.
 - Where `reference/prototype.html` differs (its green look), this theme wins.
@@ -288,8 +311,8 @@ custom orders, native apps.
 
 One step per session, in this order. The full prompts are in `docs/prompts.md`.
 
-- **Step 9 — Browse filters, budget, radius**: filter sheet (sort, distance, budget, open now,
-  delivery), the same filters for list and map, radius circle on the map.
+- **Step 9 — Browse filters, budget, radius** (done): filter sheet (sort, distance, budget, open
+  now, delivery), the same filters for list and map, radius circle on the map.
 - **Step 10 — Can serve you**: the customer picks a time (ASAP or later today); show only vendors
   that can have the order ready by then; "Sold outside Klows" counter for the vendor.
 - **Step 11 — Ratings and reviews**: the customer rates a completed order; vendor replies;

@@ -4,6 +4,7 @@ import { categoryOf } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { STATUS_LABEL, vendorStatus, type NearbyVendor, type Product } from "@/lib/vendors";
 import { AddButton } from "./add-button";
+import { OverBudgetTag } from "./budget-bits";
 import { Pill } from "@/components/ui/status-pill";
 
 type VendorState = Pick<NearbyVendor, "id" | "name" | "is_open" | "open_now" | "full_today">;
@@ -66,6 +67,7 @@ export function ProductRow({ product, vendor }: { product: Product; vendor: Vend
           {!product.is_available && (
             <Pill tone="neutral">Unavailable</Pill>
           )}
+          <OverBudgetTag price={product.price} />
         </div>
       </div>
       {!block && <AddButton product={product} vendor={vendor} />}

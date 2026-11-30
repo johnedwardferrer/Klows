@@ -21,9 +21,13 @@ import { Pill, StatusPill } from "@/components/ui/status-pill";
 import { VendorMeta } from "./vendor-card";
 
 type Props = {
-  vendors: NearbyVendor[]; // already filtered by search / category / open now
+  vendors: NearbyVendor[]; // already filtered by search, category and the filter sheet
   emojis: Map<string, string[]>;
   loading: boolean;
+  radiusKm: number; // the circle around the customer (the distance filter)
+  summary: string; // "5 vendors within 3 km"
+  widerKm: number | null; // next bigger distance, suggested when nothing is found
+  onWiden?: () => void;
   picking: boolean;
   focusId: string | null;
   onPick: (lat: number, lng: number) => void;
@@ -52,17 +56,18 @@ const warnChip = `${chipBase} flex-wrap rounded-btn bg-busy-soft font-semibold t
 const mapBtn = "grid h-11 w-11 place-items-center rounded-btn bg-surface text-ink shadow-card";
 
 // OpenStreetMap map with one marker per vendor (approximate position), the customer's
-// location, a preview card for the tapped vendor, and "pick a spot" mode.
+// location (blue dot) inside the distance circle, a preview card for the tapped vendor,
+// and "pick a spot" mode.
 export default function MapPanel(props: Props) {
-  const { vendors, emojis, loading, picking, focusId } = props;
+  const { vendors, emojis, loading, picking, focusId, radiusKm } = props;
   const { location, openSheet, requestGps, gps } = useCustomerLocation();
 
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, L.Marker>());
   const meRef = useRef<L.Marker | null>(null);
+  const circleRef = useRef<L.Circle | null>(null);
   const firstCenter = useRef({ lat: location.lat, lng: location.lng });
-  const lastCenter = useRef(`${location.lat},${location.lng}`);
   const focused = useRef(false);
   // Latest props for Leaflet's event handlers (registered once).
   const live = useRef(props);
@@ -81,6 +86,8 @@ export default function MapPanel(props: Props) {
       zoomControl: false,
       center: [lat, lng],
       zoom: 14,
+      // Quarter steps, so "fit to the distance circle" fills the map; +/- still step by 1.
+      zoomSnap: 0.25,
       minZoom: 3,
       maxZoom: 18,
     });
@@ -118,6 +125,7 @@ export default function MapPanel(props: Props) {
       mapRef.current = null;
       markerMap.clear();
       meRef.current = null;
+      circleRef.current = null;
     };
   }, []);
 
@@ -160,7 +168,7 @@ export default function MapPanel(props: Props) {
     }
   }, [vendors, emojis, selected]);
 
-  // The customer's location; recenter when it changes.
+  // The customer's location (a blue dot; the tag says GPS, pin or default).
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -168,7 +176,7 @@ export default function MapPanel(props: Props) {
       className: "mkwrap",
       iconSize: [22, 22],
       iconAnchor: [11, 11],
-      html: `<div class="me me--${location.source}"></div><span class="me__tag">${ME_TAG[location.source]}</span>`,
+      html: `<div class="me"></div><span class="me__tag">${ME_TAG[location.source]}</span>`,
     });
     if (!meRef.current) {
       meRef.current = L.marker([location.lat, location.lng], {
@@ -179,12 +187,27 @@ export default function MapPanel(props: Props) {
       }).addTo(map);
     }
     meRef.current.setLatLng([location.lat, location.lng]).setIcon(icon);
-    const key = `${location.lat},${location.lng}`;
-    if (key !== lastCenter.current) {
-      lastCenter.current = key;
-      map.setView([location.lat, location.lng], Math.max(map.getZoom(), 14));
-    }
   }, [location]);
+
+  // The distance circle around the customer (colors in globals.css, .radius-circle).
+  // When the location or the distance changes, fit the map to the circle, unless a
+  // storefront's "See on map" asked to center on one vendor.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const center: L.LatLngTuple = [location.lat, location.lng];
+    if (!circleRef.current) {
+      circleRef.current = L.circle(center, {
+        radius: radiusKm * 1000,
+        className: "radius-circle",
+        interactive: false,
+      }).addTo(map);
+    } else {
+      circleRef.current.setLatLng(center).setRadius(radiusKm * 1000);
+    }
+    if (live.current.focusId && !focused.current) return;
+    map.fitBounds(circleRef.current.getBounds(), { padding: [12, 12] });
+  }, [location.lat, location.lng, radiusKm]);
 
   // "See on map" from a storefront: center on that vendor once it's loaded.
   useEffect(() => {
@@ -205,7 +228,8 @@ export default function MapPanel(props: Props) {
   }
 
   function goToMe() {
-    mapRef.current?.setView([location.lat, location.lng], 15);
+    const map = mapRef.current;
+    if (map && circleRef.current) map.fitBounds(circleRef.current.getBounds(), { padding: [12, 12] });
   }
 
   const sel = vendors.find((v) => v.id === selected);
@@ -268,7 +292,16 @@ export default function MapPanel(props: Props) {
         )}
         {!loading && vendors.length === 0 && (
           <span className={warnChip} role="status">
-            No vendors match within 10 km.
+            No vendors match within {radiusKm} km.
+            {props.onWiden && props.widerKm && (
+              <button
+                type="button"
+                onClick={props.onWiden}
+                className="min-h-[30px] rounded-[9px] bg-surface px-2.5 text-[12.5px] font-bold text-ink"
+              >
+                Try {props.widerKm} km
+              </button>
+            )}
             <button
               type="button"
               onClick={props.onClearSearch}
@@ -282,7 +315,7 @@ export default function MapPanel(props: Props) {
 
       {/* Side buttons (zoom +/- sit above them, top right) */}
       <div className="absolute top-[108px] right-2.5 z-[1100] grid gap-2">
-        <button type="button" onClick={goToMe} aria-label="Go to my location" className={mapBtn}>
+        <button type="button" onClick={goToMe} aria-label="Show my area" className={mapBtn}>
           <Icon name="target" className="h-[21px] w-[21px]" />
         </button>
         <button type="button" onClick={showAll} aria-label="Show all vendors" className={mapBtn}>
@@ -299,8 +332,9 @@ export default function MapPanel(props: Props) {
             <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-open" />Open</span>
             <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-busy" />Full for today</span>
             <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-muted" />Closed</span>
-            <span>
-              {vendors.length} {vendors.length === 1 ? "vendor" : "vendors"}, positions approximate
+            <span className="basis-full font-bold text-ink">
+              {loading ? `Finding vendors within ${radiusKm} km…` : props.summary}
+              <span className="font-semibold text-muted"> (positions approximate)</span>
             </span>
           </div>
         )}

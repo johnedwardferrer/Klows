@@ -11,10 +11,11 @@ import { Pill } from "@/components/ui/status-pill";
 import { TopBar } from "@/components/ui/top-bar";
 import { useCartCheck } from "@/components/customer/use-cart-check";
 import { CheckNotes } from "@/components/customer/cart-check-notes";
+import { BudgetNote } from "@/components/customer/budget-bits";
 import { FoodArt } from "@/components/food-art";
 import { Icon } from "@/components/icons";
 import { Button, buttonClass } from "@/components/ui/button";
-import { cartCount } from "@/lib/cart";
+import { cartCount, orderTotal } from "@/lib/cart";
 import { categoryOf, toneFor } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { fulfillmentText } from "@/lib/vendors";
@@ -48,6 +49,10 @@ export function CartClient() {
 
   const blocked = check.state !== "ready" || check.problems.messages.length > 0;
   const count = cartCount(cart);
+  // For the budget note: the subtotal, plus the delivery fee when the store only delivers
+  // (otherwise the customer picks pickup or delivery at checkout, which notes it again).
+  const deliveryOnly = check.state === "ready" && check.vendor && !check.vendor.offers_pickup;
+  const budgetAmount = deliveryOnly && check.vendor ? orderTotal(subtotal, check.vendor.delivery_fee) : subtotal;
 
   return (
     <main className="pb-[120px]">
@@ -126,6 +131,7 @@ export function CartClient() {
               </div>
             )}
           </dl>
+          <BudgetNote amount={budgetAmount} className="mt-2.5" />
           <p className="mt-3 text-[13px] text-muted">
             {check.state === "ready" && check.vendor
               ? `${fulfillmentText(check.vendor)}. You choose at checkout. Cash only.`

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { NEARBY_RADIUS_M } from "./config";
-import { formatPrice, formatTime } from "./format";
+import { NEARBY_RADIUS_M } from "./config.ts";
+import { formatPrice, formatTime } from "./format.ts";
 
 // Shapes returned by nearby_vendors() / get_vendor() and the products table, plus the
 // rules for showing a vendor's status. Used on the server and in the browser.
@@ -82,17 +82,19 @@ export const STATUS_WHY: Record<VendorStatus, string> = {
   closed: "This store is closed and not taking orders right now.",
 };
 
-// Vendors within NEARBY_RADIUS_M of the customer, nearest first, with their products.
-// Home, Browse (list) and the map all load data through this one function.
+// Vendors within radiusM of the customer (NEARBY_RADIUS_M by default; Browse passes the
+// chosen distance), nearest first, with their products. Home, Browse (list) and the map
+// all load data through this one function.
 export async function fetchNearby(
   supabase: SupabaseClient,
   lat: number,
   lng: number,
+  radiusM: number = NEARBY_RADIUS_M,
 ): Promise<{ vendors: NearbyVendor[]; products: Product[] }> {
   const { data, error } = await supabase.rpc("nearby_vendors", {
     lat,
     lng,
-    radius_m: NEARBY_RADIUS_M,
+    radius_m: radiusM,
   });
   if (error) throw new Error(error.message);
   const vendors = ((data ?? []) as NearbyVendor[]).map(numericVendor);

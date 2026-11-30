@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { NEARBY_RADIUS_M } from "@/lib/config";
 import { createClient } from "@/lib/supabase/client";
 import { fetchNearby, type NearbyVendor, type Product } from "@/lib/vendors";
 import { useCustomerLocation } from "./location-provider";
@@ -9,21 +10,23 @@ export type NearbyData = { vendors: NearbyVendor[]; products: Product[] };
 
 type Result = { key: string; data?: NearbyData; error?: string };
 
-// Last result per location, so switching tabs shows data at once (then refreshes).
+// Last result per location and radius, so switching tabs shows data at once (then refreshes).
 const cache = new Map<string, NearbyData>();
 
-// Vendors within 10 km of the customer's location (nearby_vendors()), with their
-// products. Home, Browse and the map all use this hook, so they always agree.
-export function useNearby() {
-  const { location, ready } = useCustomerLocation();
-  const key = `${location.lat},${location.lng}`;
+// Vendors within radiusM of the customer's location (nearby_vendors()), with their
+// products. Home (10 km), Browse and the map all use this hook. `enabled: false` waits
+// (Browse waits until the saved radius is known, so it doesn't load 10 km first).
+export function useNearby(radiusM: number = NEARBY_RADIUS_M, enabled = true) {
+  const { location, ready: located } = useCustomerLocation();
+  const ready = located && enabled;
+  const key = `${location.lat},${location.lng},${radiusM}`;
   const [result, setResult] = useState<Result | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!ready) return;
     let active = true;
-    fetchNearby(createClient(), location.lat, location.lng).then(
+    fetchNearby(createClient(), location.lat, location.lng, radiusM).then(
       (data) => {
         cache.set(key, data);
         if (active) setResult({ key, data });
@@ -36,7 +39,7 @@ export function useNearby() {
     return () => {
       active = false;
     };
-  }, [ready, key, location.lat, location.lng, attempt]);
+  }, [ready, key, location.lat, location.lng, radiusM, attempt]);
 
   const current = result?.key === key ? result : null;
   const data = current?.data ?? cache.get(key);

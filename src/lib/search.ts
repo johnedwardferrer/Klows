@@ -1,5 +1,5 @@
-import { categoryOf } from "./categories";
-import { canOrder, type NearbyVendor, type Product } from "./vendors";
+import { categoryOf } from "./categories.ts";
+import { canOrder, type NearbyVendor, type Product } from "./vendors.ts";
 
 export type SearchFilters = { q: string; cat: string | null; openOnly: boolean };
 

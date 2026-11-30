@@ -18,6 +18,9 @@
   --color-ink: #111827;
   --color-muted: #6b7280;
 
+  /* The customer's own location on the map ("you are here" blue dot). */
+  --color-me: #2563eb;
+
   /* Status colors (status only). "-soft" = pill/note background, "-ink" = readable text
      on that background. Closed is neutral grey (muted), not red. */
   --color-open: #16a34a;
@@ -194,28 +197,26 @@ body {
     0 0 0 4px var(--color-primary),
     0 3px 8px rgb(17 24 39 / 0.3);
 }
-/* The customer's own location: GPS = ube, default = mango, pinned spot = ink. */
+/* The customer's own location: a blue dot for every source (GPS, pin, default); the tag
+   under it says which one. */
 .me {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: var(--color-me);
   border: 3px solid var(--color-surface);
   box-shadow:
-    0 0 0 8px color-mix(in srgb, var(--color-primary) 22%, transparent),
+    0 0 0 8px color-mix(in srgb, var(--color-me) 22%, transparent),
     0 2px 6px rgb(0 0 0 / 0.3);
 }
-.me--default {
-  background: var(--color-accent);
-  box-shadow:
-    0 0 0 8px color-mix(in srgb, var(--color-accent) 30%, transparent),
-    0 2px 6px rgb(0 0 0 / 0.3);
-}
-.me--pin {
-  background: var(--color-ink);
-  box-shadow:
-    0 0 0 8px color-mix(in srgb, var(--color-ink) 18%, transparent),
-    0 2px 6px rgb(0 0 0 / 0.3);
+/* Distance circle around the customer: soft ube fill, thin ube border. These beat the
+   stroke/fill attributes Leaflet writes on the SVG path. */
+.klows-map .radius-circle {
+  stroke: var(--color-primary);
+  stroke-width: 1.5px;
+  stroke-opacity: 0.7;
+  fill: var(--color-primary);
+  fill-opacity: 0.07;
 }
 .me__tag {
   position: absolute;

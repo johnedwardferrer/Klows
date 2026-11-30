@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ActionBar } from "@/components/customer/action-bar";
 import { useCart } from "@/components/customer/cart-provider";
 import { CheckNotes } from "@/components/customer/cart-check-notes";
+import { BudgetNote } from "@/components/customer/budget-bits";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TopBar } from "@/components/ui/top-bar";
 import { useCartCheck } from "@/components/customer/use-cart-check";
@@ -268,6 +269,7 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
               <dd>{formatPrice(total)}</dd>
             </div>
           </dl>
+          <BudgetNote amount={total} className="mt-2" />
           {vendor && (
             <p className="mt-2.5 text-[12.5px] text-muted">
               The vendor needs about {formatMinutes(vendor.prep_minutes)} after accepting your order.

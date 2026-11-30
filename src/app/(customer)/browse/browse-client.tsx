@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useCustomerLocation } from "@/components/customer/location-provider";
 import { LocationNote } from "@/components/customer/location-note";
@@ -10,9 +10,26 @@ import { ProductCard } from "@/components/customer/product-card";
 import { TopBar } from "@/components/ui/top-bar";
 import { emojisByVendor, useNearby } from "@/components/customer/use-nearby";
 import { VendorCard } from "@/components/customer/vendor-card";
+import { FilterSheet } from "@/components/customer/filter-sheet";
+import { useBrowsePrefs } from "@/components/customer/use-browse-prefs";
 import { Icon } from "@/components/icons";
 import { buttonClass } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import {
+  DEFAULT_FILTERS,
+  DEFAULT_KM,
+  activeFilterCount,
+  applyFilters,
+  budgetLabel,
+  filtersToParams,
+  nextRadius,
+  parseFilters,
+  resultsLine,
+  type BrowseFilters,
+} from "@/lib/browse-filters";
+import { saveBrowsePrefs } from "@/lib/browse-prefs";
 import { CATEGORIES, isCategoryId } from "@/lib/categories";
+import { formatPrice } from "@/lib/format";
 import { searchNearby } from "@/lib/search";
 
 // Leaflet touches `window`, so the map is only ever loaded in the browser.
@@ -25,10 +42,19 @@ const MapPanel = dynamic(() => import("@/components/customer/map-panel"), {
   ),
 });
 
-const chip =
-  "inline-flex min-h-11 flex-none items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold";
-const chipOff = `${chip} bg-surface text-ink ring-1 ring-line ring-inset`;
-const chipOn = `${chip} bg-primary text-white`;
+// Filters live in the URL (so links from Home and the Back button work). Updating it
+// with the History API changes useSearchParams without reloading the page.
+function setParams(changes: Record<string, string | null>, push = false) {
+  const next = new URLSearchParams(window.location.search);
+  for (const [k, v] of Object.entries(changes)) {
+    if (v === null || v === "") next.delete(k);
+    else next.set(k, v);
+  }
+  const qs = next.toString();
+  const url = qs ? `/browse?${qs}` : "/browse";
+  if (push) window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
+}
 
 export function BrowseClient() {
   const params = useSearchParams();
@@ -36,36 +62,68 @@ export function BrowseClient() {
   const cat = isCategoryId(params.get("cat")) ? params.get("cat") : null;
   const isMap = params.get("view") === "map";
   const tab = params.get("tab") === "food" ? "food" : "vendors";
-  const openOnly = params.get("open") === "1";
+  const filters = parseFilters(params);
   const picking = isMap && params.get("pick") === "1";
   const focusId = params.get("focus");
 
   const { pinAt } = useCustomerLocation();
-  const { data, error, loading, retry } = useNearby();
+  const prefs = useBrowsePrefs();
+  const [synced, setSynced] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const { data, error, loading, retry } = useNearby(filters.km * 1000, synced);
   const [query, setQuery] = useState(q);
 
-  // Filters live in the URL (so links from Home and the Back button work). Updating it
-  // with the History API changes useSearchParams without reloading the page.
-  function setParams(changes: Record<string, string | null>, push = false) {
-    const next = new URLSearchParams(window.location.search);
-    for (const [k, v] of Object.entries(changes)) {
-      if (v === null || v === "") next.delete(k);
-      else next.set(k, v);
-    }
-    const qs = next.toString();
-    const url = qs ? `/browse?${qs}` : "/browse";
-    if (push) window.history.pushState(null, "", url);
-    else window.history.replaceState(null, "", url);
+  // First visit: fill in the remembered radius and budget when the URL doesn't say. Only
+  // once, so every later page in the history keeps its own filters (Back works).
+  useEffect(() => {
+    if (synced || prefs === undefined) return;
+    const now = new URLSearchParams(window.location.search);
+    const fill: Record<string, string> = {};
+    if (!now.has("km") && prefs.km !== null && prefs.km !== DEFAULT_KM) fill.km = String(prefs.km);
+    if (!now.has("max") && prefs.max !== null) fill.max = String(prefs.max);
+    // One transition with the URL update, so no render sees synced = true with the old URL.
+    startTransition(() => {
+      if (Object.keys(fill).length) setParams(fill);
+      setSynced(true);
+    });
+  }, [prefs, synced]);
+
+  // Back / Forward: remember the radius and budget now on screen.
+  useEffect(() => {
+    const onPop = () => {
+      const f = parseFilters(new URLSearchParams(window.location.search));
+      saveBrowsePrefs({ km: f.km, max: f.max });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // Apply / Reset / "Search within 5 km": a new history entry; remember radius and budget.
+  function changeFilters(next: BrowseFilters, extra: Record<string, string | null> = {}) {
+    saveBrowsePrefs({ km: next.km, max: next.max });
+    setParams({ ...filtersToParams(next), ...extra }, true);
   }
 
   function clearAll() {
     setQuery("");
-    setParams({ q: null, cat: null, open: null });
+    changeFilters(DEFAULT_FILTERS, { q: null, cat: null });
   }
 
-  const results = data ? searchNearby(data.vendors, data.products, { q: query, cat, openOnly }) : null;
+  const wider = nextRadius(filters.km);
+  const widen = wider ? () => changeFilters({ ...filters, km: wider }) : undefined;
+  const filterCount = activeFilterCount(filters);
+
+  const results = data
+    ? applyFilters(
+        searchNearby(data.vendors, data.products, { q: query, cat, openOnly: false }),
+        data.products,
+        filters,
+        cat,
+      )
+    : null;
   const emojis = data ? emojisByVendor(data.products) : new Map<string, string[]>();
   const vendorById = new Map(data?.vendors.map((v) => [v.id, v]) ?? []);
+  const summary = results ? resultsLine(results.vendors.length, filters) : "";
 
   return (
     <main className="flex flex-1 flex-col">
@@ -104,26 +162,22 @@ export function BrowseClient() {
         </label>
       </div>
 
-      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4 pt-0.5 pb-1" role="group" aria-label="Category">
-        <button
-          type="button"
-          aria-pressed={!cat}
-          onClick={() => setParams({ cat: null })}
-          className={!cat ? chipOn : chipOff}
-        >
+      {/* One row that scrolls sideways. The spacer keeps the last chip clear of the edge
+          (some browsers drop the end padding of a scrolling row). */}
+      <div
+        className="no-scrollbar mt-3 flex gap-2 overflow-x-auto overscroll-x-contain py-0.5 pl-4"
+        role="group"
+        aria-label="Category"
+      >
+        <Chip on={!cat} onClick={() => setParams({ cat: null })}>
           All
-        </button>
+        </Chip>
         {CATEGORIES.map((c) => (
-          <button
-            type="button"
-            key={c.id}
-            aria-pressed={cat === c.id}
-            onClick={() => setParams({ cat: cat === c.id ? null : c.id })}
-            className={cat === c.id ? chipOn : chipOff}
-          >
+          <Chip key={c.id} on={cat === c.id} onClick={() => setParams({ cat: cat === c.id ? null : c.id })}>
             <span aria-hidden="true">{c.icon}</span> {c.name}
-          </button>
+          </Chip>
         ))}
+        <span className="w-2 flex-none" aria-hidden="true" />
       </div>
 
       <div className="mt-3 flex items-center gap-3 px-4">
@@ -148,11 +202,19 @@ export function BrowseClient() {
         </div>
         <button
           type="button"
-          aria-pressed={openOnly}
-          onClick={() => setParams({ open: openOnly ? null : "1" })}
-          className={`ml-auto ${openOnly ? chipOn : chipOff}`}
+          onClick={() => setSheetOpen(true)}
+          aria-label={filterCount ? `Filters, ${filterCount} on` : "Filters"}
+          className={`ml-auto inline-flex min-h-11 flex-none items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap ${
+            filterCount ? "bg-primary-soft text-primary ring-[1.5px] ring-primary ring-inset" : "bg-surface text-ink ring-1 ring-line ring-inset"
+          }`}
         >
-          Open now
+          <Icon name="sliders" className="h-[17px] w-[17px]" />
+          Filters
+          {filterCount > 0 && (
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-bold text-white">
+              {filterCount}
+            </span>
+          )}
         </button>
       </div>
 
@@ -173,6 +235,10 @@ export function BrowseClient() {
             vendors={results?.vendors ?? []}
             emojis={emojis}
             loading={loading}
+            radiusKm={filters.km}
+            summary={summary}
+            widerKm={wider}
+            onWiden={widen}
             picking={picking}
             focusId={focusId && focusId !== "search" ? focusId : null}
             onPick={(lat, lng) => {
@@ -186,47 +252,75 @@ export function BrowseClient() {
         </div>
       ) : loading ? (
         <div className="mt-5 grid gap-4 px-4" aria-busy="true">
-          <p className="text-sm text-muted">Finding vendors near you…</p>
+          <p className="text-sm text-muted">Finding vendors within {filters.km} km…</p>
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-[210px] animate-pulse rounded-card bg-surface shadow-card" />
           ))}
         </div>
       ) : results ? (
         <>
-          <div className="mt-5 flex gap-2 px-4" role="group" aria-label="Results">
-            <button
-              type="button"
-              aria-pressed={tab === "vendors"}
-              onClick={() => setParams({ tab: null })}
-              className={tab === "vendors" ? chipOn : chipOff}
-            >
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4">
+            <p className="text-sm font-semibold text-muted" role="status">
+              {resultsLine(results.vendors.length, { km: filters.km, max: null })}
+            </p>
+            {filters.max !== null && (
+              <button
+                type="button"
+                onClick={() => changeFilters({ ...filters, max: null })}
+                aria-label={`${budgetLabel(filters.max)}. Remove budget`}
+                className="-my-1 inline-flex min-h-11 items-center gap-1 rounded-full bg-primary-soft py-1 pr-1.5 pl-3 text-[13px] font-semibold whitespace-nowrap text-primary"
+              >
+                {budgetLabel(filters.max)}
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <div className="mt-2.5 flex gap-2 px-4" role="group" aria-label="Results">
+            <Chip on={tab === "vendors"} check={false} onClick={() => setParams({ tab: null })}>
               Vendors <span className="font-bold opacity-70">{results.vendors.length}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={tab === "food"}
-              onClick={() => setParams({ tab: "food" })}
-              className={tab === "food" ? chipOn : chipOff}
-            >
+            </Chip>
+            <Chip on={tab === "food"} check={false} onClick={() => setParams({ tab: "food" })}>
               Food <span className="font-bold opacity-70">{results.products.length}</span>
-            </button>
+            </Chip>
           </div>
 
           {data!.vendors.length === 0 ? (
-            <EmptyState emoji="🧭" title="No vendors within 10 km">
-              Try sharing your location or picking another spot on the map.
+            <EmptyState
+              emoji="🧭"
+              title={`No vendors within ${filters.km} km`}
+              actions={
+                widen && (
+                  <button type="button" onClick={widen} className={buttonClass()}>
+                    Search within {wider} km
+                  </button>
+                )
+              }
+            >
+              {widen
+                ? `Try a bigger distance, share your location, or pick another spot on the map.`
+                : `Try sharing your location or picking another spot on the map.`}
             </EmptyState>
           ) : (tab === "vendors" ? results.vendors : results.products).length === 0 ? (
             <EmptyState
               emoji="🔎"
-              title={`No ${tab === "vendors" ? "vendors" : "food"} match that search`}
+              title={`No ${tab === "vendors" ? "vendors" : "food"} match`}
               actions={
-                <button type="button" onClick={clearAll} className={buttonClass("secondary")}>
-                  Clear search and filters
-                </button>
+                <>
+                  {widen && (
+                    <button type="button" onClick={widen} className={buttonClass()}>
+                      Search within {wider} km
+                    </button>
+                  )}
+                  <button type="button" onClick={clearAll} className={buttonClass("secondary")}>
+                    Clear search and filters
+                  </button>
+                </>
               }
             >
-              Try a different word, or clear the filters to see everything nearby.
+              {filters.max !== null
+                ? `Nothing nearby fits a ${formatPrice(filters.max)} budget with these filters. `
+                : ""}
+              {widen ? "Try a bigger distance, a different word, or clear the filters." : "Try a different word, or clear the filters to see everything nearby."}
             </EmptyState>
           ) : tab === "vendors" ? (
             <div className="mt-4 grid gap-4 px-4">
@@ -243,6 +337,17 @@ export function BrowseClient() {
           )}
         </>
       ) : null}
+
+      {sheetOpen && (
+        <FilterSheet
+          filters={filters}
+          onClose={() => setSheetOpen(false)}
+          onApply={(next) => {
+            setSheetOpen(false);
+            changeFilters(next);
+          }}
+        />
+      )}
     </main>
   );
 }
