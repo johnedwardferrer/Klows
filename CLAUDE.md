@@ -38,6 +38,12 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
   then real orders against the linked project using ONLY its own throwaway store and users
   (`@klows-ordertest.test`, never the seeded demo stores), deleted afterwards even on failure.
   Run it after any cart, checkout or order change.
+- `npm run test:vendor` — runs `scripts/test-vendor.ts`: unit tests for the vendor order rules and
+  the product/store/hours/photo checks, then the vendor flows against the linked project (live
+  new-order event, Accept → customer sees Accepted, every status step, decline/cancel reasons,
+  hidden customer details, products, photo uploads, open switch, capacity, `set_my_hours`) using
+  ONLY its own throwaway stores and users (`@klows-vendortest.test`), deleted afterwards (photos
+  too) even on failure. Takes a few minutes. Run it after any vendor screen or order change.
 
 ## Environment variables
 
@@ -69,6 +75,11 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
   `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
   (tracking; `?placed=1` adds the confirmation), `/account`. The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
+- Vendor screens live in `src/app/vendor/` (as built, Step 7): `/vendor` (dashboard),
+  `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`, `/vendor/products`,
+  `/vendor/products/new`, `/vendor/products/[id]`, `/vendor/store`. All writes are Server Actions in
+  `src/app/vendor/actions.ts` (each calls `requireRole('vendor')`, then runs with the vendor's
+  session so RLS applies). A vendor account with no store sees "No store yet" (no tab bar).
 
 ## Data model (Supabase, all tables have RLS ON)
 
@@ -110,6 +121,14 @@ Keep it simple, clean, and working. Clean UI like a normal food ordering app; no
 - Realtime: subscribe to `orders`; RLS limits events to your own orders and hidden columns are
   not sent. Treat an event as "refetch", and wait for the channel's `system` message
   (`extension: postgres_changes`, `status: ok`) before relying on it.
+- `set_my_hours(p_hours [{day_of_week, opens, closes}])` (Step 7) replaces the caller's store
+  hours in one transaction. `security invoker`, so the owner RLS policies still apply. Up to 28
+  ranges; error codes STORE_NOT_FOUND, INVALID_HOURS (bad shape/day/time, opens ≥ closes),
+  OVERLAPPING_HOURS. The app also limits each day to 4 ranges (`src/lib/vendor-store.ts`).
+- Vendors edit products, store details, `is_open` and `daily_capacity` directly through the
+  tables (RLS + column grants). Product photos: the browser shrinks the photo (max 1200 px JPEG)
+  and uploads it to `product-photos/<user id>/<uuid>.<ext>` on Save; the Server Action accepts
+  only a URL inside the vendor's own folder (`ownPhotoPath`) and deletes replaced or removed photos.
 - The sign-up trigger reads `role`, `full_name`, `phone`, `address` from user metadata
   (missing/unknown role → customer). Users cannot change their own role.
 
@@ -188,7 +207,17 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   refresh when the page becomes visible again, as a backup (phones sleep).
   - As built (Step 6): `useLiveOrders(refetch, orderId?)` in `src/components/use-live-orders.ts`
     does all three; every event just calls `refetch`. Reuse it for the vendor screens.
+  - Fixed in Step 7: it calls `supabase.realtime.setAuth()` BEFORE joining. On a fresh page load
+    the session is still loading; a channel that joins without the user's token joins as logged
+    out, and Realtime refuses a filtered subscription ("invalid column for filter id"), so the
+    page silently fell back to the 10-second refresh. Keep this order for any new channel.
     Order times are shown in the vendor's time zone (`formatClock`/`formatDateTime`).
+  - As built (Step 7): `VendorProvider` (`src/components/vendor/vendor-provider.tsx`, in the vendor
+    layout) loads `vendor_orders()` + `get_my_vendor()` and keeps them live with ONE
+    `useLiveOrders`. It feeds the dashboard, the Orders list, the Orders tab badge (number of new
+    orders) and a "New order #…" toast. The order page adds its own `useLiveOrders(refetch, id)`.
+    Vendor order rules (next button per status, groups, "completed today" in the store's time zone)
+    are in `src/lib/vendor-orders.ts`.
 
 ## UI guidelines
 
@@ -219,6 +248,9 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 - Buttons: use `Button` / `buttonClass()` from `src/components/ui/button.tsx` — `primary` (ube,
   white text), `secondary` (white, ube outline), `neutral` (grey). Pills: `Pill` / `StatusPill`
   (`open`, `busy`, `neutral`, `error`).
+- Shared parts for both sides are in `src/components/ui/`: `TabBar`, `TopBar`, `BottomSheet`,
+  `EmptyState`, `Pill`/`StatusPill`, order parts (`ItemLines`, `Totals`, `Timeline`), `Switch` +
+  `SettingRow`, `Stepper`, `TextField`/`TextAreaField` (with `error`), `Notice`. Reuse them.
 - Where `reference/prototype.html` differs (its green look), this theme wins.
 - Customer tabs: Home, Browse, Cart, Orders, Account. Vendor tabs: Dashboard, Orders, Products, Store.
 - Prices as Philippine pesos: `₱1,250`, always via `formatPrice` (`Intl.NumberFormat('en-PH')`).
@@ -246,6 +278,14 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 Admin panel, payments, GCash, chat, SMS, push notifications, ratings and reviews, riders,
 live delivery tracking, custom orders, native apps, AI features.
+
+## Milestone 2 list (decided, not built yet)
+
+- **Create your store**: a vendor account with no store sets one up in the app (name, details,
+  map pin, time zone, country). Until then, a new vendor sees "No store yet" and stores are
+  created by the seed script or by hand.
+- **Map pin picker**: the vendor moves their store's map pin (`vendors.location`) on a map in
+  the Store tab. In Milestone 1 the location, time zone and country are shown read-only.
 
 ## How to work in this repo
 

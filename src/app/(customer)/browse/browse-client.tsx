@@ -3,11 +3,11 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { EmptyState } from "@/components/customer/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useCustomerLocation } from "@/components/customer/location-provider";
 import { LocationNote } from "@/components/customer/location-note";
 import { ProductCard } from "@/components/customer/product-card";
-import { TopBar } from "@/components/customer/top-bar";
+import { TopBar } from "@/components/ui/top-bar";
 import { emojisByVendor, useNearby } from "@/components/customer/use-nearby";
 import { VendorCard } from "@/components/customer/vendor-card";
 import { Icon } from "@/components/icons";

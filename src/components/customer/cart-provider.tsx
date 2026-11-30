@@ -17,7 +17,7 @@ import {
   type NewCartItem,
 } from "@/lib/cart";
 import { getCart, getServerCart, saveCart, subscribe } from "@/lib/cart-store";
-import { BottomSheet } from "./bottom-sheet";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 
 type CartContextValue = {
   // false until the saved cart has been read in the browser

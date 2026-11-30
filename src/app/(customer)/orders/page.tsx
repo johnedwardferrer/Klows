@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmptyState } from "@/components/customer/empty-state";
-import { TopBar } from "@/components/customer/top-bar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TopBar } from "@/components/ui/top-bar";
 import { buttonClass } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/require-role";
 import { loadMyOrders, type CustomerOrder } from "@/lib/orders";

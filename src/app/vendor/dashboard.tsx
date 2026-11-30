@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Notice } from "@/components/ui/notice";
+import { SettingRow, Switch } from "@/components/ui/switch";
+import { LiveNote, OrderCards, STORE_WHY, StorePill, VendorHeader, storeStatus } from "@/components/vendor/vendor-parts";
+import { useVendor } from "@/components/vendor/vendor-provider";
+import { formatPrice } from "@/lib/format";
+import { completedToday, dashboardCounts, ordersIn } from "@/lib/vendor-orders";
+import { setStoreOpen } from "./actions";
+
+export function Dashboard() {
+  const { store, orders } = useVendor();
+  const counts = dashboardCounts(orders, store.timezone);
+  const used = Math.min(store.orders_today, store.daily_capacity);
+  const pct = Math.round((used / Math.max(1, store.daily_capacity)) * 100);
+  const full = store.orders_today >= store.daily_capacity;
+
+  return (
+    <main>
+      <VendorHeader title="Dashboard" />
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4">
+        <OpenSwitchCard />
+
+        <section aria-label="Today" className="grid grid-cols-2 gap-2.5">
+          <Stat href="/vendor/orders?f=new" value={counts.new} label="New orders" hot={counts.new > 0} testId="stat-new" />
+          <Stat href="/vendor/orders?f=active" value={counts.active} label="Active orders" testId="stat-active" />
+          <Stat href="/vendor/orders?f=done" value={counts.completedToday} label="Completed today" testId="stat-done" />
+          <Stat value={formatPrice(counts.sales)} label="Sales today" testId="stat-sales" />
+        </section>
+
+        <section className="rounded-card bg-surface p-4 shadow-card">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[17px] font-bold">Today&apos;s order limit</h2>
+            <span className="font-semibold">
+              {Math.max(0, store.daily_capacity - store.orders_today)} of {store.daily_capacity} left
+            </span>
+          </div>
+          <div
+            className="mt-3 h-2.5 overflow-hidden rounded-full bg-line"
+            role="meter"
+            aria-label="Orders used today"
+            aria-valuemin={0}
+            aria-valuemax={store.daily_capacity}
+            aria-valuenow={used}
+          >
+            <span className={`block h-full rounded-full ${full ? "bg-busy" : "bg-open"}`} style={{ width: `${pct}%` }} />
+          </div>
+          <p className="mt-2 text-[13px] text-muted">
+            {store.orders_today} {store.orders_today === 1 ? "order" : "orders"} today. Declined and cancelled
+            orders don&apos;t count.{" "}
+            <Link href="/vendor/store" className="font-semibold text-primary">
+              Change limit
+            </Link>
+          </p>
+        </section>
+      </div>
+
+      <Section title="New orders" testId="section-new">
+        <OrderCards orders={ordersIn(orders, "new")} empty="No new orders right now. New orders from customers show up here." />
+      </Section>
+      <Section title="Active orders">
+        <OrderCards orders={ordersIn(orders, "active")} empty="Nothing in progress." />
+      </Section>
+      <Section title="Completed today">
+        <OrderCards orders={completedToday(orders, store.timezone)} empty="No completed orders yet today." />
+      </Section>
+      <LiveNote />
+    </main>
+  );
+}
+
+// "Taking orders" switch and what customers see right now (prototype availability rows).
+export function OpenSwitchCard() {
+  const { store, patchStore, refresh } = useVendor();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function toggle(open: boolean) {
+    setSaving(true);
+    setError("");
+    const before = store.is_open;
+    patchStore({ is_open: open, open_now: open && store.open_now });
+    try {
+      const res = await setStoreOpen(open);
+      if (!res.ok) {
+        patchStore({ is_open: before });
+        setError(res.message);
+      }
+    } catch {
+      patchStore({ is_open: before });
+      setError("We couldn't change that. Check your connection and try again.");
+    }
+    await refresh();
+    setSaving(false);
+  }
+
+  return (
+    <section className="rounded-card bg-surface px-4 py-1 shadow-card">
+      <SettingRow
+        title="Taking orders"
+        text={store.is_open ? "Turn off when you're not selling today." : "Turn on to let customers order."}
+      >
+        <Switch checked={store.is_open} onChange={toggle} disabled={saving} label="Taking orders" id="open-switch" />
+      </SettingRow>
+      <SettingRow title="What customers see now" text={<span data-testid="store-why">{STORE_WHY[storeStatus(store)]}</span>}>
+        <StorePill store={store} />
+      </SettingRow>
+      {error && (
+        <div className="pb-3">
+          <Notice tone="error">{error}</Notice>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Stat({
+  value,
+  label,
+  href,
+  hot,
+  testId,
+}: {
+  value: number | string;
+  label: string;
+  href?: string;
+  hot?: boolean;
+  testId: string;
+}) {
+  const body = (
+    <>
+      <b className="block text-[26px] leading-tight font-bold" data-testid={testId}>
+        {value}
+      </b>
+      <span className={`text-[13px] font-semibold ${hot ? "text-white/90" : "text-muted"}`}>{label}</span>
+    </>
+  );
+  const cls = `block min-h-[80px] rounded-card p-3.5 shadow-card ${hot ? "bg-primary text-white" : "bg-surface"}`;
+  return href ? (
+    <Link href={href} className={`${cls} active:scale-[.99]`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+function Section({ title, children, testId }: { title: string; children: React.ReactNode; testId?: string }) {
+  return (
+    <section className="mt-8 px-4" data-testid={testId}>
+      <h2 className="mb-3 text-[17px] font-bold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  );
+}

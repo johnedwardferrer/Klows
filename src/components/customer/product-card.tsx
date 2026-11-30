@@ -4,7 +4,7 @@ import { categoryOf } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { STATUS_LABEL, vendorStatus, type NearbyVendor, type Product } from "@/lib/vendors";
 import { AddButton } from "./add-button";
-import { Pill } from "./status-pill";
+import { Pill } from "@/components/ui/status-pill";
 
 type VendorState = Pick<NearbyVendor, "id" | "name" | "is_open" | "open_now" | "full_today">;
 

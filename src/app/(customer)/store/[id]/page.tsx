@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DistanceFromMe } from "@/components/customer/distance-from-me";
-import { EmptyState } from "@/components/customer/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ProductRow } from "@/components/customer/product-card";
-import { Pill, StatusPill } from "@/components/customer/status-pill";
-import { TopBar } from "@/components/customer/top-bar";
+import { Pill, StatusPill } from "@/components/ui/status-pill";
+import { TopBar } from "@/components/ui/top-bar";
 import { VendorBanner } from "@/components/customer/vendor-card";
 import { Icon } from "@/components/icons";
 import { requireRole } from "@/lib/auth/require-role";

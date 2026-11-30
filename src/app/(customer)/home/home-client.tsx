@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Brand } from "@/components/brand";
-import { EmptyState } from "@/components/customer/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LocationChip, useCustomerLocation } from "@/components/customer/location-provider";
 import { LocationNote } from "@/components/customer/location-note";
 import { ProductCard } from "@/components/customer/product-card";

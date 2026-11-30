@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ActionBar } from "@/components/customer/action-bar";
-import { BottomSheet } from "@/components/customer/bottom-sheet";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useCart } from "@/components/customer/cart-provider";
-import { EmptyState } from "@/components/customer/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
 import { QtyStepper } from "@/components/customer/qty-stepper";
-import { Pill } from "@/components/customer/status-pill";
-import { TopBar } from "@/components/customer/top-bar";
+import { Pill } from "@/components/ui/status-pill";
+import { TopBar } from "@/components/ui/top-bar";
 import { useCartCheck } from "@/components/customer/use-cart-check";
 import { CheckNotes } from "@/components/customer/cart-check-notes";
 import { FoodArt } from "@/components/food-art";

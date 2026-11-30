@@ -1,0 +1,233 @@
+"use server";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { requireRole } from "@/lib/auth/require-role";
+import type { OrderStatus } from "@/lib/orders";
+import { isUuid } from "@/lib/vendors";
+import { REASONS, loadMyStore, statusUpdateMessage } from "@/lib/vendor-orders";
+import {
+  PHOTO_BUCKET,
+  capacityProblem,
+  checkProduct,
+  checkStore,
+  hoursMessage,
+  hoursProblems,
+  ownPhotoPath,
+  parseWhole,
+  type FieldErrors,
+  type HoursRange,
+  type ProductField,
+  type StoreField,
+} from "@/lib/vendor-store";
+
+// Vendor writes. Every action checks the role first, then runs with the vendor's own
+// session, so RLS (and update_order_status() / set_my_hours()) decide what is allowed.
+
+export type Result = { ok: true } | { ok: false; message: string };
+export type FormResult<K extends string> = { ok: true; id?: string } | { ok: false; message: string; errors?: FieldErrors<K> };
+
+const NETWORK = "We couldn't save that. Check your connection and try again.";
+const NO_STORE = "We couldn't find your store.";
+
+const ORDER_STATUSES: OrderStatus[] = [
+  "pending",
+  "accepted",
+  "preparing",
+  "ready_for_pickup",
+  "out_for_delivery",
+  "completed",
+  "declined",
+  "cancelled",
+];
+
+// --- Orders ---
+
+export async function updateOrderStatus(orderId: number, status: OrderStatus, reason?: string): Promise<Result> {
+  const { supabase } = await requireRole("vendor");
+  if (!Number.isSafeInteger(orderId) || orderId <= 0) return { ok: false, message: statusUpdateMessage("ORDER_NOT_FOUND") };
+  if (!ORDER_STATUSES.includes(status)) return { ok: false, message: statusUpdateMessage("INVALID_TRANSITION") };
+  if (reason !== undefined && !(REASONS as readonly string[]).includes(reason)) {
+    return { ok: false, message: statusUpdateMessage("INVALID_REASON") };
+  }
+  const { error } = await supabase.rpc("update_order_status", {
+    p_order_id: orderId,
+    p_new_status: status,
+    p_reason: reason ?? null,
+  });
+  if (error) {
+    if (!["INVALID_TRANSITION", "ORDER_NOT_FOUND", "REASON_REQUIRED", "INVALID_REASON"].includes(error.message)) {
+      console.error("Updating the order status failed:", error.message);
+    }
+    return { ok: false, message: statusUpdateMessage(error.message) };
+  }
+  return { ok: true };
+}
+
+// --- Store ---
+
+async function updateMyStore(values: Record<string, unknown>): Promise<Result> {
+  const { supabase, userId } = await requireRole("vendor");
+  const { data, error } = await supabase.from("vendors").update(values).eq("owner_id", userId).select("id");
+  if (error) {
+    console.error("Updating the store failed:", error.message);
+    return { ok: false, message: NETWORK };
+  }
+  if (!data?.length) return { ok: false, message: NO_STORE };
+  return { ok: true };
+}
+
+export async function setStoreOpen(open: boolean): Promise<Result> {
+  if (typeof open !== "boolean") return { ok: false, message: NETWORK };
+  return updateMyStore({ is_open: open });
+}
+
+export async function setDailyCapacity(capacity: number): Promise<Result> {
+  const problem = capacityProblem(capacity);
+  if (problem) return { ok: false, message: problem };
+  return updateMyStore({ daily_capacity: parseWhole(capacity) });
+}
+
+export async function saveStoreDetails(input: Partial<Record<StoreField, unknown>>): Promise<FormResult<StoreField>> {
+  const checked = checkStore(input ?? {});
+  if (!checked.ok) return { ok: false, message: "Check the fields marked in red.", errors: checked.errors };
+  return updateMyStore(checked.value);
+}
+
+export async function saveHours(ranges: HoursRange[]): Promise<Result> {
+  const { supabase } = await requireRole("vendor");
+  if (!Array.isArray(ranges)) return { ok: false, message: hoursMessage("INVALID_HOURS") };
+  const clean = ranges.map((r) => ({
+    day_of_week: Number(r?.day_of_week),
+    opens: String(r?.opens ?? ""),
+    closes: String(r?.closes ?? ""),
+  }));
+  const problem = Object.values(hoursProblems(clean))[0];
+  if (problem) return { ok: false, message: hoursMessage(problem) };
+  const { error } = await supabase.rpc("set_my_hours", { p_hours: clean });
+  if (error) {
+    if (!["INVALID_HOURS", "OVERLAPPING_HOURS", "STORE_NOT_FOUND"].includes(error.message)) {
+      console.error("Saving hours failed:", error.message);
+    }
+    return { ok: false, message: hoursMessage(error.message) };
+  }
+  return { ok: true };
+}
+
+// --- Products ---
+
+// The vendor's store id, or null.
+async function myStoreId(supabase: SupabaseClient): Promise<string | null> {
+  const store = await loadMyStore(supabase);
+  return store?.id ?? null;
+}
+
+// Best effort: a leftover photo file is harmless, so failures are only logged.
+async function removePhoto(supabase: SupabaseClient, url: string | null, userId: string) {
+  if (!url) return;
+  const path = ownPhotoPath(url, process.env.NEXT_PUBLIC_SUPABASE_URL!, userId);
+  if (!path) return;
+  const { error } = await supabase.storage.from(PHOTO_BUCKET).remove([path]);
+  if (error) console.error("Removing an old product photo failed:", error.message);
+}
+
+export async function saveProduct(
+  productId: string | null,
+  input: Partial<Record<ProductField, unknown>>,
+  photoUrl: string | null,
+): Promise<FormResult<ProductField>> {
+  const { supabase, userId } = await requireRole("vendor");
+  const checked = checkProduct(input ?? {});
+  if (!checked.ok) return { ok: false, message: "Check the fields marked in red.", errors: checked.errors };
+  if (photoUrl !== null && !ownPhotoPath(String(photoUrl), process.env.NEXT_PUBLIC_SUPABASE_URL!, userId)) {
+    return { ok: false, message: "That photo didn't upload properly. Pick it again." };
+  }
+  if (productId !== null && !isUuid(String(productId))) return { ok: false, message: "We couldn't find this product." };
+
+  try {
+    const storeId = await myStoreId(supabase);
+    if (!storeId) return { ok: false, message: NO_STORE };
+    const values = { ...checked.value, photo_url: photoUrl };
+
+    if (productId === null) {
+      const { data, error } = await supabase
+        .from("products")
+        .insert({ ...values, vendor_id: storeId })
+        .select("id")
+        .single();
+      if (error) throw new Error(error.message);
+      return { ok: true, id: data.id as string };
+    }
+
+    const { data: old, error: oldError } = await supabase
+      .from("products")
+      .select("id, photo_url")
+      .eq("id", productId)
+      .eq("vendor_id", storeId)
+      .maybeSingle();
+    if (oldError) throw new Error(oldError.message);
+    if (!old) return { ok: false, message: "We couldn't find this product. It may have been removed." };
+
+    const { error } = await supabase.from("products").update(values).eq("id", productId).eq("vendor_id", storeId);
+    if (error) throw new Error(error.message);
+    if (old.photo_url && old.photo_url !== photoUrl) await removePhoto(supabase, old.photo_url, userId);
+    return { ok: true, id: productId };
+  } catch (err) {
+    console.error("Saving the product failed:", err);
+    return { ok: false, message: NETWORK };
+  }
+}
+
+export async function setProductAvailable(productId: string, available: boolean): Promise<Result> {
+  const { supabase } = await requireRole("vendor");
+  if (!isUuid(String(productId)) || typeof available !== "boolean") return { ok: false, message: NETWORK };
+  try {
+    const storeId = await myStoreId(supabase);
+    if (!storeId) return { ok: false, message: NO_STORE };
+    const { data, error } = await supabase
+      .from("products")
+      .update({ is_available: available })
+      .eq("id", productId)
+      .eq("vendor_id", storeId)
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!data?.length) return { ok: false, message: "We couldn't find this product. It may have been removed." };
+    return { ok: true };
+  } catch (err) {
+    console.error("Changing availability failed:", err);
+    return { ok: false, message: NETWORK };
+  }
+}
+
+export async function deleteProduct(productId: string): Promise<Result> {
+  const { supabase, userId } = await requireRole("vendor");
+  if (!isUuid(String(productId))) return { ok: false, message: "We couldn't find this product." };
+  try {
+    const storeId = await myStoreId(supabase);
+    if (!storeId) return { ok: false, message: NO_STORE };
+    // Past orders keep the product's name and price (order_items copies them).
+    const { data, error } = await supabase
+      .from("products")
+      .delete()
+      .eq("id", productId)
+      .eq("vendor_id", storeId)
+      .select("id, photo_url");
+    if (error) throw new Error(error.message);
+    if (!data?.length) return { ok: false, message: "We couldn't find this product. It may have been removed already." };
+    await removePhoto(supabase, data[0].photo_url as string | null, userId);
+    return { ok: true };
+  } catch (err) {
+    console.error("Removing the product failed:", err);
+    return { ok: false, message: NETWORK };
+  }
+}
+
+// The browser uploaded a photo but saving the product failed: remove the unused file.
+export async function discardUploadedPhoto(photoUrl: string): Promise<void> {
+  const { supabase, userId } = await requireRole("vendor");
+  const path = ownPhotoPath(String(photoUrl), process.env.NEXT_PUBLIC_SUPABASE_URL!, userId);
+  if (!path) return;
+  // Only if no product uses it.
+  const { data } = await supabase.from("products").select("id").eq("photo_url", photoUrl).limit(1);
+  if (data?.length) return;
+  await removePhoto(supabase, photoUrl, userId);
+}

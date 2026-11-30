@@ -1,5 +1,6 @@
 "use client";
 
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -24,22 +25,39 @@ export function useLiveOrders(refetch: () => unknown, orderId?: number): boolean
       latest.current();
     };
     const supabase = createClient();
-    const channel = supabase
-      .channel(`orders:${orderId ?? "mine"}:${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "orders", ...(orderId ? { filter: `id=eq.${orderId}` } : {}) },
-        run,
-      )
-      .on("system", {}, (payload: { extension?: string; status?: string }) => {
-        if (payload?.extension === "postgres_changes" && payload?.status === "ok") {
-          setLive(true);
-          // Catch anything that changed while we were connecting.
-          run();
-        }
-      })
-      .subscribe((status) => {
-        if (status !== "SUBSCRIBED") setLive(false);
+    let channel: RealtimeChannel | null = null;
+    let stopped = false;
+
+    // Give Realtime the logged-in user's token BEFORE joining. On a fresh page load the
+    // session is still loading, and a channel that joins without it joins as logged out:
+    // Realtime then refuses a filtered subscription ("invalid column for filter id") and
+    // the page would only update every 10 seconds. setAuth() with no token asks the client
+    // for the current session (and keeps refreshing it).
+    supabase.realtime
+      .setAuth()
+      .catch((err) => console.warn("Realtime auth failed; using the 10-second refresh.", err))
+      .then(() => {
+        if (stopped) return;
+        channel = supabase
+          .channel(`orders:${orderId ?? "mine"}:${Math.random().toString(36).slice(2)}`)
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "orders", ...(orderId ? { filter: `id=eq.${orderId}` } : {}) },
+            run,
+          )
+          .on("system", {}, (payload: { extension?: string; status?: string }) => {
+            if (payload?.extension !== "postgres_changes") return;
+            if (payload?.status === "ok") {
+              setLive(true);
+              // Catch anything that changed while we were connecting.
+              run();
+            } else {
+              setLive(false);
+            }
+          })
+          .subscribe((status) => {
+            if (status !== "SUBSCRIBED") setLive(false);
+          });
       });
 
     const timer = window.setInterval(() => {
@@ -52,10 +70,11 @@ export function useLiveOrders(refetch: () => unknown, orderId?: number): boolean
     window.addEventListener("online", run);
 
     return () => {
+      stopped = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", run);
-      supabase.removeChannel(channel);
+      if (channel) supabase.removeChannel(channel);
     };
   }, [orderId]);
 

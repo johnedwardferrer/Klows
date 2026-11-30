@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionBar } from "@/components/customer/action-bar";
-import { EmptyState } from "@/components/customer/empty-state";
-import { Pill } from "@/components/customer/status-pill";
-import { TopBar } from "@/components/customer/top-bar";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pill } from "@/components/ui/status-pill";
+import { TopBar } from "@/components/ui/top-bar";
 import { FoodArt } from "@/components/food-art";
 import { Icon } from "@/components/icons";
 import { requireRole } from "@/lib/auth/require-role";

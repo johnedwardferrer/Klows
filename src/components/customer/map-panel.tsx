@@ -17,7 +17,7 @@ import {
   type VendorStatus,
 } from "@/lib/vendors";
 import { LocationTag, useCustomerLocation } from "./location-provider";
-import { Pill, StatusPill } from "./status-pill";
+import { Pill, StatusPill } from "@/components/ui/status-pill";
 import { VendorMeta } from "./vendor-card";
 
 type Props = {

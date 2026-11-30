@@ -10,7 +10,8 @@
     "seed": "node --experimental-strip-types --env-file=.env.local scripts/seed.ts",
     "test:db": "node --experimental-strip-types --env-file=.env.local scripts/test-db.ts",
     "test:auth": "node --experimental-strip-types --env-file=.env.local scripts/test-auth.ts",
-    "test:orders": "node --experimental-strip-types --env-file=.env.local scripts/test-orders.ts"
+    "test:orders": "node --experimental-strip-types --env-file=.env.local scripts/test-orders.ts",
+    "test:vendor": "node --experimental-strip-types --env-file=.env.local scripts/test-vendor.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

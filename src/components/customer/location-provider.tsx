@@ -21,7 +21,7 @@ import {
   subscribe,
   type LocationSource,
 } from "@/lib/location-store";
-import { BottomSheet } from "./bottom-sheet";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 
 export type CustomerLocation = {
   lat: number;

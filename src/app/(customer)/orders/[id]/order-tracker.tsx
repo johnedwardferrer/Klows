@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
-import { BottomSheet } from "@/components/customer/bottom-sheet";
-import { ItemLines, OrderStatusPill, Timeline, Totals } from "@/components/customer/order-parts";
-import { TopBar } from "@/components/customer/top-bar";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ItemLines, OrderStatusPill, Timeline, Totals } from "@/components/ui/order-parts";
+import { TopBar } from "@/components/ui/top-bar";
 import { Icon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";

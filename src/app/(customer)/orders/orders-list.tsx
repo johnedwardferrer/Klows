@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
-import { OrderStatusPill } from "@/components/customer/order-parts";
+import { OrderStatusPill } from "@/components/ui/order-parts";
 import { Icon } from "@/components/icons";
 import { Notice } from "@/components/ui/notice";
 import { useLiveOrders } from "@/components/use-live-orders";

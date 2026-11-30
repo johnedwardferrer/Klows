@@ -93,6 +93,11 @@ function unitTests() {
     ["/store/x", anon, "/login"],
     ["/vendor", vendor, null],
     ["/vendor/orders", vendor, null],
+    ["/vendor/orders/1001", vendor, null],
+    ["/vendor/products/new", vendor, null],
+    ["/vendor/store", vendor, null],
+    ["/vendor/store", customer, "/home"],
+    ["/vendor/orders/1001", anon, "/login"],
 
     // Logged in, role unknown: blocked everywhere protected, public pages stay open.
     ["/", unknown, null],
@@ -344,14 +349,16 @@ async function integrationTests() {
     for (const p of ["/home", "/browse", "/browse?view=map", "/cart", "/orders", "/account"]) {
       await expectRedirect("customer", p, c.jar, null);
     }
-    for (const p of ["/vendor", "/vendor/orders", "/login", "/signup", "/"]) {
+    for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store", "/login", "/signup", "/"]) {
       await expectRedirect("customer", p, c.jar, "/home");
     }
 
     console.log("\nvendor");
     const v = await login(vendor.email);
     check("vendor login -> /vendor", v.r.status === 303 && v.r.location === "/vendor", `${v.r.status} ${v.r.location}`);
-    await expectRedirect("vendor", "/vendor", v.jar, null);
+    for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store"]) {
+      await expectRedirect("vendor", p, v.jar, null);
+    }
     for (const p of ["/home", "/browse", "/store/x", "/product/x", "/account", "/login", "/"]) {
       await expectRedirect("vendor", p, v.jar, "/vendor");
     }

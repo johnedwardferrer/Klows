@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LocationRow } from "@/components/customer/location-row";
-import { TopBar } from "@/components/customer/top-bar";
+import { TopBar } from "@/components/ui/top-bar";
 import { Icon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { Notice } from "@/components/ui/notice";

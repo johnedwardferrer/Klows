@@ -4,7 +4,7 @@ import { Icon } from "@/components/icons";
 import { TONE_CLASS, toneFor } from "@/lib/categories";
 import { formatDistance, formatMinutes, formatPrice } from "@/lib/format";
 import { vendorStatus, type NearbyVendor } from "@/lib/vendors";
-import { StatusPill } from "./status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
 
 // Banner with up to three of the vendor's food emojis on bilao trays (prototype .banner).
 export function VendorBanner({
