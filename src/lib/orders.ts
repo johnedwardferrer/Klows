@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 // ".ts" so scripts/test-orders.ts can import this file directly with Node.
 import { formatPrice } from "./format.ts";
+import { chooseText } from "./product-options.ts";
 
 // Orders as the customer sees them: shapes from customer_orders(), status labels, the
 // timeline, and plain messages for place_order() / update_order_status() error codes.
@@ -17,7 +18,17 @@ export type OrderStatus =
 
 export type Fulfillment = "pickup" | "delivery";
 
-export type OrderItem = { product_id: string | null; name: string; price: number; qty: number };
+// A chosen option, copied into the order at order time (Step 10b).
+export type OrderItemOption = { group: string; name: string; extra_price: number };
+
+// price = the unit price (base price + option extras).
+export type OrderItem = {
+  product_id: string | null;
+  name: string;
+  price: number;
+  qty: number;
+  options: OrderItemOption[];
+};
 
 export type HistoryEntry = {
   status: OrderStatus;
@@ -172,9 +183,21 @@ export function paymentText(fulfillment: Fulfillment): string {
   return fulfillment === "pickup" ? "Cash on pickup" : "Cash on delivery";
 }
 
-// "2× Adobo rice, 1× Iced tea"
+// "2× Adobo rice, 1× Iced coffee (Large, Extra shot)"
 export function itemSummary(items: OrderItem[]): string {
-  return items.map((i) => `${i.qty}× ${i.name}`).join(", ");
+  return items
+    .map((i) => `${i.qty}× ${i.name}${i.options?.length ? ` (${i.options.map((o) => o.name).join(", ")})` : ""}`)
+    .join(", ");
+}
+
+// Items from vendor_orders() / customer_orders(): numbers made numbers, options always a list.
+export function numericItems(items: OrderItem[] | null | undefined): OrderItem[] {
+  return (items ?? []).map((i) => ({
+    ...i,
+    price: Number(i.price),
+    qty: Number(i.qty),
+    options: (i.options ?? []).map((o) => ({ ...o, extra_price: Number(o.extra_price) })),
+  }));
 }
 
 // --- Error messages ---
@@ -195,6 +218,10 @@ export const PLACE_ORDER_CODES = [
   "INVALID_QTY",
   "PRODUCT_NOT_FOUND",
   "PRODUCT_UNAVAILABLE",
+  "OPTION_NOT_FOUND",
+  "OPTION_UNAVAILABLE",
+  "OPTION_REQUIRED",
+  "TOO_MANY_OPTIONS",
   "BELOW_MIN_ORDER",
   "FULLY_BOOKED",
 ] as const;
@@ -206,14 +233,47 @@ export function toPlaceOrderCode(message: string | undefined): PlaceOrderCode {
     : "UNKNOWN";
 }
 
+// What place_order() puts in error.details for the option codes: {"product", "group", "max"}.
+export type OptionErrorDetail = { product?: string; group?: string; max?: number };
+
+export function parseOptionDetail(details: string | null | undefined): OptionErrorDetail | undefined {
+  if (!details) return undefined;
+  try {
+    const d = JSON.parse(details) as Record<string, unknown>;
+    return {
+      product: typeof d.product === "string" ? d.product : undefined,
+      group: typeof d.group === "string" ? d.group : undefined,
+      max: typeof d.max === "number" ? d.max : undefined,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 // One clear message per place_order() error code. `when` is the chosen time as shown to
-// the customer ("3:00 PM"), or null for ASAP.
+// the customer ("3:00 PM"), or null for ASAP. `option` comes from parseOptionDetail().
 export function placeOrderMessage(
   code: PlaceOrderCode,
-  ctx: { vendorName: string; minOrder: number; subtotal: number; when?: string | null },
+  ctx: { vendorName: string; minOrder: number; subtotal: number; when?: string | null; option?: OptionErrorDetail },
 ): string {
   const v = ctx.vendorName || "This store";
+  const food = ctx.option?.product || "an item in your cart";
+  const group = ctx.option?.group;
   switch (code) {
+    case "OPTION_REQUIRED":
+      return group
+        ? `${chooseText(group)} for ${food}. Remove it from your cart and add it again with your choice.`
+        : `Choose the options for ${food}. Remove it from your cart and add it again.`;
+    case "OPTION_UNAVAILABLE":
+      return group
+        ? `The ${group.toLowerCase()} you picked for ${food} isn't available right now. Remove it from your cart and pick another.`
+        : `An option you picked for ${food} isn't available right now. Remove it from your cart and pick another.`;
+    case "TOO_MANY_OPTIONS":
+      return group && ctx.option?.max
+        ? `For ${food}, choose up to ${ctx.option.max} in "${group}". Remove it from your cart and add it again.`
+        : `Too many options were picked for ${food}. Remove it from your cart and add it again.`;
+    case "OPTION_NOT_FOUND":
+      return `The options for ${food} have changed. Remove it from your cart and add it again.`;
     case "READY_TOO_SOON":
       return ctx.when
         ? `${v} can't have your order ready by ${ctx.when}: it needs more time to prepare. Pick a later time or ASAP.`
@@ -284,7 +344,7 @@ function numericOrder(row: OrderRow, timezone: string): CustomerOrder {
     subtotal: Number(row.subtotal),
     delivery_fee: Number(row.delivery_fee),
     total: Number(row.total),
-    items: (row.items ?? []).map((i) => ({ ...i, price: Number(i.price), qty: Number(i.qty) })),
+    items: numericItems(row.items),
     timezone,
   };
 }

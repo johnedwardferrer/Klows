@@ -143,7 +143,7 @@ export function VendorOrderView({ initial }: { initial: VendorOrderDetail }) {
 
         <section className={card}>
           <h2 className="mb-3 text-[17px] font-bold">Items</h2>
-          <ItemLines items={order.items} />
+          <ItemLines items={order.items} detailed />
           <div className="mt-3 border-t border-line pt-3">
             <Totals subtotal={order.subtotal} deliveryFee={order.delivery_fee} total={order.total} delivery={delivery} />
           </div>

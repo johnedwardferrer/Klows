@@ -104,7 +104,7 @@ function unitTests() {
   check("subtotal adds up in centavos (3 × 120 + 3 × 12.50 = 397.50)", cartSubtotal(cart) === 397.5, cartSubtotal(cart));
   check("total adds the delivery fee (397.50 + 30 = 427.50)", orderTotal(cartSubtotal(cart), 30) === 427.5);
   check("0.1 + 0.2 style sums are exact", orderTotal(0.1, 0.2) === 0.3);
-  check("items are sent as product ids and quantities only", JSON.stringify(orderItems(cart)) === JSON.stringify([{ product_id: "p-rice", qty: 3 }, { product_id: "p-tea", qty: 3 }]));
+  check("items are sent as product ids, quantities and option ids only", JSON.stringify(orderItems(cart)) === JSON.stringify([{ product_id: "p-rice", qty: 3, options: [] }, { product_id: "p-tea", qty: 3, options: [] }]));
   check("a saved cart reads back the same", JSON.stringify(parseCart(JSON.parse(JSON.stringify(cart)))) === JSON.stringify(cart));
   check("a broken saved cart counts as no cart", parseCart({ vendorId: 1 }) === null && parseCart("x") === null && parseCart(null) === null);
   check("a saved quantity above 99 is limited", parseCart({ ...cart, items: [{ ...rice, qty: 1000 }] })?.items[0].qty === 99);

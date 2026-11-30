@@ -58,6 +58,14 @@ type SeedVendor = {
   daily_capacity: number;
   operating_hours: SeedHours[];
 };
+// Step 10b: option groups (size, sugar level, add-ons) on some products.
+type SeedOptionGroup = {
+  name: string;
+  kind: "one" | "many";
+  required: boolean;
+  max_choices?: number;
+  options: { name: string; extra_price: number; is_available?: boolean }[];
+};
 type SeedProduct = {
   vendor_key: string;
   name: string;
@@ -67,6 +75,7 @@ type SeedProduct = {
   emoji: string;
   is_available: boolean;
   popular: boolean;
+  options?: SeedOptionGroup[];
 };
 type SeedFile = { customers: SeedCustomer[]; vendors: SeedVendor[]; products: SeedProduct[] };
 
@@ -94,9 +103,22 @@ function validateSeed(data: SeedFile): Set<string> {
     if (vendorKeys.has(vendor.key)) problems.push(`vendor key "${vendor.key}" is listed twice`);
     vendorKeys.add(vendor.key);
   }
+  const productKeys = new Set<string>();
   for (const product of data.products) {
     if (!vendorKeys.has(product.vendor_key)) {
       problems.push(`product "${product.name}" has unknown vendor_key "${product.vendor_key}"`);
+    }
+    const key = `${product.vendor_key}|${product.name}`;
+    if (productKeys.has(key)) problems.push(`product "${product.name}" is listed twice for ${product.vendor_key}`);
+    productKeys.add(key);
+    for (const g of product.options ?? []) {
+      if (!g.options?.length) problems.push(`option group "${g.name}" of "${product.name}" has no options`);
+      if (g.kind === "many" && !(g.max_choices && g.max_choices >= 1 && g.max_choices <= g.options.length)) {
+        problems.push(`option group "${g.name}" of "${product.name}" needs max_choices from 1 to ${g.options.length}`);
+      }
+      if (g.kind === "one" && g.max_choices !== undefined) {
+        problems.push(`option group "${g.name}" of "${product.name}" is 'one' and can't have max_choices`);
+      }
     }
   }
   if (problems.length > 0) {
@@ -256,21 +278,60 @@ async function main() {
   }
 
   console.log("Creating products...");
-  must(
-    await admin.from("products").insert(
-      seed.products.map((p) => ({
-        vendor_id: vendorIdByKey.get(p.vendor_key)!,
-        name: p.name,
-        description: p.description,
-        price: p.price,
-        category: p.category,
-        emoji: p.emoji,
-        is_available: p.is_available,
-        popular: p.popular,
-      })),
-    ),
+  const productRows = must(
+    await admin
+      .from("products")
+      .insert(
+        seed.products.map((p) => ({
+          vendor_id: vendorIdByKey.get(p.vendor_key)!,
+          name: p.name,
+          description: p.description,
+          price: p.price,
+          category: p.category,
+          emoji: p.emoji,
+          is_available: p.is_available,
+          popular: p.popular,
+        })),
+      )
+      .select("id, vendor_id, name"),
     "insert products",
   );
+
+  console.log("Creating product options...");
+  for (const p of seed.products) {
+    if (!p.options?.length) continue;
+    const vendorId = vendorIdByKey.get(p.vendor_key)!;
+    const productId = productRows.find((r) => r.vendor_id === vendorId && r.name === p.name)!.id;
+    for (const [gi, g] of p.options.entries()) {
+      const group = must(
+        await admin
+          .from("option_groups")
+          .insert({
+            product_id: productId,
+            name: g.name,
+            kind: g.kind,
+            required: g.required,
+            max_choices: g.kind === "many" ? g.max_choices : null,
+            sort_order: gi + 1,
+          })
+          .select("id")
+          .single(),
+        `insert option group ${g.name} for ${p.name}`,
+      );
+      must(
+        await admin.from("options").insert(
+          g.options.map((o, oi) => ({
+            group_id: group.id,
+            name: o.name,
+            extra_price: o.extra_price,
+            is_available: o.is_available ?? true,
+            sort_order: oi + 1,
+          })),
+        ),
+        `insert options of ${g.name} for ${p.name}`,
+      );
+    }
+  }
 
   // Check what landed, counting only rows that belong to the demo accounts.
   const vendorIds = [...vendorIdByKey.values()];
@@ -281,6 +342,8 @@ async function main() {
     hours: (await admin.from("operating_hours").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
     products: (await admin.from("products").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
     unavailable: (await admin.from("products").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds).eq("is_available", false)).count,
+    groups: (await admin.from("option_groups").select("id", { count: "exact", head: true }).in("product_id", productRows.map((r) => r.id))).count,
+    options: (await admin.from("options").select("id, option_groups!inner(product_id)", { count: "exact", head: true }).in("option_groups.product_id", productRows.map((r) => r.id))).count,
   };
   const expected = {
     profiles: seed.customers.length + seed.vendors.length,
@@ -289,6 +352,8 @@ async function main() {
     hours: seed.vendors.reduce((n, v) => n + v.operating_hours.length, 0),
     products: seed.products.length,
     unavailable: seed.products.filter((p) => !p.is_available).length,
+    groups: seed.products.reduce((n, p) => n + (p.options?.length ?? 0), 0),
+    options: seed.products.reduce((n, p) => n + (p.options ?? []).reduce((m, g) => m + g.options.length, 0), 0),
   };
   console.log("\nLoaded:");
   let ok = true;

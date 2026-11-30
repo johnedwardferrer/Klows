@@ -44,14 +44,26 @@ export type Product = {
   photo_url: string | null;
   is_available: boolean;
   popular: boolean;
+  // Step 10b: the product has option groups (size, add-ons...), so the mango "+" opens the
+  // product page instead of adding straight away.
+  has_options: boolean;
+  // The name of a required option group with no available option left, or null. Such a
+  // product can't be ordered (place_order() returns OPTION_UNAVAILABLE).
+  options_blocked: string | null;
+};
+
+// A products row as selected with PRODUCT_COLUMNS (before numericProduct).
+export type ProductRow = Omit<Product, "has_options" | "options_blocked"> & {
+  option_groups?: { name: string; required: boolean; sort_order: number; options: { is_available: boolean }[] | null }[] | null;
 };
 
 export type Hours = { day_of_week: number; opens: string; closes: string };
 export type VendorHours = Hours & { vendor_id: string };
 
 // Always list columns (CLAUDE.md: never select('*') on vendors or orders).
+// option_groups(...) is only to know has_options / options_blocked (see numericProduct).
 export const PRODUCT_COLUMNS =
-  "id, vendor_id, name, description, price, category, emoji, photo_url, is_available, popular";
+  "id, vendor_id, name, description, price, category, emoji, photo_url, is_available, popular, option_groups(name, required, sort_order, options(is_available))";
 
 export type VendorStatus = "open" | "full" | "closed_now" | "closed";
 
@@ -111,7 +123,7 @@ export async function fetchNearby(
   if (hoursRes.error) throw new Error(hoursRes.error.message);
   return {
     vendors,
-    products: ((productsRes.data ?? []) as Product[]).map(numericProduct),
+    products: ((productsRes.data ?? []) as ProductRow[]).map(customerProduct),
     hours: (hoursRes.data ?? []) as VendorHours[],
   };
 }
@@ -131,8 +143,20 @@ export function hoursByVendor(hours: VendorHours[]): Map<string, Hours[]> {
 export function numericVendor<T extends Pick<NearbyVendor, "delivery_fee" | "min_order">>(v: T): T {
   return { ...v, delivery_fee: Number(v.delivery_fee), min_order: Number(v.min_order) };
 }
-export function numericProduct(p: Product): Product {
-  return { ...p, price: Number(p.price) };
+// Also turns the embedded option groups into has_options / options_blocked.
+export function numericProduct(row: ProductRow): Product {
+  const { option_groups, ...p } = row;
+  const groups = [...(option_groups ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+  const blocked = groups.find((g) => g.required && !(g.options ?? []).some((o) => o.is_available));
+  return { ...p, price: Number(p.price), has_options: groups.length > 0, options_blocked: blocked?.name ?? null };
+}
+
+// The product as customers see it: one with a required option group that has nothing
+// available counts as unavailable (grey card, "Unavailable"), like place_order() decides.
+// Vendor screens use numericProduct, so the vendor's own switch shows as they set it.
+export function customerProduct(row: ProductRow): Product {
+  const p = numericProduct(row);
+  return p.options_blocked ? { ...p, is_available: false } : p;
 }
 
 // Store and product ids are UUIDs; anything else is "not found" (and never sent to the API).

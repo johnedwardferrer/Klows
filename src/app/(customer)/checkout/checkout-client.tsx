@@ -14,6 +14,7 @@ import { useWhen } from "@/components/customer/when-provider";
 import { Icon } from "@/components/icons";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { ItemLines } from "@/components/ui/order-parts";
 import { TextAreaField } from "@/components/ui/text-field";
 import { orderItems, orderTotal } from "@/lib/cart";
 import { formatMinutes, formatPrice } from "@/lib/format";
@@ -143,6 +144,7 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
         minOrder: vendor.min_order,
         subtotal,
         when: when ? clock(when, vendor.timezone) : null,
+        option: result.option,
       }),
     );
     // Show the store's current state (closed, full, items gone) and mark the cart.
@@ -300,15 +302,7 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
             <h2 className="text-[17px] font-bold">Order summary</h2>
             <span className="truncate text-[13px] text-muted">{cart.vendorName}</span>
           </div>
-          <ul className="grid gap-2 text-[15px]">
-            {cart.items.map((i) => (
-              <li key={i.productId} className="flex gap-2">
-                <span className="w-8 flex-none font-semibold text-muted">{i.qty}×</span>
-                <span className="min-w-0 flex-1">{i.name}</span>
-                <span className="font-semibold">{formatPrice(i.price * i.qty)}</span>
-              </li>
-            ))}
-          </ul>
+          <ItemLines items={cart.items} />
           <dl className="mt-3 grid gap-1.5 border-t border-line pt-3 text-[15px]">
             <div className="flex justify-between">
               <dt className="text-muted">Subtotal</dt>

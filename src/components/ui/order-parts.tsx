@@ -68,13 +68,34 @@ export function Timeline({ steps, timeZone }: { steps: TimelineStep[]; timeZone:
   );
 }
 
-export function ItemLines({ items }: { items: OrderItem[] }) {
+// An order line: price is the unit price (base + option extras).
+type Line = Pick<OrderItem, "name" | "price" | "qty"> & { options?: { group: string; name: string }[] };
+
+// Item lines with their options under the name. `detailed` (vendor order page) shows each
+// option on its own line with its group ("Size: Large") so nothing is missed in the kitchen.
+export function ItemLines({ items, detailed = false }: { items: Line[]; detailed?: boolean }) {
   return (
-    <ul className="grid gap-2 text-[15px]">
+    <ul className="grid gap-2.5 text-[15px]">
       {items.map((i, n) => (
-        <li key={`${i.product_id}-${n}`} className="flex gap-2">
+        <li key={n} className="flex gap-2">
           <span className="w-8 flex-none font-semibold text-muted">{i.qty}×</span>
-          <span className="min-w-0 flex-1">{i.name}</span>
+          <div className="min-w-0 flex-1">
+            <div>{i.name}</div>
+            {!!i.options?.length &&
+              (detailed ? (
+                <ul data-testid="item-options" className="mt-0.5 grid text-[14px] text-ink">
+                  {i.options.map((o, k) => (
+                    <li key={k}>
+                      <span className="text-muted">{o.group}:</span> <b className="font-semibold">{o.name}</b>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div data-testid="item-options" className="text-[13px] text-muted">
+                  {i.options.map((o) => o.name).join(" · ")}
+                </div>
+              ))}
+          </div>
           <span className="font-semibold">{formatPrice(i.price * i.qty)}</span>
         </li>
       ))}

@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/require-role";
 import type { OrderStatus } from "@/lib/orders";
+import { checkGroups } from "@/lib/product-options";
 import { isUuid } from "@/lib/vendors";
 import { REASONS, loadMyStore, statusUpdateMessage } from "@/lib/vendor-orders";
 import {
@@ -147,14 +148,20 @@ async function removePhoto(supabase: SupabaseClient, url: string | null, userId:
   if (error) console.error("Removing an old product photo failed:", error.message);
 }
 
+// Saves the product, then its option groups (Step 10b) with set_product_options(), which
+// keeps option ids that stay (so carts holding them keep working). A new product whose
+// options fail to save is removed again, so a half-saved product never reaches the menu.
 export async function saveProduct(
   productId: string | null,
   input: Partial<Record<ProductField, unknown>>,
   photoUrl: string | null,
+  groups: unknown = [],
 ): Promise<FormResult<ProductField>> {
   const { supabase, userId } = await requireRole("vendor");
   const checked = checkProduct(input ?? {});
   if (!checked.ok) return { ok: false, message: "Check the fields marked in red.", errors: checked.errors };
+  const options = checkGroups(groups);
+  if (!options.ok) return { ok: false, message: options.message };
   if (photoUrl !== null && !ownPhotoPath(String(photoUrl), process.env.NEXT_PUBLIC_SUPABASE_URL!, userId)) {
     return { ok: false, message: "That photo didn't upload properly. Pick it again." };
   }
@@ -172,6 +179,11 @@ export async function saveProduct(
         .select("id")
         .single();
       if (error) throw new Error(error.message);
+      const saved = await saveOptions(supabase, data.id as string, options.value);
+      if (!saved.ok) {
+        await supabase.from("products").delete().eq("id", data.id).eq("vendor_id", storeId);
+        return saved;
+      }
       return { ok: true, id: data.id as string };
     }
 
@@ -186,12 +198,27 @@ export async function saveProduct(
 
     const { error } = await supabase.from("products").update(values).eq("id", productId).eq("vendor_id", storeId);
     if (error) throw new Error(error.message);
+    const saved = await saveOptions(supabase, productId, options.value);
+    if (!saved.ok) return saved;
     if (old.photo_url && old.photo_url !== photoUrl) await removePhoto(supabase, old.photo_url, userId);
     return { ok: true, id: productId };
   } catch (err) {
     console.error("Saving the product failed:", err);
     return { ok: false, message: NETWORK };
   }
+}
+
+async function saveOptions(supabase: SupabaseClient, productId: string, groups: unknown): Promise<Result> {
+  const { error } = await supabase.rpc("set_product_options", { p_product_id: productId, p_groups: groups });
+  if (!error) return { ok: true };
+  if (error.message === "PRODUCT_NOT_FOUND") {
+    return { ok: false, message: "We couldn't find this product. It may have been removed." };
+  }
+  if (error.message === "INVALID_OPTIONS") {
+    return { ok: false, message: "Some options don't look right. Check each option group and try again." };
+  }
+  console.error("Saving product options failed:", error.message);
+  return { ok: false, message: NETWORK };
 }
 
 export async function setProductAvailable(productId: string, available: boolean): Promise<Result> {

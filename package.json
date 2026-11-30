@@ -13,7 +13,8 @@
     "test:orders": "node --experimental-strip-types --env-file=.env.local scripts/test-orders.ts",
     "test:vendor": "node --experimental-strip-types --env-file=.env.local scripts/test-vendor.ts",
     "test:browse": "node --experimental-strip-types --env-file=.env.local scripts/test-browse.ts",
-    "test:serve": "node --experimental-strip-types --env-file=.env.local scripts/test-serve.ts"
+    "test:serve": "node --experimental-strip-types --env-file=.env.local scripts/test-serve.ts",
+    "test:options": "node --experimental-strip-types --env-file=.env.local scripts/test-options.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

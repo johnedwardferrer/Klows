@@ -3,7 +3,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireRole } from "@/lib/auth/require-role";
-import { PRODUCT_COLUMNS, numericProduct, type Product } from "@/lib/vendors";
+import { PRODUCT_COLUMNS, numericProduct, type Product, type ProductRow } from "@/lib/vendors";
 import { getMyStore } from "../my-store";
 import { ProductList } from "./product-list";
 
@@ -23,7 +23,7 @@ export default async function VendorProductsPage() {
       .eq("vendor_id", store.id)
       .order("name");
     if (error) throw new Error(error.message);
-    products = ((data ?? []) as Product[]).map(numericProduct);
+    products = ((data ?? []) as ProductRow[]).map(numericProduct);
   } catch (err) {
     console.error("Loading products failed:", err);
     return (

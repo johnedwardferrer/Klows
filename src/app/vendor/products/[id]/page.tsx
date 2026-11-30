@@ -4,7 +4,8 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TopBar } from "@/components/ui/top-bar";
 import { requireRole } from "@/lib/auth/require-role";
-import { PRODUCT_COLUMNS, isUuid, numericProduct, type Product } from "@/lib/vendors";
+import { PRODUCT_COLUMNS, isUuid, numericProduct, type Product, type ProductRow } from "@/lib/vendors";
+import { OPTION_GROUP_COLUMNS, toGroups, type OptionGroup } from "@/lib/product-options";
 import { getMyStore } from "../../my-store";
 import { ProductForm } from "../product-form";
 
@@ -16,6 +17,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   if (!isUuid(id)) return <NotFound />;
 
   let product: Product | null;
+  let groups: OptionGroup[] = [];
   try {
     const store = await getMyStore(supabase);
     if (!store) return null; // the layout shows "No store yet"
@@ -27,7 +29,12 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       .eq("vendor_id", store.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    product = data ? numericProduct(data as Product) : null;
+    product = data ? numericProduct(data as ProductRow) : null;
+    if (product) {
+      const res = await supabase.from("option_groups").select(OPTION_GROUP_COLUMNS).eq("product_id", id);
+      if (res.error) throw new Error(res.error.message);
+      groups = toGroups((res.data ?? []) as Parameters<typeof toGroups>[0]);
+    }
   } catch (err) {
     console.error("Loading the product failed:", err);
     return (
@@ -49,7 +56,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     );
   }
   if (!product) return <NotFound />;
-  return <ProductForm product={product} />;
+  return <ProductForm product={product} groups={groups} />;
 }
 
 function NotFound() {

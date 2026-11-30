@@ -27,11 +27,12 @@ type CartContextValue = {
   subtotal: number;
   // Adds food. If the cart holds another vendor's food, asks first ("Start a new cart?").
   add: (vendor: CartVendor, item: NewCartItem, qty: number) => void;
-  setQty: (productId: string, qty: number) => void;
-  remove: (productId: string) => void;
+  // `key` = the line (CartItem.key): the same product with other options is another line.
+  setQty: (key: string, qty: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
   // Updates names and prices to the current ones; true when something changed.
-  refresh: (current: Parameters<typeof refreshItems>[1]) => boolean;
+  refresh: (current: Parameters<typeof refreshItems>[1], options?: Parameters<typeof refreshItems>[2]) => boolean;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -83,19 +84,19 @@ export function CartProvider({ userId, children }: { userId: string; children: R
       count: cartCount(cart),
       subtotal: cartSubtotal(cart),
       add,
-      setQty: (productId, qty) => {
+      setQty: (key, qty) => {
         const c = getCart(userId);
-        if (c) saveCart(userId, setItemQty(c, productId, qty));
+        if (c) saveCart(userId, setItemQty(c, key, qty));
       },
-      remove: (productId) => {
+      remove: (key) => {
         const c = getCart(userId);
-        if (c) saveCart(userId, removeItem(c, productId));
+        if (c) saveCart(userId, removeItem(c, key));
       },
       clear: () => saveCart(userId, null),
-      refresh: (current) => {
+      refresh: (current, options) => {
         const c = getCart(userId);
         if (!c) return false;
-        const r = refreshItems(c, current);
+        const r = refreshItems(c, current, options);
         if (r.changed) saveCart(userId, r.cart);
         return r.changed;
       },

@@ -24,8 +24,10 @@ import {
   type ProductField,
   type ProductInput,
 } from "@/lib/vendor-store";
+import { toDraft, type GroupDraft, type OptionGroup } from "@/lib/product-options";
 import type { Product } from "@/lib/vendors";
 import { deleteProduct, discardUploadedPhoto, saveProduct } from "../actions";
+import { OptionsEditor } from "./options-editor";
 
 // Phone photos are often several MB: shrink to at most 1200 px (JPEG) before uploading.
 // Falls back to the original file when the browser can't do it.
@@ -48,7 +50,7 @@ async function shrinkPhoto(file: File): Promise<Blob> {
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-export function ProductForm({ product }: { product: Product | null }) {
+export function ProductForm({ product, groups = [] }: { product: Product | null; groups?: OptionGroup[] }) {
   const router = useRouter();
   const { userId } = useVendor();
   const [values, setValues] = useState<ProductInput>({
@@ -60,6 +62,7 @@ export function ProductForm({ product }: { product: Product | null }) {
     is_available: product?.is_available ?? true,
     popular: product?.popular ?? false,
   });
+  const [optionGroups, setOptionGroups] = useState<GroupDraft[]>(() => groups.map(toDraft));
   const [errors, setErrors] = useState<FieldErrors<ProductField>>({});
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -134,7 +137,7 @@ export function ProductForm({ product }: { product: Product | null }) {
         uploaded = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
         finalUrl = uploaded;
       }
-      const res = await saveProduct(product?.id ?? null, values, finalUrl);
+      const res = await saveProduct(product?.id ?? null, values, finalUrl, optionGroups);
       if (!res.ok) {
         if (uploaded) void discardUploadedPhoto(uploaded);
         setErrors(res.errors ?? {});
@@ -283,6 +286,8 @@ export function ProductForm({ product }: { product: Product | null }) {
             {errors.emoji && <p className="mt-1 text-[12.5px] font-semibold text-error-ink">{errors.emoji}</p>}
           </fieldset>
         </section>
+
+        <OptionsEditor groups={optionGroups} onChange={setOptionGroups} />
 
         <section className="rounded-card bg-surface px-4 py-1 shadow-card">
           <SettingRow title="Available to order" text="Turn off when you run out.">

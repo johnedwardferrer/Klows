@@ -106,6 +106,8 @@ function product(id: string, vendorId: string, price: number, over: Partial<Prod
     photo_url: null,
     is_available: true,
     popular: false,
+    has_options: false,
+    options_blocked: null,
     ...over,
   };
 }

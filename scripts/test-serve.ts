@@ -181,7 +181,7 @@ function unitTests() {
   ];
   const food = (vendor_id: string): Product => ({
     id: `${vendor_id}-p`, vendor_id, name: "Food", description: null, price: 100, category: "rice",
-    emoji: "🍛", photo_url: null, is_available: true, popular: false,
+    emoji: "🍛", photo_url: null, is_available: true, popular: false, has_options: false, options_blocked: null,
   });
   const menu = vendors.map((x) => food(x.id));
   const hours = hoursByVendor(vendors.map((x) => ({ vendor_id: x.id, ...day[0] })));

@@ -18,6 +18,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { cartCount, orderTotal } from "@/lib/cart";
 import { categoryOf, toneFor } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
+import { optionsText } from "@/lib/product-options";
 import { fulfillmentText } from "@/lib/vendors";
 
 export function CartClient() {
@@ -83,9 +84,9 @@ export function CartClient() {
 
         <section aria-label="Items" className="divide-y divide-line rounded-card bg-surface shadow-card">
           {cart.items.map((item) => {
-            const issue = check.state === "ready" ? check.problems.items[item.productId] : undefined;
+            const issue = check.state === "ready" ? check.problems.items[item.key] : undefined;
             return (
-              <div key={item.productId} className="flex gap-3 p-3.5">
+              <div key={item.key} className="flex gap-3 p-3.5">
                 <FoodArt
                   emoji={item.emoji}
                   tone={categoryOf(item.category)?.tone ?? "mint"}
@@ -94,6 +95,11 @@ export function CartClient() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="leading-tight font-semibold">{item.name}</div>
+                  {item.options.length > 0 && (
+                    <div data-testid="item-options" className="mt-0.5 text-[13px] text-ink">
+                      {optionsText(item.options)}
+                    </div>
+                  )}
                   <div className="mt-0.5 text-[13px] text-muted">{formatPrice(item.price)} each</div>
                   {issue && (
                     <div className="mt-1">
@@ -101,13 +107,13 @@ export function CartClient() {
                     </div>
                   )}
                   <div className="mt-2 flex items-center justify-between gap-2">
-                    <QtyStepper qty={item.qty} name={item.name} onChange={(q) => setQty(item.productId, q)} />
+                    <QtyStepper qty={item.qty} name={item.name} onChange={(q) => setQty(item.key, q)} />
                     <span className="font-bold">{formatPrice(item.price * item.qty)}</span>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => remove(item.productId)}
+                  onClick={() => remove(item.key)}
                   aria-label={`Remove ${item.name}`}
                   className="-mt-1.5 -mr-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
                 >

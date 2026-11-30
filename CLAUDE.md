@@ -54,6 +54,12 @@ Clean UI like a normal food ordering app; nothing fancy.
   a requested time, the new error codes and "Sold outside Klows" on a throwaway store whose time
   zone is picked so its local time is mid-day (`@klows-servetest.test`), deleted afterwards even
   on failure. Run it after any change to ready times, the time picker, capacity or place_order.
+- `npm run test:options` — runs `scripts/test-options.ts`: unit tests for the option rules
+  (`src/lib/product-options.ts`), cart lines with options, old saved carts and the editor checks,
+  then option RLS, `set_product_options()` and `place_order()` with options (missing required
+  choice, an option from another product, too many choices, unavailable options, the right total,
+  items with no `options` key) on its own throwaway stores (`@klows-optiontest.test`), deleted
+  afterwards even on failure. Run it after any change to options, the cart or place_order.
 
 ## Environment variables
 
@@ -108,7 +114,13 @@ Clean UI like a normal food ordering app; nothing fancy.
   - `requested_at` (Step 10) = when the customer wants it; null = ASAP.
 - `outside_sales` (vendor_id, sale_date = the vendor's local date, qty 0–999) (Step 10) —
   "Sold outside Klows". Owner can read; written only by `change_outside_sales()`.
-- `order_items` (order_id, product_id, name, price, qty) — name and price copied at order time
+- `order_items` (order_id, product_id, name, price, qty, options) — name, price and options copied
+  at order time. `price` = unit price (base + option extras); `options` (Step 10b) =
+  `[{group, name, extra_price}]`, `[]` when none.
+- `option_groups` (product_id, name, kind 'one'|'many', required, max_choices — only for 'many',
+  sort_order) and `options` (group_id, name, extra_price ≥ 0, is_available, sort_order) (Step 10b).
+  Any signed-in user reads them; only the product's vendor changes them (RLS). Deleting a product
+  deletes its groups and options.
 - `order_status_history` (order_id, status, reason, changed_by, created_at)
 - Storage bucket `product-photos`: public read; a vendor writes only to their own folder
   (`<auth user id>/<file>`). Max 5 MB; jpeg, png, webp.
@@ -126,13 +138,23 @@ Clean UI like a normal food ordering app; nothing fancy.
   - `vendor_orders(p_order_id?)` — `customer_phone` and `delivery_address` are null until accepted
   - `customer_orders(p_order_id?)` — `pickup_address` is null until accepted
 - `place_order(p_vendor_id, p_fulfillment, p_items [{product_id, qty}], p_delivery_address?, p_note?, p_ready_at?)`
-  returns the order id. `p_ready_at` (Step 10) = the requested time, null = ASAP. Error codes in
+  returns the order id. `p_ready_at` (Step 10) = the requested time, null = ASAP. Each item may
+  carry `options: [option ids]` (Step 10b); a missing or null `options` key = no options (so
+  older browsers keep working). Lines are merged by product + set of options. Error codes in
   `error.message`: NOT_CUSTOMER, VENDOR_NOT_FOUND, STORE_CLOSED, OUTSIDE_HOURS,
   INVALID_FULFILLMENT, PICKUP_NOT_OFFERED, DELIVERY_NOT_OFFERED, ADDRESS_REQUIRED,
   READY_OUTSIDE_HOURS (the time isn't today or isn't inside the hours; for ASAP: the store closes
   before the food would be ready), READY_TOO_SOON (earlier than now + prep time), EMPTY_CART,
-  INVALID_ITEMS, INVALID_QTY (1–99), PRODUCT_NOT_FOUND, PRODUCT_UNAVAILABLE, BELOW_MIN_ORDER,
-  FULLY_BOOKED.
+  INVALID_ITEMS, INVALID_QTY (1–99), PRODUCT_NOT_FOUND, PRODUCT_UNAVAILABLE, OPTION_NOT_FOUND
+  (not one of that product's options), OPTION_UNAVAILABLE (a chosen option is off, or a required
+  group has no available option left), OPTION_REQUIRED, TOO_MANY_OPTIONS (more than 1 in 'one',
+  more than max_choices in 'many'), BELOW_MIN_ORDER, FULLY_BOOKED. The option codes put
+  `{"product", "group", "max"}` (JSON) in `error.details` (`parseOptionDetail()`), so the
+  message can say "Choose a size for Iced Coffee".
+- `set_product_options(p_product_id, p_groups)` (Step 10b) saves all of one product's groups and
+  options in one transaction, `security invoker` (owner RLS applies). Rows sent with their id are
+  updated (so option ids in carts stay valid), rows without an id are added, rows left out are
+  deleted. Up to 6 groups, 1–12 options each. Error codes PRODUCT_NOT_FOUND, INVALID_OPTIONS.
 - `change_outside_sales(p_delta)` (Step 10) adds ±n to today's "Sold outside Klows" count for the
   caller's store (the store's local day, never below 0, max 999) and returns the new count.
   Error codes STORE_NOT_FOUND, INVALID_DELTA. `get_my_vendor()` returns `orders_today` (Klows
@@ -192,11 +214,24 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   the "Offers delivery" filter is on); checkout uses the customer's choice. Orders show
   "For 3:00 PM" or "ASAP" (`WantedPill`) to the vendor (cards and order page) and on the
   customer's tracking page and Orders list.
+- **Product options (Step 10b)**: rules in `src/lib/product-options.ts` (pure; the same checks
+  as `place_order()`, which decides and works out every price). Product page: radio buttons for
+  'one', checkboxes for 'many', "Required"/"Optional", "+₱20", live total; a required 'one'
+  group starts on its first available option with no extra (e.g. "Regular"); "Add to cart" is
+  off until every required group has a choice. A product with options has `has_options`, so
+  the mango "+" opens its page instead of adding. A required group with no available option
+  makes the product unavailable to customers (`options_blocked`, folded into `is_available` by
+  `customerProduct()`; vendor screens use `numericProduct()` and show a warning instead).
+  Budget filter and "Lowest price" use the base price. Vendor product editor: "Options" card
+  (`options-editor.tsx`), groups edited in a sheet, ↑/↓ to reorder, saved with the product.
 - One vendor per cart. Adding from another vendor asks to start a new cart.
   - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1–99 per item, money in centavos);
     saved in localStorage per user (`src/lib/cart-store.ts`, key `klows.cart.v1.<userId>`) and
     shared by `CartProvider` (customer layout), which also shows the "Start a new cart?" sheet
     and the "Added" toast. The mango "+" adds 1 at once; the product page adds the chosen qty.
+    Step 10b: each line has a `key` (`lineKey`: product id + sorted option ids) and an `options`
+    copy; the same product with other options is another line. Carts saved before Step 10b
+    (no `key`/`options`) still load. `orderItems()` sends product ids, qty and option ids only.
   - Cart and checkout re-check the store and products from the database (`useCartCheck`) and
     block checkout when the store is closed/full, an item is gone or unavailable, or the
     subtotal is below the minimum. `place_order()` still checks everything.
@@ -326,8 +361,12 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 - The live two-phone demo steps are in `docs/demo-checklist.md` (it must pass twice in a row).
 
-- `seed/klows-seed.json`: 24 vendors, 125 products, 2 customers, categories, default location.
+- `seed/klows-seed.json`: 24 vendors, 126 products, 2 customers, categories, default location.
   All made up. One vendor is closed (Oven ni Carmi) and one product is unavailable.
+  12 products have `options` (Step 10b): Ate Lorna's rice meals and JM's silogs (Rice, Add-ons:
+  Extra rice, Extra egg), Ate Joy's drinks, the Pares and night Tapsilog, the night Iced Barako
+  Latte, and a daytime **Iced Coffee** (Ate Joy's Snack Corner, v11: Size, Sugar level, Add-ons
+  with Extra shot) for the options demo.
   Vendors `v1`–`v12` are daytime stores; `n1`–`n12` are night stores (evening until morning,
   every day) so the demo also works at night. Hours can't cross midnight (opens < closes), so a
   night store has two ranges per day: evening–23:59 and 00:00–morning.
@@ -355,6 +394,8 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   now, delivery), the same filters for list and map, radius circle on the map.
 - **Step 10 — Can serve you** (done): the customer picks a time (ASAP or later today); show only
   vendors that can have the order ready by then; "Sold outside Klows" counter for the vendor.
+- **Step 10b — Product options** (done): size, sugar level, add-ons on the product page, checked
+  and priced by `place_order()`; options in the cart and on orders; vendor editor; seed options.
 - **Step 11 — Ratings and reviews**: the customer rates a completed order; vendor replies;
   stars on the storefront and Browse; past demo orders with reviews in the seed.
 - **Step 12 — Recommendations and vendor analytics**: Best sellers, Most loved, Order again,

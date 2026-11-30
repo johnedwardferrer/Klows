@@ -1,13 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { Icon } from "@/components/icons";
 import type { Product } from "@/lib/vendors";
 import { useCart } from "./cart-provider";
 
+const PLUS =
+  "relative z-[2] grid h-11 w-11 flex-none place-items-center rounded-full bg-accent text-on-accent active:scale-95";
+
 // The mango "+" button: adds one of this food to the cart straight away.
 // If the cart holds another store's food, the cart asks first.
+// A product with options (size, add-ons...) opens its page instead, to choose them.
 export function AddButton({ product, vendor }: { product: Product; vendor: { id: string; name: string } }) {
   const { add } = useCart();
+  if (product.has_options) {
+    return (
+      <Link href={`/product/${product.id}`} aria-label={`Choose options for ${product.name}`} className={PLUS}>
+        <Icon name="plus" />
+      </Link>
+    );
+  }
   return (
     <button
       type="button"
@@ -25,7 +37,7 @@ export function AddButton({ product, vendor }: { product: Product; vendor: { id:
         )
       }
       aria-label={`Add 1 ${product.name} to cart`}
-      className="relative z-[2] grid h-11 w-11 flex-none place-items-center rounded-full bg-accent text-on-accent active:scale-95"
+      className={PLUS}
     >
       <Icon name="plus" />
     </button>

@@ -197,11 +197,11 @@ Show me the plan first.
 
 ---
 
-Step 10b — Product options
+## Step 10b — Product options
 
 Customers choose a size, sugar level, or add-ons, like on Grab and Foodpanda. Do it right after Step 10, because both change place_order(), and before Step 11, so the seeded past orders include options. About 1.5 to 2 days.
 
-text
+```text
 Read CLAUDE.md. Step 10b: product options (like size, sugar level, add-ons). First add
 "Step 10b Product options" to the roadmap in CLAUDE.md and docs/prompts.md.
 
@@ -224,11 +224,14 @@ Read CLAUDE.md. Step 10b: product options (like size, sugar level, add-ons). Fir
 - Seed: options on a few drinks (size, sugar level) and rice meals (extra rice, extra egg).
 - Tests with throwaway data only: missing required choice, an option from another product, too many
   choices, and the right total. Check at 360 px. Commit before and after, push.
-  Show me the plan first.
+Show me the plan first.
+```
 
-Done when: an iced coffee with Large and an extra shot shows the right price in the cart and on the order; the vendor phone shows those options on the order; ordering without a required choice is blocked with a clear message.
+**Done when:** an iced coffee with Large and an extra shot shows the right price in the cart and on the order; the vendor phone shows those options on the order; ordering without a required choice is blocked with a clear message.
 
-## If time runs out: skip options and add only a "Note for this item" box (for example "less sugar"); it takes about an hour.
+If time runs out: skip options and add only a "Note for this item" box (for example "less sugar"); it takes about an hour.
+
+---
 
 ## Step 11 — Ratings and reviews
 

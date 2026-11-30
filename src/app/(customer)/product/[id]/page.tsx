@@ -14,12 +14,13 @@ import {
   STATUS_WHY,
   fulfillmentText,
   isUuid,
-  numericProduct,
+  customerProduct,
   numericVendor,
   vendorStatus,
-  type Product,
+  type ProductRow,
   type StoreVendor,
 } from "@/lib/vendors";
+import { OPTION_GROUP_COLUMNS, toGroups } from "@/lib/product-options";
 import { ProductActions } from "./product-actions";
 import { buttonClass } from "@/components/ui/button";
 
@@ -38,12 +39,15 @@ export default async function ProductPage({ params }: Props) {
     .select(PRODUCT_COLUMNS)
     .eq("id", id)
     .maybeSingle();
-  const vendorRes = productRow
-    ? await supabase.rpc("get_vendor", { p_vendor_id: (productRow as Product).vendor_id })
-    : null;
+  const [vendorRes, groupsRes] = productRow
+    ? await Promise.all([
+        supabase.rpc("get_vendor", { p_vendor_id: (productRow as ProductRow).vendor_id }),
+        supabase.from("option_groups").select(OPTION_GROUP_COLUMNS).eq("product_id", id),
+      ])
+    : [null, null];
 
-  if (error || vendorRes?.error) {
-    console.error("Loading product failed:", error?.message ?? vendorRes?.error?.message);
+  if (error || vendorRes?.error || groupsRes?.error) {
+    console.error("Loading product failed:", error?.message ?? vendorRes?.error?.message ?? groupsRes?.error?.message);
     return (
       <main>
         <TopBar title="Food" fallback="/browse" />
@@ -68,14 +72,17 @@ export default async function ProductPage({ params }: Props) {
 
   const vendorRow = (vendorRes?.data as StoreVendor[] | null | undefined)?.[0];
   if (!productRow || !vendorRow) return <ProductNotFound />;
-  const product = numericProduct(productRow as Product);
+  const product = customerProduct(productRow as ProductRow);
   const vendor = numericVendor(vendorRow);
+  const groups = toGroups((groupsRes?.data ?? []) as Parameters<typeof toGroups>[0]);
 
   const status = vendorStatus(vendor);
   const ok = product.is_available && status === "open";
-  const why = !product.is_available
-    ? "The vendor marked this as unavailable for now."
-    : STATUS_WHY[status];
+  const why = product.options_blocked
+    ? `No ${product.options_blocked.toLowerCase()} choice is available right now, so this can't be ordered.`
+    : !product.is_available
+      ? "The vendor marked this as unavailable for now."
+      : STATUS_WHY[status];
   const category = categoryOf(product.category);
 
   return (
@@ -109,6 +116,8 @@ export default async function ProductPage({ params }: Props) {
           </div>
         )}
 
+        {ok && <ProductActions product={product} vendor={{ id: vendor.id, name: vendor.name }} groups={groups} />}
+
         <Link
           href={`/store/${vendor.id}`}
           className="mt-6 flex items-center gap-3 rounded-card bg-surface p-4 shadow-card"
@@ -124,9 +133,7 @@ export default async function ProductPage({ params }: Props) {
         </Link>
       </div>
 
-      {ok ? (
-        <ProductActions product={product} vendor={{ id: vendor.id, name: vendor.name }} />
-      ) : (
+      {!ok && (
         <ActionBar>
           <Link href={`/store/${vendor.id}`} className={buttonClass("secondary", "w-full")}>
             See other food from this vendor

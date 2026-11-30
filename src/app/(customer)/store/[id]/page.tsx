@@ -19,12 +19,12 @@ import {
   fulfillmentText,
   hoursText,
   isUuid,
-  numericProduct,
+  customerProduct,
   numericVendor,
   todayIn,
   vendorStatus,
   type Hours,
-  type Product,
+  type ProductRow as ProductDbRow,
   type StoreVendor,
 } from "@/lib/vendors";
 
@@ -74,7 +74,7 @@ export default async function StorePage({ params }: Props) {
   const row = (vendorRes.data as StoreVendor[] | null)?.[0];
   if (!row) return <StoreNotFound />;
   const vendor = numericVendor(row);
-  const products = ((productsRes.data ?? []) as Product[]).map(numericProduct);
+  const products = ((productsRes.data ?? []) as ProductDbRow[]).map(customerProduct);
   const hours = (hoursRes.data ?? []) as Hours[];
 
   const status = vendorStatus(vendor);

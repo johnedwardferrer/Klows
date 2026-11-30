@@ -1961,7 +1961,25 @@
       "category": "rice",
       "emoji": "🍗",
       "is_available": true,
-      "popular": true
+      "popular": true,
+      "options": [
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "v1",
@@ -1971,7 +1989,25 @@
       "category": "rice",
       "emoji": "🍲",
       "is_available": true,
-      "popular": false
+      "popular": false,
+      "options": [
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "v1",
@@ -1981,7 +2017,25 @@
       "category": "rice",
       "emoji": "🍖",
       "is_available": true,
-      "popular": true
+      "popular": true,
+      "options": [
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "v1",
@@ -2261,7 +2315,40 @@
       "category": "rice",
       "emoji": "🥩",
       "is_available": true,
-      "popular": true
+      "popular": true,
+      "options": [
+        {
+          "name": "Rice",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Garlic rice",
+              "extra_price": 0
+            },
+            {
+              "name": "Plain rice",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "v6",
@@ -2271,7 +2358,40 @@
       "category": "rice",
       "emoji": "🍳",
       "is_available": true,
-      "popular": false
+      "popular": false,
+      "options": [
+        {
+          "name": "Rice",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Garlic rice",
+              "extra_price": 0
+            },
+            {
+              "name": "Plain rice",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "v6",
@@ -2281,7 +2401,40 @@
       "category": "rice",
       "emoji": "🍖",
       "is_available": true,
-      "popular": false
+      "popular": false,
+      "options": [
+        {
+          "name": "Rice",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Garlic rice",
+              "extra_price": 0
+            },
+            {
+              "name": "Plain rice",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "v6",
@@ -2541,7 +2694,28 @@
       "category": "drinks",
       "emoji": "🥤",
       "is_available": true,
-      "popular": false
+      "popular": false,
+      "options": [
+        {
+          "name": "Sugar level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular",
+              "extra_price": 0
+            },
+            {
+              "name": "Less sugar",
+              "extra_price": 0
+            },
+            {
+              "name": "No sugar",
+              "extra_price": 0
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "v11",
@@ -2551,7 +2725,87 @@
       "category": "drinks",
       "emoji": "🥥",
       "is_available": true,
-      "popular": false
+      "popular": false,
+      "options": [
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra buko strips",
+              "extra_price": 10
+            },
+            {
+              "name": "Nata de coco",
+              "extra_price": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "v11",
+      "name": "Iced Coffee",
+      "description": "Brewed coffee over ice with fresh milk. Choose your size and sugar level.",
+      "price": 60,
+      "category": "drinks",
+      "emoji": "🥤",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Size",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular (16 oz)",
+              "extra_price": 0
+            },
+            {
+              "name": "Large (22 oz)",
+              "extra_price": 20
+            }
+          ]
+        },
+        {
+          "name": "Sugar level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular",
+              "extra_price": 0
+            },
+            {
+              "name": "Less sugar",
+              "extra_price": 0
+            },
+            {
+              "name": "No sugar",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra shot",
+              "extra_price": 15
+            },
+            {
+              "name": "Sea salt cream",
+              "extra_price": 20
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "v12",
@@ -2671,7 +2925,25 @@
       "category": "rice",
       "emoji": "🍛",
       "is_available": true,
-      "popular": true
+      "popular": true,
+      "options": [
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 25
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "n2",
@@ -2721,7 +2993,25 @@
       "category": "rice",
       "emoji": "🍳",
       "is_available": true,
-      "popular": true
+      "popular": true,
+      "options": [
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "n3",
@@ -2971,7 +3261,59 @@
       "category": "drinks",
       "emoji": "🧊",
       "is_available": true,
-      "popular": false
+      "popular": false,
+      "options": [
+        {
+          "name": "Size",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular (16 oz)",
+              "extra_price": 0
+            },
+            {
+              "name": "Large (22 oz)",
+              "extra_price": 20
+            }
+          ]
+        },
+        {
+          "name": "Sugar level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular",
+              "extra_price": 0
+            },
+            {
+              "name": "Less sugar",
+              "extra_price": 0
+            },
+            {
+              "name": "No sugar",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra shot",
+              "extra_price": 15
+            },
+            {
+              "name": "Sea salt cream",
+              "extra_price": 20
+            }
+          ]
+        }
+      ]
     },
     {
       "vendor_key": "n8",

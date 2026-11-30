@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 // ".ts" so scripts/test-vendor.ts can import this file directly with Node.
-import type { Fulfillment, HistoryEntry, OrderItem, OrderStatus } from "./orders.ts";
+import { numericItems, type Fulfillment, type HistoryEntry, type OrderItem, type OrderStatus } from "./orders.ts";
 
 // Orders as the vendor sees them: shapes from vendor_orders(), the next button for each
 // status, the dashboard groups and counts, and messages for update_order_status() errors.
@@ -220,7 +220,7 @@ function numericOrder(row: OrderRow): VendorOrder {
     subtotal: Number(row.subtotal),
     delivery_fee: Number(row.delivery_fee),
     total: Number(row.total),
-    items: (row.items ?? []).map((i) => ({ ...i, price: Number(i.price), qty: Number(i.qty) })),
+    items: numericItems(row.items),
   };
 }
 

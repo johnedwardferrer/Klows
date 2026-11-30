@@ -81,7 +81,13 @@ export function ProductList({ initial }: { initial: Product[] }) {
                     <div className="truncate text-[13px] text-muted">
                       {cat?.name ?? p.category}
                       {p.popular && " · Popular"}
+                      {p.has_options && " · Options"}
                     </div>
+                    {p.is_available && p.options_blocked && (
+                      <div className="text-[12.5px] font-semibold text-busy-ink">
+                        No {p.options_blocked.toLowerCase()} available: customers can&apos;t order it
+                      </div>
+                    )}
                     <div className="mt-0.5 flex items-center gap-2">
                       <span className="font-bold">{formatPrice(p.price)}</span>
                       <Link
