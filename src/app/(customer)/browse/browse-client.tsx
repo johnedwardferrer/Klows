@@ -15,6 +15,7 @@ import { useBrowsePrefs } from "@/components/customer/use-browse-prefs";
 import { Icon } from "@/components/icons";
 import { buttonClass } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
+import { ScrollRow } from "@/components/ui/scroll-row";
 import {
   DEFAULT_FILTERS,
   DEFAULT_KM,
@@ -162,13 +163,9 @@ export function BrowseClient() {
         </label>
       </div>
 
-      {/* One row that scrolls sideways. The spacer keeps the last chip clear of the edge
-          (some browsers drop the end padding of a scrolling row). */}
-      <div
-        className="no-scrollbar mt-3 flex gap-2 overflow-x-auto overscroll-x-contain py-0.5 pl-4"
-        role="group"
-        aria-label="Category"
-      >
+      {/* One row that scrolls sideways, with faded edges where there's more to swipe. The
+          spacer keeps the last chip clear of the edge (some browsers drop the end padding). */}
+      <ScrollRow label="Category" className="mt-3 gap-2 py-0.5 pl-4">
         <Chip on={!cat} onClick={() => setParams({ cat: null })}>
           All
         </Chip>
@@ -178,7 +175,7 @@ export function BrowseClient() {
           </Chip>
         ))}
         <span className="w-2 flex-none" aria-hidden="true" />
-      </div>
+      </ScrollRow>
 
       <div className="mt-3 flex items-center gap-3 px-4">
         <div className="flex max-w-[220px] flex-1 rounded-btn bg-line p-[3px]" role="group" aria-label="Show results as">

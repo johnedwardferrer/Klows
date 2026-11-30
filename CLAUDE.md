@@ -272,7 +272,10 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 - Buttons: use `Button` / `buttonClass()` from `src/components/ui/button.tsx` â€” `primary` (ube,
   white text), `secondary` (white, ube outline), `neutral` (grey). Pills: `Pill` / `StatusPill`
   (`open`, `busy`, `neutral`, `error`).
-- Shared parts for both sides are in `src/components/ui/`: `TabBar`, `TopBar`, `BottomSheet`, `Chip`,
+- Sideways-scrolling rows use `ScrollRow` (faded edges show there is more to swipe). A sheet
+  with action buttons passes them as `BottomSheet`'s `footer`, so only the content scrolls and
+  the buttons never cover it.
+- Shared parts for both sides are in `src/components/ui/`: `TabBar`, `TopBar`, `BottomSheet`, `Chip`, `ScrollRow`,
   `EmptyState`, `Pill`/`StatusPill`, order parts (`ItemLines`, `Totals`, `Timeline`), `Switch` +
   `SettingRow`, `Stepper`, `TextField`/`TextAreaField` (with `error`), `Notice`. Reuse them.
 - Where `reference/prototype.html` differs (its green look), this theme wins.

@@ -57,8 +57,20 @@ export function FilterSheet({
   }
 
   return (
-    <BottomSheet open onClose={onClose} title="Filters">
-      <div className="grid gap-6 pt-2 pb-2">
+    <BottomSheet
+      open
+      onClose={onClose}
+      title="Filters"
+      footer={
+        <div className="grid grid-cols-[1fr_2fr] gap-2.5">
+          <Button variant="neutral" onClick={reset}>
+            Reset
+          </Button>
+          <Button onClick={apply}>Apply</Button>
+        </div>
+      }
+    >
+      <div className="grid gap-5 pt-1 pb-4">
         <fieldset>
           <legend className="mb-2.5 text-[15px] font-bold">Sort by</legend>
           <div className="flex flex-wrap gap-2">
@@ -75,7 +87,7 @@ export function FilterSheet({
           <div className="flex flex-wrap gap-2">
             {RADII_KM.map((km) => (
               <Chip key={km} on={draft.km === km} onClick={() => set({ km })}>
-                Within {km} km
+                {km} km
               </Chip>
             ))}
           </div>
@@ -83,10 +95,7 @@ export function FilterSheet({
 
         <fieldset>
           <legend className="text-[15px] font-bold">Spend up to</legend>
-          <p className="mt-0.5 mb-2.5 text-[13px] text-muted">
-            How much you want to spend. Shows food at or under this price, and stores you can
-            order from with it.
-          </p>
+          <p className="mt-0.5 mb-2.5 text-[13px] text-muted">Shows food and stores that fit your budget.</p>
           <div className="flex flex-wrap gap-2">
             {BUDGET_PRESETS.map((n) => (
               <Chip
@@ -138,7 +147,7 @@ export function FilterSheet({
           )}
         </fieldset>
 
-        <div className="-my-3.5">
+        <div className="-my-2">
           <SettingRow title="Open now" text="Only stores taking orders right now.">
             <Switch label="Open now" checked={draft.open} onChange={(open) => set({ open })} />
           </SettingRow>
@@ -146,13 +155,6 @@ export function FilterSheet({
             <Switch label="Offers delivery" checked={draft.delivery} onChange={(delivery) => set({ delivery })} />
           </SettingRow>
         </div>
-      </div>
-
-      <div className="sticky bottom-0 -mx-[18px] -mb-[calc(20px+env(safe-area-inset-bottom))] grid grid-cols-[1fr_2fr] gap-2.5 border-t border-line bg-surface px-[18px] pt-3 pb-[calc(20px+env(safe-area-inset-bottom))]">
-        <Button variant="neutral" onClick={reset}>
-          Reset
-        </Button>
-        <Button onClick={apply}>Apply</Button>
       </div>
     </BottomSheet>
   );
