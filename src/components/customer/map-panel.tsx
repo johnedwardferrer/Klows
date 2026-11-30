@@ -45,7 +45,7 @@ function esc(s: string) {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-const chipBase = "inline-flex min-h-[38px] max-w-full items-center gap-1.5 px-3 py-1.5 text-[12.5px] shadow-card";
+const chipBase = "inline-flex min-h-11 max-w-full items-center gap-1.5 px-3 py-1.5 text-[12.5px] shadow-card";
 const mapChip = `${chipBase} rounded-full bg-surface font-bold text-ink`;
 const inkChip = `${chipBase} rounded-full bg-ink font-bold text-white`;
 const warnChip = `${chipBase} flex-wrap rounded-btn bg-busy-soft font-semibold text-busy-ink`;
@@ -223,7 +223,7 @@ export default function MapPanel(props: Props) {
             <button
               type="button"
               onClick={props.onCancelPick}
-              className="ml-1 min-h-[30px] rounded-[9px] bg-line px-2.5 text-[12.5px] font-bold text-ink"
+              className="ml-1 min-h-11 rounded-[9px] bg-line px-2.5 text-[12.5px] font-bold text-ink"
             >
               Cancel
             </button>

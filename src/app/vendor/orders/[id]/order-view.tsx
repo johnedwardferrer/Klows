@@ -107,7 +107,7 @@ export function VendorOrderView({ initial }: { initial: VendorOrderDetail }) {
             <Detail label="Name">{order.customer_name}</Detail>
             <Detail label="Phone">
               {order.customer_phone ? (
-                <a href={`tel:${order.customer_phone}`} className="text-primary" data-testid="customer-phone">
+                <a href={`tel:${order.customer_phone}`} className="-my-3 inline-block py-3 text-primary" data-testid="customer-phone">
                   {order.customer_phone}
                 </a>
               ) : accepted ? (

@@ -33,7 +33,7 @@ export function Stepper({
           const n = Number(e.target.value.replace(/\D/g, ""));
           if (Number.isFinite(n)) onChange(clamp(n));
         }}
-        className="w-12 bg-transparent text-center font-bold outline-none"
+        className="h-11 w-12 bg-transparent text-center font-bold outline-none"
       />
       <button type="button" onClick={() => onChange(clamp(value + 1))} disabled={value >= max} aria-label={`Raise ${label}`} className={btn}>
         <Icon name="plus" className="h-4 w-4" />

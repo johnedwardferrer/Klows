@@ -257,9 +257,13 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 - Products without a photo show their emoji on a soft colored tile (as in the prototype).
 - Plain, short English in the UI. Buttons say exactly what they do ("Place order", "Accept order").
 - Every screen needs a loading state, an empty state, and a clear error message.
+  Fallbacks (Step 8): unknown URLs show `src/app/not-found.tsx` (keep it a Server Component);
+  unexpected crashes show `src/app/error.tsx` (Next 16 passes `retry`, not `reset`).
 - Touch targets at least 44 px. No horizontal scrolling on phones.
 
 ## Demo data
+
+- The live two-phone demo steps are in `docs/demo-checklist.md` (it must pass twice in a row).
 
 - `seed/klows-seed.json`: 12 vendors, 66 products, 2 customers, categories, default location.
   All made up. One vendor is closed (Oven ni Carmi) and one product is unavailable.

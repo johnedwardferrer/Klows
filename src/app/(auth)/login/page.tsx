@@ -32,7 +32,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
       <p className="mt-6 text-center text-[15px] text-muted">
         New to Klows?{" "}
-        <Link href="/signup" className="inline-block py-2 font-bold text-primary">
+        <Link href="/signup" className="inline-flex min-h-11 items-center font-bold text-primary">
           Create an account
         </Link>
       </p>

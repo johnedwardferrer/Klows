@@ -109,7 +109,7 @@ export function OrderTracker({
         <section className={card}>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="min-w-0 truncate text-[17px] font-bold">{order.vendor_name}</h2>
-            <Link href={`/store/${order.vendor_id}`} className="flex-none text-sm font-semibold text-primary">
+            <Link href={`/store/${order.vendor_id}`} className="-my-3 flex-none py-3 text-sm font-semibold text-primary">
               View store
             </Link>
           </div>
@@ -127,7 +127,7 @@ export function OrderTracker({
             <Detail label="Payment">{paymentText(order.fulfillment)}</Detail>
             {order.vendor_phone && (
               <Detail label="Vendor's number">
-                <a href={`tel:${order.vendor_phone}`} className="text-primary">
+                <a href={`tel:${order.vendor_phone}`} className="-my-3 inline-block py-3 text-primary">
                   {order.vendor_phone}
                 </a>
               </Detail>

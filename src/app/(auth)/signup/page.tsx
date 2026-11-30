@@ -20,7 +20,7 @@ export default function SignupPage() {
 
       <p className="mt-6 text-center text-[15px] text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="inline-block py-2 font-bold text-primary">
+        <Link href="/login" className="inline-flex min-h-11 items-center font-bold text-primary">
           Log in
         </Link>
       </p>

@@ -20,7 +20,7 @@ function SectionHead({ title, link }: { title: string; link?: { href: string; la
     <div className="mb-3.5 flex items-baseline justify-between gap-3 px-4">
       <h2 className="text-[19px] font-bold tracking-tight">{title}</h2>
       {link && (
-        <Link href={link.href} className="py-2 text-sm font-semibold whitespace-nowrap text-primary">
+        <Link href={link.href} className="-my-1 py-3 text-sm font-semibold whitespace-nowrap text-primary">
           {link.label}
         </Link>
       )}

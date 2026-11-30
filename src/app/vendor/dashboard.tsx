@@ -50,7 +50,7 @@ export function Dashboard() {
           <p className="mt-2 text-[13px] text-muted">
             {store.orders_today} {store.orders_today === 1 ? "order" : "orders"} today. Declined and cancelled
             orders don&apos;t count.{" "}
-            <Link href="/vendor/store" className="font-semibold text-primary">
+            <Link href="/vendor/store" className="-my-3 inline-block py-3 font-semibold text-primary">
               Change limit
             </Link>
           </p>

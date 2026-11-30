@@ -23,7 +23,7 @@ export default async function AccountPage() {
   return (
     <main>
       <TopBar title="Account" />
-      <div className="grid gap-5 px-4 pt-5">
+      <div className="grid grid-cols-1 gap-5 px-4 pt-5">
         {error && <Notice tone="error">We couldn&apos;t load your details. Please refresh the page.</Notice>}
         <section className={card}>
           <h2 className="mb-3.5 text-[17px] font-bold tracking-tight">Your details</h2>
