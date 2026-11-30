@@ -1,0 +1,142 @@
+# Klows — project brief for Claude Code
+
+Klows is a web-based multi-vendor food ordering and vendor discovery app for local food
+vendors (home cooks, home bakers, snack and street-food sellers) in Imus, Cavite, Philippines.
+Customers find nearby vendors on a map or list, order for pickup or seller delivery, and track
+the order. Vendors manage their store, products, hours, availability, a daily order limit, and
+incoming orders.
+
+The goal right now is **Milestone 1: a working two-phone demo** — a customer on one phone and a
+vendor on another phone log in, order, and see each other's status updates, using seeded data.
+Keep it simple, clean, and working. Clean UI like a normal food ordering app; nothing fancy.
+
+## Stack
+
+- Next.js (latest, App Router, TypeScript, `src/` folder), Tailwind CSS
+- Supabase: Postgres with PostGIS, Auth (email + password), Realtime, Storage
+- `@supabase/supabase-js` and `@supabase/ssr` (browser client, server client, session refresh in `proxy.ts`)
+- Leaflet + OpenStreetMap tiles for maps (load Leaflet only in the browser)
+- Hosting: Vercel (auto-deploys from GitHub). Database: one Supabase project (Singapore region)
+- Ask before adding any other dependency.
+
+## Commands
+
+- `npm run dev` — local dev server
+- `npm run build` — must pass before every commit
+- `npm run lint`
+- `npm run seed` — runs `scripts/seed.ts`; resets and reloads demo data (safe to run again)
+- `npx supabase migration new <name>` then `npx supabase db push` — database changes
+
+## Environment variables
+
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — safe for the browser
+- `SUPABASE_SECRET_KEY` — bypasses all Row Level Security. Use ONLY in `scripts/` and server-only
+  code. Never import it into client components, never prefix it with `NEXT_PUBLIC_`.
+- `SEED_PASSWORD` — password for all demo accounts (seed script only)
+- Real values live in `.env.local` (git-ignored). `.env.example` lists the names with no values.
+  If `.gitignore` ignores `.env*`, add `!.env.example` so the example is committed.
+
+## Roles
+
+- `customer` and `vendor`, stored in `profiles.role`. No admin.
+- After login: customers go to `/home`, vendors go to `/vendor`.
+- `proxy.ts` protects routes: `/vendor/*` for vendors only; customer pages for customers only.
+
+## Data model (Supabase, all tables have RLS ON)
+
+- `profiles` (id = auth user id, role, full_name, phone, address)
+- `vendors` (owner_id, name, vendor_type, tagline, description, area, location geography point,
+  pickup_address, contact_phone, offers_pickup, offers_delivery, delivery_fee, min_order,
+  prep_minutes, is_open, daily_capacity)
+- `operating_hours` (vendor_id, day_of_week 0=Sunday..6=Saturday, opens, closes) — a vendor can
+  have more than one range per day
+- `products` (vendor_id, name, description, price, category, emoji, photo_url, is_available, popular)
+- `orders` (customer_id, vendor_id, fulfillment pickup|delivery, delivery_address, subtotal,
+  delivery_fee, total, payment_method = 'cash', status, note, created_at)
+- `order_items` (order_id, product_id, name, price, qty) — name and price copied at order time
+- `order_status_history` (order_id, status, reason, changed_by, created_at)
+- Storage bucket `product-photos`: public read; a vendor writes only to their own folder.
+
+Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks — see
+`seed/klows-seed.json` for names and icons.
+
+## Business rules (enforce in the database, not only in the UI)
+
+- **Orders are created only by `place_order()`** (SQL function, one transaction): lock the
+  vendor row; check the store is open (`is_open`) and inside today's operating hours; every
+  product is available and belongs to that vendor; delivery only if the vendor offers it;
+  subtotal ≥ min_order; and today's orders (not declined or cancelled) < daily_capacity.
+  Then insert the order, items, and the first history row. Return clear error codes.
+- **"Today" and "now" use the Asia/Manila time zone** (`now() at time zone 'Asia/Manila'`).
+  The database runs in UTC.
+- **Status changes only through `update_order_status(order_id, new_status, reason)`**:
+  - Statuses: pending, accepted, preparing, ready_for_pickup, out_for_delivery, completed,
+    declined, cancelled.
+  - Customer: may cancel only while pending.
+  - Vendor: accept or decline a pending order (decline needs a reason); accepted → preparing;
+    preparing → ready_for_pickup (pickup orders) or out_for_delivery (delivery orders);
+    either → completed; may cancel an accepted or preparing order with a reason.
+  - Decline/cancel reasons: No capacity left, Closed, Too far, Not enough time.
+  - Every change adds a row to `order_status_history`.
+- Capacity = maximum number of ORDERS per calendar day. Declined or cancelled orders free a slot;
+  completed orders still count.
+- One vendor per cart. Adding from another vendor asks to start a new cart.
+- Cash only. No payment gateway, no GCash.
+- Fulfillment: customer pickup or seller-managed delivery. No riders.
+
+## Location and privacy
+
+- `nearby_vendors(lat, lng, radius_m default 10000)` returns vendors within 10 km, nearest first,
+  with the distance.
+- Customer location: browser GPS (with permission), or a tap on the map, or the default demo
+  location (Malagasang I-C, Imus: 14.3894, 120.9289). Always label which one is used.
+- The map shows approximate vendor locations. The exact pickup address is shown to the customer
+  only after the vendor accepts.
+- The vendor sees the customer's phone and delivery address only after accepting the order.
+
+## Live updates
+
+- Supabase Realtime on `orders` for status changes and new orders, PLUS a 10-second refresh and a
+  refresh when the page becomes visible again, as a backup (phones sleep).
+
+## UI guidelines
+
+- Mobile-first (design at 360–430 px wide), then let it stretch on larger screens.
+- Look and flows follow `reference/prototype.html` (open it in a browser). Reuse its patterns:
+  bottom tab bar, store cards with status pills, product cards with a yellow "+" button, sticky
+  "View cart" bar, bottom action bar on cart/checkout, order timeline.
+  Copy only its look and flows. Do NOT copy its demo-only parts: the Customer/Vendor demo switch,
+  localStorage data, GCash, capacity "units", busy/paused/"in another area" states, mobile-vendor
+  stops, or the Reset demo data button. This file (CLAUDE.md) wins over the prototype.
+- Colors: primary green `#12533A`, green `#1F7A54`, accent yellow `#FFC533`, text `#14211A`,
+  background `#F2F5F0`, borders `#E1E7DF`, error red `#C2352B`. System font stack.
+- Customer tabs: Home, Browse, Cart, Orders, Account. Vendor tabs: Dashboard, Orders, Products, Store.
+- Prices as Philippine pesos: `₱1,250` (use `Intl.NumberFormat('en-PH')`).
+- Products without a photo show their emoji on a soft colored tile (as in the prototype).
+- Plain, short English in the UI. Buttons say exactly what they do ("Place order", "Accept order").
+- Every screen needs a loading state, an empty state, and a clear error message.
+- Touch targets at least 44 px. No horizontal scrolling on phones.
+
+## Demo data
+
+- `seed/klows-seed.json`: 12 vendors, 66 products, 2 customers, categories, default location.
+  All made up. One vendor is closed (Oven ni Carmi) and one product is unavailable.
+- Logins: `customer@klows.test`, `customer2@klows.test`, and one per vendor
+  (`lorna@klows.test`, `mika@klows.test`, ...). Password = `SEED_PASSWORD`.
+- `scripts/seed.ts` creates users with the admin API (email already confirmed), deletes old demo
+  data first, and prints all logins at the end.
+
+## Out of scope for Milestone 1
+
+Admin panel, payments, GCash, chat, SMS, push notifications, ratings and reviews, riders,
+live delivery tracking, custom orders, native apps, AI features.
+
+## How to work in this repo
+
+- Plan first and show the plan before writing code for any step.
+- Small steps. One feature per session. Database changes only as migration files.
+- "Done" = `npm run build` passes, the feature works at phone width, and the step's check passes.
+- When fixing a bug: find the cause first, explain it, then change the code.
+- Never weaken RLS or move logic out of `place_order()` / `update_order_status()` to make
+  something "work".
+- Keep this file up to date when a decision changes.
