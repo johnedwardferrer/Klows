@@ -10,6 +10,7 @@ import { Icon } from "@/components/icons";
 import { requireRole } from "@/lib/auth/require-role";
 import { CATEGORIES, toneFor } from "@/lib/categories";
 import { formatMinutes, formatPrice } from "@/lib/format";
+import { buttonClass } from "@/components/ui/button";
 import {
   DAY_NAMES,
   PRODUCT_COLUMNS,
@@ -57,7 +58,7 @@ export default async function StorePage({ params }: Props) {
           actions={
             <Link
               href={`/store/${id}`}
-              className="inline-flex min-h-[50px] items-center justify-center rounded-[14px] bg-accent px-5 font-bold text-ink"
+              className={buttonClass()}
             >
               Try again
             </Link>
@@ -94,21 +95,21 @@ export default async function StorePage({ params }: Props) {
     <main>
       <TopBar title={vendor.name} fallback="/browse" />
 
-      <div className="overflow-hidden rounded-b-[28px] bg-white shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)]">
+      <div className="overflow-hidden rounded-b-card bg-surface shadow-card">
         <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open"} className="h-[136px]" />
-        <div className="px-4 pt-3.5 pb-[18px]">
+        <div className="px-4 pt-4 pb-5">
           <div className="flex flex-wrap gap-2">
             <StatusPill status={status} />
-            {vendor.vendor_type && <Pill tone="grey">{vendor.vendor_type}</Pill>}
+            {vendor.vendor_type && <Pill tone="neutral">{vendor.vendor_type}</Pill>}
           </div>
-          <h1 className="mt-2 mb-1 text-2xl font-extrabold">{vendor.name}</h1>
+          <h1 className="mt-2.5 mb-1 text-2xl font-bold tracking-tight">{vendor.name}</h1>
           {(vendor.description || vendor.tagline) && (
-            <p className="text-ink-2">{vendor.description || vendor.tagline}</p>
+            <p className="text-muted">{vendor.description || vendor.tagline}</p>
           )}
 
           {status !== "open" && (
             <div
-              className="mt-3.5 flex gap-2.5 rounded-[14px] bg-[#FFEBC2] px-3.5 py-3 text-[13.5px] leading-snug text-[#6B4000]"
+              className="mt-4 flex gap-2.5 rounded-btn bg-busy-soft px-3.5 py-3 text-[13.5px] leading-snug text-busy-ink"
               role="status"
             >
               <Icon name="info" className="mt-px h-[18px] w-[18px]" />
@@ -122,7 +123,7 @@ export default async function StorePage({ params }: Props) {
           <dl className="mt-3.5 grid grid-cols-2 gap-2.5">
             <Fact label="Location">
               {place || "Nearby"}
-              <span className="block text-[13px] font-semibold text-ink-2">
+              <span className="block text-[13px] font-medium text-muted">
                 <DistanceFromMe lat={vendor.approx_lat} lng={vendor.approx_lng} />
               </span>
             </Fact>
@@ -135,13 +136,13 @@ export default async function StorePage({ params }: Props) {
             <Fact label="Payment">Cash only</Fact>
           </dl>
 
-          <p className="mt-2.5 text-[12.5px] text-[#77847B]">
+          <p className="mt-2.5 text-[12.5px] text-muted">
             The exact pickup address is shown after the vendor accepts your order.
           </p>
 
           <Link
             href={`/browse?view=map&focus=${vendor.id}`}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#E9ECE8] px-3.5 text-sm font-bold"
+            className={buttonClass("neutral", "mt-3.5 min-h-11 px-3.5 text-sm")}
           >
             <Icon name="map" className="h-[19px] w-[19px]" />
             See on map
@@ -149,12 +150,12 @@ export default async function StorePage({ params }: Props) {
         </div>
       </div>
 
-      <section className="mx-4 mt-4 rounded-[20px] bg-white p-4 shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)]">
-        <h2 className="mb-2.5 text-[17px] font-extrabold">Opening hours</h2>
+      <section className="mx-4 mt-6 rounded-card bg-surface p-4 shadow-card">
+        <h2 className="mb-2.5 text-[17px] font-bold">Opening hours</h2>
         <dl className="grid gap-1.5 text-[14.5px]">
           {[1, 2, 3, 4, 5, 6, 0].map((d) => (
             <div key={d} className={`flex justify-between gap-3 ${d === today ? "font-bold" : ""}`}>
-              <dt className={d === today ? "text-ink" : "text-ink-2"}>
+              <dt className={d === today ? "text-ink" : "text-muted"}>
                 {DAY_NAMES[d]}
                 {d === today && " (today)"}
               </dt>
@@ -163,15 +164,15 @@ export default async function StorePage({ params }: Props) {
           ))}
         </dl>
         {vendor.timezone && (
-          <p className="mt-2 text-[12.5px] text-[#77847B]">Times are local to the store ({vendor.timezone}).</p>
+          <p className="mt-2 text-[12.5px] text-muted">Times are local to the store ({vendor.timezone}).</p>
         )}
       </section>
 
       {groups.length ? (
         groups.map(({ category, items }) => (
           <section key={category.id}>
-            <h2 className="mt-[22px] mb-2.5 px-4 text-[17px] font-extrabold">{category.name}</h2>
-            <div className="mx-4 divide-y divide-line rounded-[20px] bg-white shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)]">
+            <h2 className="mt-8 mb-3 px-4 text-[17px] font-bold tracking-tight">{category.name}</h2>
+            <div className="mx-4 divide-y divide-line rounded-card bg-surface shadow-card">
               {items.map((p) => (
                 <ProductRow key={p.id} product={p} vendor={vendor} />
               ))}
@@ -189,9 +190,9 @@ export default async function StorePage({ params }: Props) {
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 rounded-[14px] bg-bg px-3 py-2.5">
-      <dt className="text-xs font-semibold text-[#77847B]">{label}</dt>
-      <dd className="mt-px text-sm leading-snug font-bold">{children}</dd>
+    <div className="min-w-0 rounded-btn bg-bg px-3 py-2.5">
+      <dt className="text-xs font-semibold text-muted">{label}</dt>
+      <dd className="mt-px text-sm leading-snug font-semibold">{children}</dd>
     </div>
   );
 }
@@ -206,7 +207,7 @@ function StoreNotFound() {
         actions={
           <Link
             href="/browse"
-            className="inline-flex min-h-[50px] items-center justify-center rounded-[14px] bg-accent px-5 font-bold text-ink"
+            className={buttonClass()}
           >
             Browse vendors
           </Link>

@@ -24,13 +24,13 @@ export function SignupForm() {
       {state.error && <Notice tone="error">{state.error}</Notice>}
 
       <fieldset className="grid gap-2.5">
-        <legend className="mb-1.5 text-[13.5px] font-bold text-ink-2">
+        <legend className="mb-1.5 text-[13.5px] font-semibold text-ink">
           How will you use Klows?
         </legend>
         {roleOptions.map((opt) => (
           <label
             key={opt.value}
-            className="group flex min-h-11 cursor-pointer items-start gap-3 rounded-[14px] bg-white p-3.5 shadow-[inset_0_0_0_1.5px_var(--color-line)] has-checked:bg-green-50 has-checked:shadow-[inset_0_0_0_2px_var(--color-primary)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            className="group flex min-h-11 cursor-pointer items-start gap-3 rounded-btn bg-surface p-3.5 ring-[1.5px] ring-line ring-inset has-checked:bg-primary-soft has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
           >
             <input
               type="radio"
@@ -42,13 +42,13 @@ export function SignupForm() {
             />
             <span
               aria-hidden="true"
-              className="mt-px grid h-[22px] w-[22px] flex-none place-items-center rounded-full shadow-[inset_0_0_0_2px_#B4BEB6] group-has-checked:shadow-[inset_0_0_0_2px_var(--color-primary)]"
+              className="mt-px grid h-[22px] w-[22px] flex-none place-items-center rounded-full ring-2 ring-muted/50 ring-inset group-has-checked:ring-primary"
             >
               <span className="hidden h-[11px] w-[11px] rounded-full bg-primary group-has-checked:block" />
             </span>
             <span>
               <span className="block text-[15.5px] font-bold">{opt.title}</span>
-              <span className="block text-[13px] text-ink-2">{opt.sub}</span>
+              <span className="block text-[13px] text-muted">{opt.sub}</span>
             </span>
           </label>
         ))}

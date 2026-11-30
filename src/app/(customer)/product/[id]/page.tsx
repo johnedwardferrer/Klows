@@ -20,6 +20,7 @@ import {
   type StoreVendor,
 } from "@/lib/vendors";
 import { ProductActions } from "./product-actions";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Food · Klows" };
 
@@ -52,7 +53,7 @@ export default async function ProductPage({ params }: Props) {
           actions={
             <Link
               href={`/product/${id}`}
-              className="inline-flex min-h-[50px] items-center justify-center rounded-[14px] bg-accent px-5 font-bold text-ink"
+              className={buttonClass()}
             >
               Try again
             </Link>
@@ -85,21 +86,21 @@ export default async function ProductPage({ params }: Props) {
           tone={category?.tone ?? "mint"}
           photoUrl={product.photo_url}
           dim={!ok}
-          className="mx-auto w-full max-w-[360px] rounded-[28px]!"
+          className="mx-auto w-full max-w-[360px] rounded-card!"
         />
       </div>
       <div className="px-4 pt-[18px]">
         <div className="mb-2 flex flex-wrap gap-2">
-          {category && <Pill tone="grey">{category.name}</Pill>}
-          {ok ? <Pill tone="green">Available</Pill> : <Pill tone="amber">Not available now</Pill>}
+          {category && <Pill tone="neutral">{category.name}</Pill>}
+          {ok ? <Pill tone="open">Available</Pill> : <Pill tone="busy">Not available now</Pill>}
         </div>
-        <h1 className="text-[25px] leading-tight font-extrabold">{product.name}</h1>
-        <div className="mt-1.5 text-2xl font-extrabold text-primary">{formatPrice(product.price)}</div>
-        {product.description && <p className="mt-2.5 text-ink-2">{product.description}</p>}
+        <h1 className="text-[25px] leading-tight font-bold tracking-tight">{product.name}</h1>
+        <div className="mt-1.5 text-2xl font-bold text-primary">{formatPrice(product.price)}</div>
+        {product.description && <p className="mt-2.5 text-muted">{product.description}</p>}
 
         {!ok && (
           <div
-            className="mt-3.5 flex gap-2.5 rounded-[14px] bg-[#FFEBC2] px-3.5 py-3 text-[13.5px] leading-snug text-[#6B4000]"
+            className="mt-4 flex gap-2.5 rounded-btn bg-busy-soft px-3.5 py-3 text-[13.5px] leading-snug text-busy-ink"
             role="status"
           >
             <Icon name="info" className="mt-px h-[18px] w-[18px]" />
@@ -109,27 +110,27 @@ export default async function ProductPage({ params }: Props) {
 
         <Link
           href={`/store/${vendor.id}`}
-          className="mt-[18px] flex items-center gap-3 rounded-[20px] bg-white p-4 shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)]"
+          className="mt-6 flex items-center gap-3 rounded-card bg-surface p-4 shadow-card"
         >
           <FoodArt emoji={product.emoji} tone={toneFor(vendor.id)} round className="w-[52px]" />
           <div className="min-w-0 flex-1">
             <div className="font-bold">{vendor.name}</div>
-            <div className="text-[13px] text-ink-2">
+            <div className="text-[13px] text-muted">
               Ready in about {formatMinutes(vendor.prep_minutes)} · {fulfillmentText(vendor)}
             </div>
           </div>
-          <Icon name="chev" className="h-5 w-5 text-[#77847B]" />
+          <Icon name="chev" className="h-5 w-5 text-muted" />
         </Link>
       </div>
 
       {ok ? (
         <ProductActions price={product.price} />
       ) : (
-        <div className="fixed inset-x-0 bottom-[calc(63px+env(safe-area-inset-bottom))] z-[950] border-t border-line bg-white">
+        <div className="fixed inset-x-0 bottom-[calc(63px+env(safe-area-inset-bottom))] z-[950] border-t border-line bg-surface">
           <div className="mx-auto max-w-xl px-4 py-3">
             <Link
               href={`/store/${vendor.id}`}
-              className="flex min-h-[50px] w-full items-center justify-center rounded-[14px] bg-white px-5 font-bold text-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
+              className={buttonClass("secondary", "w-full")}
             >
               See other food from this vendor
             </Link>
@@ -150,7 +151,7 @@ function ProductNotFound() {
         actions={
           <Link
             href="/browse"
-            className="inline-flex min-h-[50px] items-center justify-center rounded-[14px] bg-accent px-5 font-bold text-ink"
+            className={buttonClass()}
           >
             Browse food
           </Link>

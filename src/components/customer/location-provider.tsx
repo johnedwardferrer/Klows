@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Icon } from "@/components/icons";
+import { buttonClass } from "@/components/ui/button";
 import { DEFAULT_LOCATION } from "@/lib/config";
 import {
   getSavedLocation,
@@ -145,12 +146,12 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
     <LocationContext.Provider value={value}>
       {children}
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Your location">
-        <p className="text-[15px] text-ink-2">
+        <p className="text-[15px] text-muted">
           Klows shows vendors within 10 km of this spot. Now using:{" "}
           <b className="text-ink">{location.label}</b> <LocationTag location={location} />
         </p>
         {gps.status === "error" && (
-          <p role="alert" className="mt-3 rounded-[14px] bg-[#FFEBC2] px-3.5 py-3 text-[13.5px] font-semibold text-[#6B4000]">
+          <p role="alert" className="mt-3 rounded-btn bg-busy-soft px-3.5 py-3 text-[13.5px] font-semibold text-busy-ink">
             {gps.message}
           </p>
         )}
@@ -159,7 +160,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => requestGps(false)}
             disabled={gps.status === "asking"}
-            className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] bg-accent px-5 font-bold text-ink active:scale-[.98] disabled:opacity-60"
+            className={buttonClass("primary")}
           >
             <Icon name="nav" />
             {gps.status === "asking" ? "Finding your location…" : "Use my location"}
@@ -170,7 +171,7 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
               setSheetOpen(false);
               router.push("/browse?view=map&pick=1");
             }}
-            className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] bg-white px-5 font-bold text-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)] active:scale-[.98]"
+            className={buttonClass("secondary")}
           >
             <Icon name="pin" />
             Pick a spot on the map
@@ -178,12 +179,12 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={value.chooseDefault}
-            className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] bg-[#E9ECE8] px-5 font-bold text-ink active:scale-[.98]"
+            className={buttonClass("neutral")}
           >
             Use default location
           </button>
         </div>
-        <p className="mt-3 text-[12.5px] text-[#77847B]">
+        <p className="mt-3 text-[12.5px] text-muted">
           Default: {DEFAULT_LOCATION.label}. Your location stays on this device.
         </p>
       </BottomSheet>
@@ -192,16 +193,17 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 }
 
 const TAG_STYLE: Record<LocationSource, string> = {
-  gps: "bg-[#BFD9FF] text-[#0E3A7A]",
-  pin: "bg-white text-ink shadow-[inset_0_0_0_1.5px_var(--color-ink)]",
-  default: "bg-accent text-ink",
+  // Same colors as the "you" dot on the map: GPS = ube, pinned = ink, default = mango.
+  gps: "bg-primary text-white",
+  pin: "bg-surface text-ink ring-[1.5px] ring-ink ring-inset",
+  default: "bg-accent text-on-accent",
 };
 
 // Small "GPS" / "Pinned" / "Default" label, so it's always clear which location is used.
 export function LocationTag({ location }: { location: CustomerLocation }) {
   return (
     <span
-      className={`inline-block flex-none rounded-full px-[7px] py-0.5 align-middle text-[11px] leading-tight font-extrabold ${TAG_STYLE[location.source]}`}
+      className={`inline-block flex-none rounded-full px-[7px] py-0.5 align-middle text-[11px] leading-tight font-bold ${TAG_STYLE[location.source]}`}
     >
       {location.tag}
     </span>
@@ -209,16 +211,14 @@ export function LocationTag({ location }: { location: CustomerLocation }) {
 }
 
 // Button showing the current location; opens the location sheet.
-export function LocationChip({ variant = "light" }: { variant?: "light" | "dark" }) {
+export function LocationChip() {
   const { location, ready, openSheet } = useCustomerLocation();
   return (
     <button
       type="button"
       onClick={openSheet}
       aria-label={`Change location. Now using ${location.label}`}
-      className={`inline-flex min-h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full py-1.5 pr-3 pl-2.5 text-[13.5px] font-semibold ${
-        variant === "dark" ? "bg-white/15 text-white" : "bg-white text-ink shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)]"
-      }`}
+      className="inline-flex min-h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-primary-soft py-1.5 pr-3 pl-2.5 text-[13.5px] font-semibold text-primary-dark"
     >
       <Icon name="pin" className="h-4 w-4" />
       <span className="truncate">{ready ? location.label : "Finding location…"}</span>

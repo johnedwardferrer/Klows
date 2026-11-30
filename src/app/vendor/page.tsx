@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Pill } from "@/components/customer/status-pill";
 import { LogoutButton } from "@/components/logout-button";
 import { RoleHomeShell } from "@/components/role-home-shell";
 import { Notice } from "@/components/ui/notice";
@@ -17,27 +18,21 @@ export default async function VendorDashboardPage() {
       {error ? (
         <Notice tone="error">We couldn&apos;t load your store. Please refresh the page.</Notice>
       ) : store ? (
-        <section className="rounded-[20px] border border-line bg-white p-5">
+        <section className="rounded-card bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold">{store.name}</h2>
-            <span
-              className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                store.is_open ? "bg-green-soft text-primary" : "bg-error-soft text-error"
-              }`}
-            >
-              {store.is_open ? "Open" : "Closed"}
-            </span>
+            <h2 className="text-lg font-bold">{store.name}</h2>
+            <Pill tone={store.is_open ? "open" : "neutral"}>{store.is_open ? "Open" : "Closed"}</Pill>
           </div>
           <p className="mt-1 text-sm text-muted">
             You&apos;re logged in as a vendor. Orders, products and store settings come next.
           </p>
         </section>
       ) : (
-        <section className="rounded-[20px] border border-line bg-white p-5 text-center">
+        <section className="rounded-card bg-surface p-5 text-center shadow-card">
           <p className="text-3xl" aria-hidden="true">
             🏪
           </p>
-          <h2 className="mt-2 text-lg font-extrabold">No store yet</h2>
+          <h2 className="mt-2 text-lg font-bold">No store yet</h2>
           <p className="mt-1 text-sm text-muted">Setting up your store is coming soon.</p>
         </section>
       )}

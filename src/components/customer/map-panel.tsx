@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FoodArt } from "@/components/food-art";
 import { Icon } from "@/components/icons";
+import { buttonClass } from "@/components/ui/button";
 import { toneFor } from "@/lib/categories";
 import {
   STATUS_WHY,
@@ -16,7 +17,7 @@ import {
   type VendorStatus,
 } from "@/lib/vendors";
 import { LocationTag, useCustomerLocation } from "./location-provider";
-import { StatusPill } from "./status-pill";
+import { Pill, StatusPill } from "./status-pill";
 import { VendorMeta } from "./vendor-card";
 
 type Props = {
@@ -44,12 +45,11 @@ function esc(s: string) {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-const shadow1 = "shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)]";
-const chipBase = `inline-flex min-h-[38px] max-w-full items-center gap-1.5 px-3 py-1.5 text-[12.5px] ${shadow1}`;
-const mapChip = `${chipBase} rounded-full bg-white font-bold text-ink`;
+const chipBase = "inline-flex min-h-[38px] max-w-full items-center gap-1.5 px-3 py-1.5 text-[12.5px] shadow-card";
+const mapChip = `${chipBase} rounded-full bg-surface font-bold text-ink`;
 const inkChip = `${chipBase} rounded-full bg-ink font-bold text-white`;
-const warnChip = `${chipBase} flex-wrap rounded-[14px] bg-[#FFEBC2] font-semibold text-[#6B4000]`;
-const mapBtn = `grid h-11 w-11 place-items-center rounded-xl bg-white text-ink ${shadow1}`;
+const warnChip = `${chipBase} flex-wrap rounded-btn bg-busy-soft font-semibold text-busy-ink`;
+const mapBtn = "grid h-11 w-11 place-items-center rounded-btn bg-surface text-ink shadow-card";
 
 // OpenStreetMap map with one marker per vendor (approximate position), the customer's
 // location, a preview card for the tapped vendor, and "pick a spot" mode.
@@ -223,7 +223,7 @@ export default function MapPanel(props: Props) {
             <button
               type="button"
               onClick={props.onCancelPick}
-              className="ml-1 min-h-[30px] rounded-[9px] bg-[#E9ECE8] px-2.5 text-[12.5px] font-bold text-ink"
+              className="ml-1 min-h-[30px] rounded-[9px] bg-line px-2.5 text-[12.5px] font-bold text-ink"
             >
               Cancel
             </button>
@@ -272,7 +272,7 @@ export default function MapPanel(props: Props) {
             <button
               type="button"
               onClick={props.onClearSearch}
-              className="min-h-[30px] rounded-[9px] bg-white px-2.5 text-[12.5px] font-bold text-ink"
+              className="min-h-[30px] rounded-[9px] bg-surface px-2.5 text-[12.5px] font-bold text-ink"
             >
               Clear filters
             </button>
@@ -295,10 +295,10 @@ export default function MapPanel(props: Props) {
         {sel ? (
           <VendorPreview vendor={sel} emoji={emojis.get(sel.id)?.[0] ?? "🍽️"} onClose={() => setSelected(null)} />
         ) : (
-          <div className={`inline-flex flex-wrap gap-x-3 gap-y-1 rounded-xl bg-white/95 px-3 py-2 text-xs font-semibold text-ink-2 ${shadow1}`}>
-            <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-green" />Open</span>
-            <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-[#E08A00]" />Full for today</span>
-            <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-[#9AA59D]" />Closed</span>
+          <div className="inline-flex flex-wrap gap-x-3 gap-y-1 rounded-btn bg-surface/95 px-3 py-2 text-xs font-semibold text-muted shadow-card">
+            <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-open" />Open</span>
+            <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-busy" />Full for today</span>
+            <span><i className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-muted" />Closed</span>
             <span>
               {vendors.length} {vendors.length === 1 ? "vendor" : "vendors"}, positions approximate
             </span>
@@ -321,17 +321,15 @@ function VendorPreview({
   const status = vendorStatus(vendor);
   const ok = canOrder(vendor);
   return (
-    <div className="animate-rise grid gap-2.5 rounded-[18px] bg-white p-3 shadow-[0_10px_30px_rgba(11,59,40,.18)]">
+    <div className="animate-rise grid gap-3 rounded-card bg-surface p-3.5 shadow-raised">
       <div className="flex items-start gap-3">
         <FoodArt emoji={emoji} tone={toneFor(vendor.id)} className="w-[58px]" />
         <div className="min-w-0 flex-1">
-          <div className="text-[16.5px] leading-tight font-extrabold">{vendor.name}</div>
+          <div className="text-[16.5px] leading-tight font-bold">{vendor.name}</div>
           <div className="mt-1 mb-1.5 flex flex-wrap gap-1.5">
             <StatusPill status={status} />
             {vendor.vendor_type && (
-              <span className="rounded-full bg-[#E9ECE8] px-2.5 py-1 text-[12.5px] font-bold text-ink-2">
-                {vendor.vendor_type}
-              </span>
+              <Pill tone="neutral">{vendor.vendor_type}</Pill>
             )}
           </div>
           <VendorMeta vendor={vendor} />
@@ -345,12 +343,10 @@ function VendorPreview({
           <Icon name="x" />
         </button>
       </div>
-      {!ok && <p className="text-[13.5px] text-ink-2">{STATUS_WHY[status]}</p>}
+      {!ok && <p className="text-[13.5px] text-muted">{STATUS_WHY[status]}</p>}
       <Link
         href={`/store/${vendor.id}`}
-        className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl px-3.5 text-sm font-bold ${
-          ok ? "bg-accent text-ink" : "bg-white text-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
-        }`}
+        className={buttonClass(ok ? "primary" : "secondary", "min-h-11 w-full text-sm")}
       >
         {ok ? "Open store" : "View menu"}
       </Link>

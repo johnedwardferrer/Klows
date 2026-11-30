@@ -18,8 +18,8 @@ export function EmptyState({
   return (
     <div className="px-7 py-11 text-center">
       <FoodArt emoji={emoji} tone={tone} round className="mx-auto mb-[18px] w-[132px]" />
-      <h2 className="mb-1.5 text-xl font-extrabold">{title}</h2>
-      {children && <div className="mb-[18px] text-ink-2">{children}</div>}
+      <h2 className="mb-1.5 text-xl font-bold tracking-tight">{title}</h2>
+      {children && <div className="mb-[18px] text-muted">{children}</div>}
       {actions && <div className="mx-auto grid max-w-xs gap-2.5">{actions}</div>}
     </div>
   );

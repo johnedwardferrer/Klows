@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { buttonClass } from "@/components/ui/button";
 
 const features = [
   {
@@ -22,27 +23,27 @@ const features = [
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-      <header className="bg-primary px-5 pt-10 pb-12 text-white sm:rounded-b-3xl">
+      <header className="border-b border-line bg-surface px-5 pt-6 pb-8">
         <Brand />
-        <h1 className="mt-8 text-3xl leading-tight font-extrabold tracking-tight">
+        <h1 className="mt-8 text-3xl leading-tight font-bold tracking-tight">
           Home-cooked food from your neighbors in Imus
         </h1>
-        <p className="mt-3 text-base text-white/80">
+        <p className="mt-3 text-base text-muted">
           Order from local home cooks, home bakers and street-food sellers in
           Imus, Cavite.
         </p>
       </header>
 
-      <section aria-label="How Klows works" className="-mt-6 px-4">
+      <section aria-label="How Klows works" className="mt-8 px-4">
         <ul className="flex flex-col gap-3">
           {features.map((f) => (
             <li
               key={f.title}
-              className="flex items-start gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm"
+              className="flex items-start gap-3 rounded-card bg-surface p-4 shadow-card"
             >
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-soft text-xl"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-btn bg-primary-soft text-xl"
               >
                 {f.emoji}
               </span>
@@ -55,17 +56,11 @@ export default function Home() {
         </ul>
       </section>
 
-      <section aria-label="Get started" className="mt-6 grid gap-3 px-4">
-        <Link
-          href="/signup"
-          className="flex min-h-[50px] items-center justify-center rounded-[14px] bg-accent px-5 text-base font-bold text-ink"
-        >
+      <section aria-label="Get started" className="mt-8 grid gap-3 px-4">
+        <Link href="/signup" className={buttonClass("primary")}>
           Create account
         </Link>
-        <Link
-          href="/login"
-          className="flex min-h-[50px] items-center justify-center rounded-[14px] bg-white px-5 text-base font-bold text-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
-        >
+        <Link href="/login" className={buttonClass("secondary")}>
           Log in
         </Link>
       </section>

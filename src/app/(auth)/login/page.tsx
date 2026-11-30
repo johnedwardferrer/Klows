@@ -13,7 +13,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <>
-      <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">Log in</h1>
+      <h1 className="text-[26px] leading-tight font-bold tracking-tight">Log in</h1>
       <p className="mt-1 text-[15px] text-muted">Welcome back to Klows.</p>
 
       {accountProblem && (

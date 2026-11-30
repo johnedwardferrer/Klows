@@ -17,7 +17,7 @@ export function FoodArt({
   className?: string;
   round?: boolean;
 }) {
-  const shape = round ? "rounded-full" : "rounded-[14px]";
+  const shape = round ? "rounded-full" : "rounded-btn";
   if (photoUrl) {
     return (
       // Product photos come from Supabase Storage at any size; a plain img keeps it simple.

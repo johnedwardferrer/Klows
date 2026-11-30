@@ -30,16 +30,16 @@ export function isCategoryId(id: string | null | undefined): id is string {
   return !!id && CATEGORIES.some((c) => c.id === id);
 }
 
-// Soft tile colors (full Tailwind class names, so Tailwind finds them in this file).
+// Soft tile colors (tokens in globals.css; full class names so Tailwind finds them here).
 export const TONE_CLASS: Record<Tone, string> = {
-  yellow: "bg-[#FFE7A3]",
-  peach: "bg-[#FFD6BF]",
-  mint: "bg-[#CFEBD3]",
-  lilac: "bg-[#E2D8F6]",
-  sand: "bg-[#F0E2C4]",
-  sky: "bg-[#CBE6F4]",
-  pink: "bg-[#F9D2DC]",
-  teal: "bg-[#C6EAE2]",
+  yellow: "bg-tile-yellow",
+  peach: "bg-tile-peach",
+  mint: "bg-tile-mint",
+  lilac: "bg-tile-lilac",
+  sand: "bg-tile-sand",
+  sky: "bg-tile-sky",
+  pink: "bg-tile-pink",
+  teal: "bg-tile-teal",
 };
 
 const TONES = Object.keys(TONE_CLASS) as Tone[];

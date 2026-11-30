@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Create account · Klows" };
 export default function SignupPage() {
   return (
     <>
-      <h1 className="text-[26px] leading-tight font-extrabold tracking-tight">
+      <h1 className="text-[26px] leading-tight font-bold tracking-tight">
         Create your account
       </h1>
       <p className="mt-1 text-[15px] text-muted">

@@ -11,6 +11,7 @@ import { TopBar } from "@/components/customer/top-bar";
 import { emojisByVendor, useNearby } from "@/components/customer/use-nearby";
 import { VendorCard } from "@/components/customer/vendor-card";
 import { Icon } from "@/components/icons";
+import { buttonClass } from "@/components/ui/button";
 import { CATEGORIES, isCategoryId } from "@/lib/categories";
 import { searchNearby } from "@/lib/search";
 
@@ -18,7 +19,7 @@ import { searchNearby } from "@/lib/search";
 const MapPanel = dynamic(() => import("@/components/customer/map-panel"), {
   ssr: false,
   loading: () => (
-    <div className="grid h-full place-items-center bg-[#E3EAE1] text-sm font-semibold text-ink-2">
+    <div className="grid h-full place-items-center bg-line text-sm font-semibold text-muted">
       Loading map…
     </div>
   ),
@@ -26,7 +27,7 @@ const MapPanel = dynamic(() => import("@/components/customer/map-panel"), {
 
 const chip =
   "inline-flex min-h-11 flex-none items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold";
-const chipOff = `${chip} bg-white text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]`;
+const chipOff = `${chip} bg-surface text-ink ring-1 ring-line ring-inset`;
 const chipOn = `${chip} bg-primary text-white`;
 
 export function BrowseClient() {
@@ -70,9 +71,9 @@ export function BrowseClient() {
     <main className="flex flex-1 flex-col">
       {!isMap && <TopBar title="Browse" />}
 
-      <div className={`px-4 ${isMap ? "pt-2.5" : "pt-3.5"}`}>
-        <label className="flex min-h-[50px] items-center gap-2.5 rounded-[14px] bg-white px-3.5 shadow-[inset_0_0_0_1.5px_var(--color-line)] focus-within:shadow-[inset_0_0_0_2px_var(--color-green)]">
-          <Icon name="search" className="h-5 w-5 text-[#77847B]" />
+      <div className={`px-4 ${isMap ? "pt-2.5" : "pt-4"}`}>
+        <label className="flex min-h-[50px] items-center gap-2.5 rounded-btn bg-surface px-3.5 shadow-card ring-[1.5px] ring-line ring-inset focus-within:ring-2 focus-within:ring-primary">
+          <Icon name="search" className="h-5 w-5 text-muted" />
           <span className="sr-only">Search vendors and food</span>
           <input
             type="search"
@@ -103,7 +104,7 @@ export function BrowseClient() {
         </label>
       </div>
 
-      <div className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto px-4 pt-0.5 pb-1" role="group" aria-label="Category">
+      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4 pt-0.5 pb-1" role="group" aria-label="Category">
         <button
           type="button"
           aria-pressed={!cat}
@@ -125,8 +126,8 @@ export function BrowseClient() {
         ))}
       </div>
 
-      <div className="mt-2.5 flex items-center gap-3 px-4">
-        <div className="flex max-w-[220px] flex-1 rounded-[13px] bg-[#E9ECE8] p-[3px]" role="group" aria-label="Show results as">
+      <div className="mt-3 flex items-center gap-3 px-4">
+        <div className="flex max-w-[220px] flex-1 rounded-btn bg-line p-[3px]" role="group" aria-label="Show results as">
           {(["list", "map"] as const).map((mode) => {
             const on = mode === "map" ? isMap : !isMap;
             return (
@@ -135,8 +136,8 @@ export function BrowseClient() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setParams({ view: mode === "map" ? "map" : null, pick: null }, true)}
-                className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] text-sm font-bold ${
-                  on ? "bg-white text-ink shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)]" : "text-ink-2"
+                className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-sm font-bold ${
+                  on ? "bg-surface text-ink shadow-card" : "text-muted"
                 }`}
               >
                 <Icon name={mode} className="h-[17px] w-[17px]" />
@@ -158,9 +159,9 @@ export function BrowseClient() {
       {!isMap && <LocationNote className="mx-4 mt-3" />}
 
       {error && !data && (
-        <div className="mx-4 mt-4 grid gap-3 rounded-[14px] bg-error-soft p-4 text-[#7F1F18]" role="alert">
+        <div className="mx-4 mt-5 grid gap-3 rounded-card bg-error-soft p-4 text-error-ink" role="alert">
           <p className="text-sm font-semibold">{error} Check your connection and try again.</p>
-          <button type="button" onClick={retry} className="min-h-11 rounded-xl bg-white px-4 text-sm font-bold text-ink">
+          <button type="button" onClick={retry} className="min-h-11 rounded-btn bg-surface px-4 text-sm font-bold text-ink">
             Try again
           </button>
         </div>
@@ -184,22 +185,22 @@ export function BrowseClient() {
           />
         </div>
       ) : loading ? (
-        <div className="mt-3.5 grid gap-3.5 px-4" aria-busy="true">
+        <div className="mt-5 grid gap-4 px-4" aria-busy="true">
           <p className="text-sm text-muted">Finding vendors near you…</p>
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[210px] animate-pulse rounded-[20px] bg-white" />
+            <div key={i} className="h-[210px] animate-pulse rounded-card bg-surface shadow-card" />
           ))}
         </div>
       ) : results ? (
         <>
-          <div className="mt-3 flex gap-2 px-4" role="group" aria-label="Results">
+          <div className="mt-5 flex gap-2 px-4" role="group" aria-label="Results">
             <button
               type="button"
               aria-pressed={tab === "vendors"}
               onClick={() => setParams({ tab: null })}
               className={tab === "vendors" ? chipOn : chipOff}
             >
-              Vendors <span className="font-extrabold opacity-75">{results.vendors.length}</span>
+              Vendors <span className="font-bold opacity-70">{results.vendors.length}</span>
             </button>
             <button
               type="button"
@@ -207,7 +208,7 @@ export function BrowseClient() {
               onClick={() => setParams({ tab: "food" })}
               className={tab === "food" ? chipOn : chipOff}
             >
-              Food <span className="font-extrabold opacity-75">{results.products.length}</span>
+              Food <span className="font-bold opacity-70">{results.products.length}</span>
             </button>
           </div>
 
@@ -220,11 +221,7 @@ export function BrowseClient() {
               emoji="🔎"
               title={`No ${tab === "vendors" ? "vendors" : "food"} match that search`}
               actions={
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="min-h-[50px] rounded-[14px] bg-white px-5 font-bold text-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)]"
-                >
+                <button type="button" onClick={clearAll} className={buttonClass("secondary")}>
                   Clear search and filters
                 </button>
               }
@@ -232,13 +229,13 @@ export function BrowseClient() {
               Try a different word, or clear the filters to see everything nearby.
             </EmptyState>
           ) : tab === "vendors" ? (
-            <div className="mt-3.5 grid gap-3.5 px-4">
+            <div className="mt-4 grid gap-4 px-4">
               {results.vendors.map((v) => (
                 <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} />
               ))}
             </div>
           ) : (
-            <div className="mt-3.5 grid grid-cols-2 gap-3 px-4">
+            <div className="mt-4 grid grid-cols-2 gap-3.5 px-4">
               {results.products.map((p) => (
                 <ProductCard key={p.id} product={p} vendor={vendorById.get(p.vendor_id)!} />
               ))}

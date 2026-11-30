@@ -176,13 +176,32 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 - Mobile-first (design at 360–430 px wide), then let it stretch on larger screens.
 - Look and flows follow `reference/prototype.html` (open it in a browser). Reuse its patterns:
-  bottom tab bar, store cards with status pills, product cards with a yellow "+" button, sticky
+  bottom tab bar, store cards with status pills, product cards with a mango "+" button, sticky
   "View cart" bar, bottom action bar on cart/checkout, order timeline.
   Copy only its look and flows. Do NOT copy its demo-only parts: the Customer/Vendor demo switch,
   localStorage data, GCash, capacity "units", busy/paused/"in another area" states, mobile-vendor
   stops, or the Reset demo data button. This file (CLAUDE.md) wins over the prototype.
-- Colors: primary green `#12533A`, green `#1F7A54`, accent yellow `#FFC533`, text `#14211A`,
-  background `#F2F5F0`, borders `#E1E7DF`, error red `#C2352B`. System font stack.
+- Theme ("ube and mango"). All colors, radii, shadows and the font are Tailwind tokens in ONE
+  place: `@theme` in `src/app/globals.css`. Never put hex/rgb values in components; use tokens.
+  - `primary` (ube) `#6D28D9`, `primary-dark` `#5B21B6`, `primary-soft` `#F3EEFE`
+  - `accent` (mango) `#FBBF24` with `on-accent` text `#3B2A00` — ONLY for the "+" add buttons
+    and the View cart bar
+  - `bg` `#F7F7F8`, `surface` `#FFFFFF`, `line` (borders, grey fills) `#EEF0F2`
+  - `ink` (text) `#111827`, `muted` (secondary text) `#6B7280`
+  - Status only: `open` `#16A34A`, `busy` (full) `#D97706`, `error` `#DC2626`, each with
+    `-soft` (pill background) and `-ink` (text) shades. Closed = neutral grey (`neutral` pill,
+    grey map marker), never red. Red is for errors only.
+  - `tile-*` = soft food tile colors.
+- Font: Plus Jakarta Sans via `next/font` (400, 500, 600, 700) in `src/app/layout.tsx`. No
+  `font-extrabold` (800 isn't loaded).
+- Shapes: cards `rounded-card` (16px) + `shadow-card` (very soft); buttons and inputs
+  `rounded-btn` (12px); pills `rounded-full`; floating panels `shadow-raised`.
+- White headers (no colored header bar). Active tab in ube. Generous space between sections
+  (`mt-8`).
+- Buttons: use `Button` / `buttonClass()` from `src/components/ui/button.tsx` — `primary` (ube,
+  white text), `secondary` (white, ube outline), `neutral` (grey). Pills: `Pill` / `StatusPill`
+  (`open`, `busy`, `neutral`, `error`).
+- Where `reference/prototype.html` differs (its green look), this theme wins.
 - Customer tabs: Home, Browse, Cart, Orders, Account. Vendor tabs: Dashboard, Orders, Products, Store.
 - Prices as Philippine pesos: `₱1,250`, always via `formatPrice` (`Intl.NumberFormat('en-PH')`).
 - Products without a photo show their emoji on a soft colored tile (as in the prototype).

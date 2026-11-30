@@ -1,31 +1,33 @@
 import { STATUS_LABEL, type VendorStatus } from "@/lib/vendors";
 
+// Soft tinted pills. Status colors are for status only; closed is neutral grey.
 const PILL_TONES = {
-  green: "bg-green-soft text-primary",
-  amber: "bg-[#FFEBC2] text-[#9A5B00]",
-  grey: "bg-[#E9ECE8] text-ink-2",
-  red: "bg-error-soft text-error",
+  open: { box: "bg-open-soft text-open-ink", dot: "bg-open" },
+  busy: { box: "bg-busy-soft text-busy-ink", dot: "bg-busy" },
+  neutral: { box: "bg-line text-ink", dot: "bg-muted" },
+  error: { box: "bg-error-soft text-error-ink", dot: "bg-error" },
 } as const;
 
 export type PillTone = keyof typeof PILL_TONES;
 
-// Rounded label with a colored dot, like the prototype's .pill.
+// Fully rounded label with a colored dot.
 export function Pill({ tone, children }: { tone: PillTone; children: React.ReactNode }) {
+  const t = PILL_TONES[tone];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-bold whitespace-nowrap ${PILL_TONES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold whitespace-nowrap ${t.box}`}
     >
-      <span className="h-[7px] w-[7px] rounded-full bg-current" aria-hidden="true" />
+      <span className={`h-[7px] w-[7px] rounded-full ${t.dot}`} aria-hidden="true" />
       {children}
     </span>
   );
 }
 
 const STATUS_TONE: Record<VendorStatus, PillTone> = {
-  open: "green",
-  full: "amber",
-  closed_now: "grey",
-  closed: "grey",
+  open: "open",
+  full: "busy",
+  closed_now: "neutral",
+  closed: "neutral",
 };
 
 export function StatusPill({ status }: { status: VendorStatus }) {

@@ -16,7 +16,7 @@ export function TopBar({
 }) {
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-[900] flex min-h-[54px] items-center gap-1.5 border-b border-line bg-[rgba(242,245,240,.94)] px-2.5 py-1.5 backdrop-blur-md">
+    <header className="sticky top-0 z-[900] flex min-h-[54px] items-center gap-1.5 border-b border-line bg-surface/95 px-2.5 py-1.5 backdrop-blur-md">
       {fallback && (
         <button
           type="button"
@@ -25,12 +25,12 @@ export function TopBar({
             if (window.history.length > 1) router.back();
             else router.push(fallback);
           }}
-          className="grid h-11 w-11 flex-none place-items-center rounded-full active:bg-[#E9ECE8]"
+          className="grid h-11 w-11 flex-none place-items-center rounded-full active:bg-line"
         >
           <Icon name="back" />
         </button>
       )}
-      <h1 className={`min-w-0 flex-1 truncate text-lg font-extrabold ${fallback ? "" : "pl-1.5"}`}>
+      <h1 className={`min-w-0 flex-1 truncate text-lg font-bold ${fallback ? "" : "pl-1.5"}`}>
         {title}
       </h1>
       {end}

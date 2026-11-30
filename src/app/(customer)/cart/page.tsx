@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/customer/empty-state";
 import { TopBar } from "@/components/customer/top-bar";
 import { requireRole } from "@/lib/auth/require-role";
+import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Cart · Klows" };
 
@@ -19,7 +20,7 @@ export default async function CartPage() {
         actions={
           <Link
             href="/browse"
-            className="inline-flex min-h-[50px] items-center justify-center rounded-[14px] bg-accent px-5 font-bold text-ink"
+            className={buttonClass()}
           >
             Browse food
           </Link>

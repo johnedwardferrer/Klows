@@ -1,23 +1,56 @@
 @import "tailwindcss";
 
-/* Klows colors (see CLAUDE.md "UI guidelines"). Use as bg-primary, text-ink, etc. */
+/* Klows theme (see CLAUDE.md "UI guidelines"). This is the ONLY place colors, radii,
+   shadows and the font are defined. Components use the tokens (bg-primary, text-muted,
+   rounded-card, shadow-card...), never hex values. */
 @theme {
-  --color-primary: #12533a;
-  --color-green: #1f7a54;
-  --color-green-soft: #dceedf;
-  --color-green-50: #eef6ee;
-  --color-green-900: #0b3b28;
-  --color-ink-2: #48564d;
-  --color-error-soft: #fbe4e1;
-  --color-accent: #ffc533;
-  --color-ink: #14211a;
-  --color-muted: #5b6b61;
-  --color-bg: #f2f5f0;
-  --color-line: #e1e7df;
-  --color-error: #c2352b;
+  /* Brand: ube (primary) and mango (accent, only for "+" buttons and the View cart bar). */
+  --color-primary: #6d28d9;
+  --color-primary-dark: #5b21b6;
+  --color-primary-soft: #f3eefe;
+  --color-accent: #fbbf24;
+  --color-on-accent: #3b2a00;
 
+  /* Surfaces and text. */
+  --color-bg: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-line: #eef0f2;
+  --color-ink: #111827;
+  --color-muted: #6b7280;
+
+  /* Status colors (status only). "-soft" = pill/note background, "-ink" = readable text
+     on that background. Closed is neutral grey (muted), not red. */
+  --color-open: #16a34a;
+  --color-busy: #d97706;
+  --color-error: #dc2626;
+  --color-open-soft: color-mix(in srgb, var(--color-open) 12%, white);
+  --color-open-ink: color-mix(in srgb, var(--color-open) 62%, black);
+  --color-busy-soft: color-mix(in srgb, var(--color-busy) 14%, white);
+  --color-busy-ink: color-mix(in srgb, var(--color-busy) 58%, black);
+  --color-error-soft: color-mix(in srgb, var(--color-error) 10%, white);
+  --color-error-ink: color-mix(in srgb, var(--color-error) 70%, black);
+
+  /* Soft tiles behind food emojis (categories, vendor banners). */
+  --color-tile-yellow: #ffe7a3;
+  --color-tile-peach: #ffd6bf;
+  --color-tile-mint: #cfebd3;
+  --color-tile-lilac: #e2d8f6;
+  --color-tile-sand: #f0e2c4;
+  --color-tile-sky: #cbe6f4;
+  --color-tile-pink: #f9d2dc;
+  --color-tile-teal: #c6eae2;
+
+  /* Shapes. rounded-card = 16px cards, rounded-btn = 12px buttons and inputs. */
+  --radius-card: 16px;
+  --radius-btn: 12px;
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.04), 0 2px 10px rgb(17 24 39 / 0.04);
+  --shadow-raised: 0 8px 28px rgb(17 24 39 / 0.12);
+}
+
+/* Plus Jakarta Sans is loaded with next/font in src/app/layout.tsx (--font-jakarta). */
+@theme inline {
   --font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 }
 
@@ -87,7 +120,7 @@ body {
    leaflet.css (unlayered, loaded with the map) whatever order the files load in. ---- */
 .klows-map.leaflet-container {
   font-family: var(--font-sans);
-  background: #e3eae1;
+  background: var(--color-line);
 }
 .klows-map.leaflet-container a {
   color: var(--color-primary);
@@ -99,9 +132,8 @@ body {
 .klows-map .leaflet-bar {
   border: 0;
   box-shadow:
-    0 1px 2px rgba(20, 33, 26, 0.06),
-    0 2px 8px rgba(20, 33, 26, 0.05);
-  border-radius: 12px;
+    var(--shadow-card);
+  border-radius: var(--radius-btn);
   overflow: hidden;
 }
 .klows-map.leaflet-touch .leaflet-bar a,
@@ -123,20 +155,20 @@ body {
   background: none;
   border: 0;
 }
-/* Vendor marker: emoji in a circle with a pointer; border color = status. */
+/* Vendor marker: emoji in a circle with a pointer; border color = status (closed = grey). */
 .mk {
-  --c: var(--color-green);
+  --c: var(--color-open);
   position: relative;
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-surface);
   display: grid;
   place-items: center;
   font-size: 19px;
   line-height: 1;
   border: 3px solid var(--c);
-  box-shadow: 0 3px 8px rgba(11, 40, 28, 0.35);
+  box-shadow: 0 3px 8px rgb(17 24 39 / 0.3);
   transition: transform 0.12s;
   transform-origin: 50% 100%;
 }
@@ -151,39 +183,39 @@ body {
   border-bottom: 0;
 }
 .mk--full {
-  --c: #e08a00;
+  --c: var(--color-busy);
 }
 .mk--off {
-  --c: #9aa59d;
+  --c: var(--color-muted);
 }
 .mk.is-sel {
   transform: scale(1.22);
   box-shadow:
-    0 0 0 4px var(--color-accent),
-    0 3px 8px rgba(11, 40, 28, 0.35);
+    0 0 0 4px var(--color-primary),
+    0 3px 8px rgb(17 24 39 / 0.3);
 }
-/* The customer's own location. */
+/* The customer's own location: GPS = ube, default = mango, pinned spot = ink. */
 .me {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #1a73e8;
-  border: 3px solid #fff;
+  background: var(--color-primary);
+  border: 3px solid var(--color-surface);
   box-shadow:
-    0 0 0 8px rgba(26, 115, 232, 0.22),
-    0 2px 6px rgba(0, 0, 0, 0.3);
+    0 0 0 8px color-mix(in srgb, var(--color-primary) 22%, transparent),
+    0 2px 6px rgb(0 0 0 / 0.3);
 }
 .me--default {
   background: var(--color-accent);
   box-shadow:
-    0 0 0 8px rgba(255, 197, 51, 0.3),
-    0 2px 6px rgba(0, 0, 0, 0.3);
+    0 0 0 8px color-mix(in srgb, var(--color-accent) 30%, transparent),
+    0 2px 6px rgb(0 0 0 / 0.3);
 }
 .me--pin {
   background: var(--color-ink);
   box-shadow:
-    0 0 0 8px rgba(20, 33, 26, 0.18),
-    0 2px 6px rgba(0, 0, 0, 0.3);
+    0 0 0 8px color-mix(in srgb, var(--color-ink) 18%, transparent),
+    0 2px 6px rgb(0 0 0 / 0.3);
 }
 .me__tag {
   position: absolute;
@@ -192,11 +224,11 @@ body {
   transform: translateX(-50%);
   white-space: nowrap;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--color-ink);
-  color: #fff;
+  color: var(--color-surface);
 }
 
 @keyframes rise {

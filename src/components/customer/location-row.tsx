@@ -14,7 +14,7 @@ export function LocationRow() {
     >
       <Icon name="pin" />
       <span className="whitespace-nowrap">Your location</span>
-      <span className="ml-auto flex min-w-0 items-center gap-2 text-[#77847B]">
+      <span className="ml-auto flex min-w-0 items-center gap-2 text-muted">
         {ready && (
           <>
             <span className="truncate text-sm">{location.label}</span>

@@ -29,7 +29,7 @@ export function BottomSheet({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-end justify-center bg-[rgba(11,25,18,.52)]"
+      className="fixed inset-0 z-[2000] flex items-end justify-center bg-ink/50"
       onClick={onClose}
     >
       <div
@@ -39,16 +39,16 @@ export function BottomSheet({
         aria-label={title}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="animate-rise max-h-[88vh] w-full max-w-xl overflow-auto rounded-t-[28px] bg-white px-[18px] pt-2.5 pb-[calc(20px+env(safe-area-inset-bottom))] outline-none"
+        className="animate-rise max-h-[88vh] w-full max-w-xl overflow-auto rounded-t-3xl bg-surface px-[18px] pt-2.5 pb-[calc(20px+env(safe-area-inset-bottom))] outline-none"
       >
-        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-[#CCD4CD]" aria-hidden="true" />
+        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-muted/40" aria-hidden="true" />
         <div className="mb-1.5 flex items-center justify-between gap-3">
-          <h2 className="text-xl font-extrabold">{title}</h2>
+          <h2 className="text-xl font-bold">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mr-2 grid h-11 w-11 place-items-center rounded-full active:bg-[#E9ECE8]"
+            className="-mr-2 grid h-11 w-11 place-items-center rounded-full active:bg-line"
           >
             <Icon name="x" />
           </button>

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 
-// Green header + content area, shared by the customer and vendor home screens
-// until their tab bars arrive (Steps 5 and 7).
+// White header + content area, shared by the vendor home screen until its tab bar
+// arrives (Step 7).
 export function RoleHomeShell({
   heading,
   subheading,
@@ -14,14 +14,12 @@ export function RoleHomeShell({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-      <header className="rounded-b-[28px] bg-primary px-4 pt-5 pb-8 text-white">
+      <header className="border-b border-line bg-surface px-4 pt-4 pb-6">
         <Brand />
-        <h1 className="mt-5 text-[27px] leading-tight font-extrabold tracking-tight">
-          {heading}
-        </h1>
-        {subheading && <p className="mt-1 text-[15px] text-[#CFE4D5]">{subheading}</p>}
+        <h1 className="mt-6 text-[26px] leading-tight font-bold tracking-tight">{heading}</h1>
+        {subheading && <p className="mt-1 text-[15px] text-muted">{subheading}</p>}
       </header>
-      <div className="grid gap-4 px-4 py-5">{children}</div>
+      <div className="grid gap-4 px-4 py-6">{children}</div>
     </main>
   );
 }
@@ -29,12 +27,12 @@ export function RoleHomeShell({
 export function ShellLoading() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col" aria-busy="true">
-      <header className="rounded-b-[28px] bg-primary px-4 pt-5 pb-8 text-white">
+      <header className="border-b border-line bg-surface px-4 pt-4 pb-6">
         <Brand />
-        <div className="mt-5 h-8 w-48 animate-pulse rounded-lg bg-white/15" />
+        <div className="mt-6 h-8 w-48 animate-pulse rounded-lg bg-line" />
       </header>
-      <div className="grid gap-4 px-4 py-5">
-        <div className="h-24 animate-pulse rounded-[20px] bg-white" />
+      <div className="grid gap-4 px-4 py-6">
+        <div className="h-24 animate-pulse rounded-card bg-surface shadow-card" />
         <p className="text-center text-sm text-muted">Loading…</p>
       </div>
     </main>

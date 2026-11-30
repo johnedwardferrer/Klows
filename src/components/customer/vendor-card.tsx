@@ -38,19 +38,19 @@ export function VendorMeta({ vendor }: { vendor: NearbyVendor }) {
     ? `Delivery ${vendor.delivery_fee > 0 ? formatPrice(vendor.delivery_fee) : "free"}`
     : "Pickup only";
   return (
-    <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink-2">
+    <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink">
       <span className="inline-flex items-center gap-1.5">
-        <Icon name="pin" className="h-[15px] w-[15px] text-[#77847B]" />
+        <Icon name="pin" className="h-[15px] w-[15px] text-muted" />
         {formatDistance(vendor.distance_m)}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <Icon name="clock" className="h-[15px] w-[15px] text-[#77847B]" />
+        <Icon name="clock" className="h-[15px] w-[15px] text-muted" />
         {formatMinutes(vendor.prep_minutes)}
       </span>
       <span className="inline-flex items-center gap-1.5">
         <Icon
           name={vendor.offers_delivery ? "bike" : "store"}
-          className="h-[15px] w-[15px] text-[#77847B]"
+          className="h-[15px] w-[15px] text-muted"
         />
         {delivery}
       </span>
@@ -72,17 +72,17 @@ export function VendorCard({
   return (
     <Link
       href={`/store/${vendor.id}`}
-      className={`block overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(20,33,26,.06),0_2px_8px_rgba(20,33,26,.05)] ${className}`}
+      className={`block overflow-hidden rounded-card bg-surface shadow-card ${className}`}
     >
       <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open"}>
         <span className="absolute top-3 left-3">
           <StatusPill status={status} />
         </span>
       </VendorBanner>
-      <div className="px-3.5 pt-3 pb-3.5">
-        <div className="text-[17px] leading-tight font-extrabold">{vendor.name}</div>
+      <div className="px-4 pt-3.5 pb-4">
+        <div className="text-[17px] leading-tight font-bold">{vendor.name}</div>
         {vendor.tagline && (
-          <div className="mt-0.5 mb-2 line-clamp-2 text-[13.5px] text-ink-2">{vendor.tagline}</div>
+          <div className="mt-1 mb-2.5 line-clamp-2 text-[13.5px] text-muted">{vendor.tagline}</div>
         )}
         <VendorMeta vendor={vendor} />
       </div>

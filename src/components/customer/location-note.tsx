@@ -18,8 +18,8 @@ export function LocationNote({ className = "" }: { className?: string }) {
   return (
     <div
       role={gps.status === "error" ? "alert" : "status"}
-      className={`flex flex-wrap items-center gap-2.5 rounded-[14px] px-3.5 py-3 text-[13.5px] leading-snug ${
-        gps.status === "error" ? "bg-[#FFEBC2] text-[#6B4000]" : "bg-green-50 text-green-900"
+      className={`flex flex-wrap items-center gap-2.5 rounded-btn px-3.5 py-3 text-[13.5px] leading-snug ${
+        gps.status === "error" ? "bg-busy-soft text-busy-ink" : "bg-primary-soft text-primary-dark"
       } ${className}`}
     >
       <Icon name="info" className="mt-px h-[18px] w-[18px] self-start" />
@@ -28,7 +28,7 @@ export function LocationNote({ className = "" }: { className?: string }) {
         type="button"
         onClick={requestGps}
         disabled={gps.status === "asking"}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-3.5 text-sm font-bold text-primary shadow-[inset_0_0_0_1.5px_var(--color-primary)] disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-btn bg-surface px-3.5 text-sm font-bold text-primary ring-[1.5px] ring-primary ring-inset disabled:opacity-60"
       >
         <Icon name="nav" className="h-4 w-4" />
         {gps.status === "asking" ? "Finding you…" : "Use my location"}

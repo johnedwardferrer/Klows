@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 function Submit() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant="ghost" block disabled={pending}>
+    <Button type="submit" variant="secondary" block disabled={pending}>
       {pending ? "Logging out…" : "Log out"}
     </Button>
   );
