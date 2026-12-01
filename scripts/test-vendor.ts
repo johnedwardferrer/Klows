@@ -61,9 +61,48 @@ const DOMAIN = "@klows-vendortest.test";
 // Never touch demo accounts: this script deletes every user with DOMAIN at the end.
 if (!DOMAIN.startsWith("@klows-vendortest.")) throw new Error("Unsafe test domain");
 const PASSWORD = `Test-${crypto.randomUUID()}`;
-const TZ = "Asia/Manila";
-const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+const TZ = "Asia/Manila"; // Part 1 (unit tests with fixed times)
+
+// Requests that never got an answer (connection reset, DNS, timeout). supabase-js doesn't
+// throw on these: it returns { error: { message: "TypeError: fetch failed" } }, so a step
+// that ignores its result fails later in a confusing way. Each one is logged here (time,
+// request, low-level cause) and listed at the end.
+const netFailures: string[] = [];
+const loggedFetch: typeof fetch = async (input, init) => {
+  try {
+    return await fetch(input, init);
+  } catch (err) {
+    const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const cause = (err as { cause?: { code?: string; message?: string } }).cause;
+    netFailures.push(
+      `${new Date().toISOString()} ${init?.method ?? "GET"} ${new URL(href).pathname}: ${(err as Error).message}` +
+        (cause ? ` (${cause.code ?? cause.message})` : ""),
+    );
+    throw err;
+  }
+};
+const noSession = { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: loggedFetch } };
 const admin = createClient(url, secretKey, noSession);
+
+// Part 2's stores: a time zone where it is between 9 AM and 3 PM right now, so "today"
+// (orders today, completed today) can't change in the middle of a run. With a fixed
+// Asia/Manila, a run that crossed midnight there (16:00 UTC) failed those checks.
+const ZONES = [
+  "Asia/Manila", "America/New_York", "Europe/London", "America/Los_Angeles", "Asia/Tokyo",
+  "Asia/Kolkata", "Europe/Berlin", "America/Sao_Paulo", "Pacific/Auckland", "Asia/Dubai",
+  "America/Chicago", "Australia/Sydney", "Pacific/Honolulu", "Asia/Bangkok",
+];
+function localHour(now: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const get = (t: string) => Number(parts.find((x) => x.type === t)?.value ?? 0);
+  return get("hour") + get("minute") / 60;
+}
+function midDayZone(now: Date): string {
+  const zone = ZONES.find((z) => localHour(now, z) >= 9 && localHour(now, z) < 15);
+  if (!zone) throw new Error("No test time zone is at mid-day right now");
+  return zone;
+}
+const STORE_TZ = midDayZone(new Date());
 
 let passed = 0;
 let failed = 0;
@@ -260,7 +299,7 @@ async function makeStore(owner: TestUser, name: string) {
         owner_id: owner.id,
         name,
         country_code: "PH",
-        timezone: TZ,
+        timezone: STORE_TZ,
         location: "SRID=4326;POINT(0 0)", // far from every demo store
         pickup_address: "12 Test Street",
         contact_phone: "0900 333 4444",
@@ -303,9 +342,10 @@ async function count(table: string, column: string, notIn: string[]): Promise<nu
 async function listen(client: SupabaseClient, filter?: string) {
   const events: { at: number; payload: { eventType: string; new: Record<string, unknown> } }[] = [];
   let ready!: () => void;
+  const statuses: string[] = [];
   const isReady = new Promise<void>((resolve, reject) => {
     ready = resolve;
-    setTimeout(() => reject(new Error("Realtime did not connect in 15 s")), 15000);
+    setTimeout(() => reject(new Error(`Realtime did not connect in 15 s (channel: ${statuses.join(" > ") || "no status"})`)), 15000);
   });
   const channel = client
     .channel(`test:${Math.random().toString(36).slice(2)}`)
@@ -315,9 +355,28 @@ async function listen(client: SupabaseClient, filter?: string) {
     .on("system", {}, (payload: { extension?: string; status?: string }) => {
       if (payload.extension === "postgres_changes" && payload.status === "ok") ready();
     })
-    .subscribe();
+    .subscribe((status, err) => {
+      statuses.push(err ? `${status}: ${err.message}` : status);
+    });
   await isReady;
   return { events, stop: () => client.removeChannel(channel) };
+}
+
+// Reads until `ok` holds (or 10 s pass) and returns the last value read, so a check waits
+// for the new state instead of assuming it. A read that fails is tried again.
+async function settle<T>(read: () => Promise<T>, ok: (value: T) => boolean, ms = 10_000): Promise<T | undefined> {
+  const end = Date.now() + ms;
+  let last: T | undefined;
+  while (true) {
+    try {
+      last = await read();
+      if (ok(last)) return last;
+    } catch {
+      // network hiccup: read again
+    }
+    if (Date.now() >= end) return last;
+    await sleep(250);
+  }
 }
 
 async function waitFor(fn: () => boolean, ms = 10_000) {
@@ -372,7 +431,7 @@ async function databaseTests() {
 
   console.log("\nThe vendor's store");
   const myA = await loadMyStore(vendorA.client);
-  check("get_my_vendor() returns the vendor's own store", myA?.id === storeA.id && myA?.timezone === TZ);
+  check("get_my_vendor() returns the vendor's own store", myA?.id === storeA.id && myA?.timezone === STORE_TZ);
   check("… with orders today, capacity and open now", myA?.orders_today === 0 && myA?.daily_capacity === 20 && myA?.open_now === true);
   check("a customer has no store", (await loadMyStore(customer.client)) === null);
 
@@ -425,7 +484,7 @@ async function databaseTests() {
   check("the delivery order ends completed", walk.status === "completed");
   check("history has every step, all by the right person", walk.history.map((x) => historyLabel(x, vendorA.id)).join(" | ") === "Order placed by the customer | Accepted by you | Preparing by you | Out for delivery by you | Completed by you", walk.history.map((x) => historyLabel(x, vendorA.id)));
   const afterDone = await loadVendorOrders(vendorA.client);
-  check("it counts as completed today, with its sales", completedToday(afterDone, TZ).some((o) => o.id === o1) && salesToday(afterDone, TZ) === walk.total);
+  check("it counts as completed today, with its sales", completedToday(afterDone, STORE_TZ).some((o) => o.id === o1) && salesToday(afterDone, STORE_TZ) === walk.total);
 
   console.log("\nPickup order: next steps");
   const pickupWalk = otherOrder;
@@ -453,15 +512,21 @@ async function databaseTests() {
   check("a declined order never shows the customer's phone or address", d2?.customer_phone === null && d2?.delivery_address === null);
   const o3 = await order("pickup");
   check("cancel while new is not allowed for the vendor (decline instead)", (await setStatus(vendorA, o3, "cancelled", "Closed")).error?.message === "INVALID_TRANSITION");
-  await setStatus(vendorA, o3, "accepted");
+  const accept3 = await setStatus(vendorA, o3, "accepted");
+  check("the vendor accepts the next order", !accept3.error, accept3.error?.message);
   check("Cancel an accepted order with 'Not enough time' works", !(await setStatus(vendorA, o3, "cancelled", "Not enough time")).error);
   const c3 = await loadMyOrder(customer.client, o3);
   check("the customer sees it cancelled by the vendor, with the reason", c3?.status === "cancelled" && c3.history.at(-1)?.reason === "Not enough time" && c3.history.at(-1)?.changed_by === vendorA.id);
   const o4 = await order("pickup");
-  await setStatus(customer, o4, "cancelled");
-  const c4 = await loadVendorOrder(vendorA.client, o4);
-  check("a customer's cancel shows as 'Cancelled by the customer'", !!c4 && historyLabel(c4.history.at(-1)!, vendorA.id) === "Cancelled by the customer");
-  const myAfter = await loadMyStore(vendorA.client);
+  const cancel4 = await setStatus(customer, o4, "cancelled");
+  check("the customer cancels their new order", !cancel4.error, cancel4.error?.message);
+  const c4 = await settle(() => loadVendorOrder(vendorA.client, o4), (o) => o?.status === "cancelled");
+  check(
+    "a customer's cancel shows as 'Cancelled by the customer'",
+    c4?.status === "cancelled" && historyLabel(c4.history.at(-1)!, vendorA.id) === "Cancelled by the customer",
+    c4 ? { status: c4.status, last: c4.history.at(-1) } : c4,
+  );
+  const myAfter = await settle(() => loadMyStore(vendorA.client), (st) => st?.orders_today === 2);
   check("declined and cancelled orders don't count toward today's limit (2 of 5 count)", myAfter?.orders_today === 2, myAfter?.orders_today);
 
   console.log("\nProducts");
@@ -486,7 +551,8 @@ async function databaseTests() {
   check("the Available switch turns a product off", off.data?.[0]?.is_available === false);
   const blocked = await customer.client.rpc("place_order", { p_vendor_id: storeA.id, p_fulfillment: "pickup", p_items: [{ product_id: tea.id, qty: 1 }] });
   check("… and customers can't order it (PRODUCT_UNAVAILABLE)", blocked.error?.message === "PRODUCT_UNAVAILABLE", blocked.error?.message);
-  await vendorA.client.from("products").update({ is_available: true }).eq("id", tea.id);
+  const backOn = await vendorA.client.from("products").update({ is_available: true }).eq("id", tea.id).select("id");
+  check("the Available switch turns it back on", !backOn.error && backOn.data?.length === 1, backOn.error?.message);
   const removed = await vendorA.client.from("products").delete().eq("id", turonId).select("id");
   check("the vendor removes a product", removed.data?.length === 1);
   const oldOrderItems = await admin.from("order_items").select("name").eq("order_id", o1);
@@ -522,15 +588,18 @@ async function databaseTests() {
   check("the vendor switches the store off", closeA.data?.length === 1);
   const closedTry = await customer.client.rpc("place_order", { p_vendor_id: storeA.id, p_fulfillment: "pickup", p_items: [{ product_id: rice.id, qty: 1 }] });
   check("… and customers can't order (STORE_CLOSED)", closedTry.error?.message === "STORE_CLOSED");
-  await vendorA.client.from("vendors").update({ is_open: true }).eq("owner_id", vendorA.id);
+  const reopen = await vendorA.client.from("vendors").update({ is_open: true }).eq("owner_id", vendorA.id).select("id");
+  check("the vendor switches the store back on", !reopen.error && reopen.data?.length === 1, reopen.error?.message);
   const bOnA = await vendorB.client.from("vendors").update({ is_open: false }).eq("id", storeA.id).select("id");
   check("another vendor can't switch this store off", !bOnA.error && bOnA.data?.length === 0);
   const zero = await vendorA.client.from("vendors").update({ daily_capacity: 0 }).eq("owner_id", vendorA.id);
   check("orders per day can't be 0", !!zero.error);
-  await vendorA.client.from("vendors").update({ daily_capacity: 2 }).eq("owner_id", vendorA.id);
+  const capTwo = await vendorA.client.from("vendors").update({ daily_capacity: 2 }).eq("owner_id", vendorA.id).select("id");
+  check("the vendor lowers orders per day to 2", !capTwo.error && capTwo.data?.length === 1, capTwo.error?.message);
   const full = await customer.client.rpc("place_order", { p_vendor_id: storeA.id, p_fulfillment: "pickup", p_items: [{ product_id: rice.id, qty: 1 }] });
   check("lowering the limit to today's count makes the store full (FULLY_BOOKED)", full.error?.message === "FULLY_BOOKED", full.error?.message);
-  await vendorA.client.from("vendors").update({ daily_capacity: 20 }).eq("owner_id", vendorA.id);
+  const twenty = await vendorA.client.from("vendors").update({ daily_capacity: 20 }).eq("owner_id", vendorA.id).select("id");
+  check("the vendor raises it back to 20", !twenty.error && twenty.data?.length === 1, twenty.error?.message);
   const details = await vendorA.client
     .from("vendors")
     .update({ name: "Vendor Test Kitchen A2", tagline: "Fresh", offers_delivery: false, delivery_fee: 0, prep_minutes: 45 })
@@ -628,6 +697,10 @@ async function finish() {
     } catch (error) {
       failed++;
       console.error("Cleanup failed:", error);
+    }
+    if (netFailures.length) {
+      console.log(`\nRequests that got no answer (network, not the app): ${netFailures.length}`);
+      for (const f of netFailures) console.log(`  ${f}`);
     }
     console.log(`\n${passed} passed, ${failed} failed`);
     process.exit(failed === 0 ? 0 : 1);

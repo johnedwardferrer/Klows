@@ -45,6 +45,10 @@ Clean UI like a normal food ordering app; nothing fancy.
   hidden customer details, products, photo uploads, open switch, capacity, `set_my_hours`) using
   ONLY its own throwaway stores and users (`@klows-vendortest.test`), deleted afterwards (photos
   too) even on failure. Takes a few minutes. Run it after any vendor screen or order change.
+  Its stores use a time zone where it is mid-day (so "today" can't change mid-run); every
+  write's result is checked; requests that got no answer are listed at the end. Test rule:
+  supabase-js returns a dropped request as `{ error }` (it doesn't throw), so never ignore
+  a result.
 - `npm run test:browse` — runs `scripts/test-browse.ts`: unit tests for the Browse filter rules
   (`src/lib/browse-filters.ts`), then `nearby_vendors` at 1/3/5/10 km and the budget rules on
   throwaway stores placed in the ocean far from the demo stores (`@klows-browsetest.test`),
