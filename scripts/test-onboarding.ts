@@ -22,6 +22,7 @@ import {
   DEFAULT_TIMEZONE,
   countryName,
   countryOptions,
+  countryTimeZones,
   isCountryOption,
   isTimeZoneOption,
   phoneDefaults,
@@ -102,15 +103,20 @@ function unitTests() {
   check("isCountryOption: PH yes, ph / P / EU no", isCountryOption("PH") && !isCountryOption("ph") && !isCountryOption("P") && !isCountryOption("EU"));
   check("the time zone list has Asia/Manila", timeZoneOptions().includes("Asia/Manila"));
   check("isTimeZoneOption: Asia/Tokyo yes, Mars/Base no", isTimeZoneOption("Asia/Tokyo") && !isTimeZoneOption("Mars/Base"));
+  check("countryTimeZones: PH uses Asia/Manila, US doesn't", countryTimeZones("PH")?.includes("Asia/Manila") === true && countryTimeZones("US")?.includes("Asia/Manila") === false, countryTimeZones("PH"));
   const pd = (tz: string | undefined, langs: string[]) => {
     const p = phoneDefaults(tz, langs);
     return `${p.timezone} ${p.country_code}`;
   };
   check("phone in Tokyo with ja-JP -> Asia/Tokyo, JP", pd("Asia/Tokyo", ["ja-JP"]) === "Asia/Tokyo JP", pd("Asia/Tokyo", ["ja-JP"]));
-  check("phone with an unknown zone -> Asia/Manila", pd("Mars/Base", ["en-PH"]) === "Asia/Manila PH");
-  check("no time zone at all -> Asia/Manila", pd(undefined, ["en-US"]) === "Asia/Manila US");
+  check("phone with an unknown zone -> Asia/Manila, Philippines", pd("Mars/Base", ["en-US"]) === "Asia/Manila PH");
+  check("English (US) on a phone set to Asia/Manila -> Philippines", pd("Asia/Manila", ["en-US", "en"]) === "Asia/Manila PH", pd("Asia/Manila", ["en-US", "en"]));
+  check("English (US) on a phone in New York -> United States", pd("America/New_York", ["en-US"]) === "America/New_York US", pd("America/New_York", ["en-US"]));
+  check("English (US) on a phone in Tokyo -> Philippines (no match)", pd("Asia/Tokyo", ["en-US"]) === "Asia/Tokyo PH");
+  check("no time zone at all -> Asia/Manila, Philippines", pd(undefined, ["en-US"]) === "Asia/Manila PH");
   check("a language with no region (fil, en) -> Philippines", pd("Asia/Manila", ["fil", "en"]) === "Asia/Manila PH");
-  check("first language with a region wins (en, en-GB) -> GB", pd("Europe/London", ["en", "en-GB"]) === "Europe/London GB");
+  check("the first language whose country matches wins (en-US, en-GB in London) -> GB", pd("Europe/London", ["en-US", "en-GB"]) === "Europe/London GB");
+  check("fil-PH in Manila -> Philippines", pd("Asia/Manila", ["fil-PH"]) === "Asia/Manila PH");
   check("a region that isn't a country (en-419, en-XX) -> Philippines", pd("Asia/Manila", ["en-419"]) === "Asia/Manila PH" && pd("Asia/Manila", ["en-XX"]) === "Asia/Manila PH");
   check("a broken language tag -> Philippines", pd("Asia/Manila", ["!!"]) === "Asia/Manila PH");
 

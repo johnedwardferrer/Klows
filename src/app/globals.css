@@ -195,6 +195,21 @@ body {
 .mk--off {
   --c: var(--color-muted);
 }
+/* Opening-hours time inputs (HoursEditor): two fit side by side at 360 px with the full
+   "09:00 AM" showing. Chrome's clock icon and its padding are trimmed; tapping the field
+   still opens the phone's time picker. */
+.time-field::-webkit-datetime-edit {
+  padding: 0;
+}
+.time-field::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+.time-field::-webkit-calendar-picker-indicator {
+  margin-inline-start: 2px;
+  padding: 0;
+  width: 14px;
+  height: 14px;
+}
 /* The vendor's own store pin in the map pin picker (Step 13). */
 .mk.is-pin {
   --c: var(--color-primary);

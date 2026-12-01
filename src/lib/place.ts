@@ -91,25 +91,45 @@ export function placeLine(countryCode: string, tz: string): string {
   return `${countryName(countryCode)} · ${timeZoneLabel(tz)}`;
 }
 
-// Starting values for a new store: the phone's time zone and the region of its first
-// language with one ("en-PH" -> PH), each only when it is a valid option; otherwise
-// Asia/Manila and the Philippines.
+// The time zones a country uses ("US" -> America/New_York, ...), from Intl. Newer browsers
+// have getTimeZones(), older ones the timeZones getter, some (Firefox) neither -> null.
+export function countryTimeZones(code: string): string[] | null {
+  try {
+    const loc = new Intl.Locale(`und-${code}`) as Intl.Locale & {
+      getTimeZones?: () => string[];
+      timeZones?: string[];
+    };
+    const zones = loc.getTimeZones?.() ?? loc.timeZones;
+    return Array.isArray(zones) ? zones : null;
+  } catch {
+    return null;
+  }
+}
+
+// Starting values for a new store. Time zone: the phone's, when it is a valid option,
+// otherwise Asia/Manila. Country: the Philippines, unless one of the phone's languages has a
+// region whose country uses the phone's time zone (so English (US) on a phone set to
+// Asia/Manila stays the Philippines, while en-US + America/New_York gives the US). If the
+// browser can't tell which zones a country uses, it stays the Philippines.
 export function phoneDefaults(
   phoneTimeZone: string | undefined,
   languages: readonly string[] | undefined,
 ): { timezone: string; country_code: string } {
-  const timezone = phoneTimeZone && isTimeZoneOption(phoneTimeZone) ? phoneTimeZone : DEFAULT_TIMEZONE;
+  const validZone = phoneTimeZone && isTimeZoneOption(phoneTimeZone) ? phoneTimeZone : null;
+  const timezone = validZone ?? DEFAULT_TIMEZONE;
   let country_code = DEFAULT_COUNTRY;
-  for (const lang of languages ?? []) {
-    let region: string | undefined;
-    try {
-      region = new Intl.Locale(lang).region;
-    } catch {
-      region = undefined;
-    }
-    if (region) {
-      if (isCountryOption(region)) country_code = region;
-      break;
+  if (validZone) {
+    for (const lang of languages ?? []) {
+      let region: string | undefined;
+      try {
+        region = new Intl.Locale(lang).region;
+      } catch {
+        region = undefined;
+      }
+      if (region && isCountryOption(region) && countryTimeZones(region)?.includes(validZone)) {
+        country_code = region;
+        break;
+      }
     }
   }
   return { timezone, country_code };

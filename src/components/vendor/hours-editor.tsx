@@ -23,7 +23,7 @@ export function HoursEditor({ ranges, onChange }: { ranges: HoursRange[]; onChan
               {list.length === 0 && <span className="text-[14px] text-muted">Closed</span>}
             </div>
             {list.map(({ r, i }) => (
-              <div key={i} className="mt-2 flex items-center gap-2">
+              <div key={i} className="mt-2 flex items-center gap-1.5">
                 <TimeInput
                   label={`${DAY_NAMES[day]} opens`}
                   value={r.opens}
@@ -41,7 +41,7 @@ export function HoursEditor({ ranges, onChange }: { ranges: HoursRange[]; onChan
                   type="button"
                   aria-label={`Remove ${DAY_NAMES[day]} ${r.opens} to ${r.closes}`}
                   onClick={() => onChange(ranges.filter((_, j) => j !== i))}
-                  className="grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
+                  className="-mr-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
                 >
                   <Icon name="x" />
                 </button>
@@ -78,7 +78,7 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
       value={value}
       required
       onChange={(e) => onChange(e.target.value)}
-      className="min-h-11 w-full min-w-0 flex-1 rounded-btn border-[1.5px] border-line bg-bg px-2 text-[15px] outline-none focus:border-primary focus:ring-4 focus:ring-primary-soft"
+      className="time-field min-h-11 w-full min-w-0 flex-1 rounded-btn border-[1.5px] border-line bg-bg px-2 text-[15px] tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-primary-soft"
     />
   );
 }

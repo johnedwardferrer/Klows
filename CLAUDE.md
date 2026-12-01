@@ -338,10 +338,14 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   GPS"), full screen so the map never fights with scrolling the form; the same picker is in
   the Store tab's Location card. Country and time zone show as one line "Philippines ·
   Manila time" with a "Change" link to two pickers (`PlaceLine`,
-  `src/components/vendor/place-picker.tsx`; rules in `src/lib/place.ts`). They start from the
-  phone (its time zone; the region of its first language with one, e.g. `en-PH`) only when
-  that is a valid option, otherwise Asia/Manila and the Philippines. These are form starting
-  values only; every rule uses the store's saved time zone.
+  `src/components/vendor/place-picker.tsx`; rules in `src/lib/place.ts`). Time zone starts as
+  the phone's when it is a valid option, else Asia/Manila. Country starts as the Philippines,
+  unless one of the phone's languages has a region whose country uses the phone's time zone
+  (`countryTimeZones()`, from Intl): English (US) on a phone set to Asia/Manila stays the
+  Philippines; en-US + America/New_York gives the US; a browser that can't tell (Firefox)
+  stays the Philippines. These are form starting values only; every rule uses the store's
+  saved time zone. The hours editor's time inputs (`.time-field` in `globals.css`) are
+  trimmed so "10:00 AM – 07:00 PM" shows in full at 360 px.
 - **Account editing (Step 13)**: both roles edit name, mobile number and address and change
   their password (`AccountForms`, `src/components/account/account-forms.tsx`; checks in
   `src/lib/account.ts`; writes in `src/lib/account-server.ts`, called by `saveAccount` /
