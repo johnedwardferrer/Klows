@@ -100,7 +100,8 @@ Clean UI like a normal food ordering app; nothing fancy.
 
 ## Roles
 
-- `customer` and `vendor`, stored in `profiles.role`. No admin.
+- `customer` and `vendor`, stored in `profiles.role`. No admin yet (Step 17 adds one admin
+  account; see "Milestone 2 rules").
 - After login: customers go to `/home`, vendors go to `/vendor`.
 - `proxy.ts` protects routes: `/vendor/*` for vendors only; customer pages for customers only.
   Public pages: `/`, `/login`, `/signup` (logged-in users are sent to their home). Rules live in
@@ -535,8 +536,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 ## Out of scope
 
-Payments, GCash, riders, live delivery tracking, SMS, email alerts, admin panel, AI features,
-custom orders, native apps.
+Payments, GCash, riders, live delivery tracking, SMS, email alerts, full admin panel (only the
+small admin area from Step 17), AI features, custom orders, native apps.
 
 ## Milestone 2 roadmap
 
@@ -558,9 +559,16 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   account editing and password change for both roles.
 - **Step 14 — Order chat**: text chat inside an order between its customer and vendor.
 - **Step 15 — Notifications**: in-app first (bell, toasts, new-order sound for vendors);
-  push optional (Step 15b, after Step 16).
-- **Step 16 — Photos, test cases, user guide**: real product photos in the seed,
+  push optional (Step 15b, after Step 19).
+- **Step 16 — Favorites and delivery area**: customers save favorite stores; each vendor sets
+  how far they deliver, checked in `place_order()`.
+- **Step 17 — Reports and a small admin area**: users report fake stores, reviews or orders; one
+  admin account hides or suspends them. Not a full admin panel.
+- **Step 18 — Privacy notice, consent, delete account**: Data Privacy Act of 2012 (RA 10173).
+- **Step 19 — Photos, test cases, user guide** (always last): real product photos in the seed,
   `docs/test-cases.md`, `docs/user-guide.md`, updated demo checklist.
+- **Step 20 — Account safety** (optional, after Step 19 and 15b): CAPTCHA, email confirmation,
+  order limits.
 - **Possible later step (not in scope now) — Pre-orders (order now for later today)**: let a
   customer order while the store is outside its hours (e.g. at 8 AM for 12 PM when it opens at
   10 AM). Today every order needs the store open right now (decided in Step 10); allowing this
@@ -578,6 +586,14 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   seeded demo vendors or customers.
 - **Notifications are created only by database triggers**, never inserted from the browser.
   A user sees only their own notifications.
+- **Admin**: the `admin` role is set only by the seed script or SQL, never at sign-up or through
+  profile updates. Every admin action goes through a database function and is logged.
+- **Delivery area**: each vendor's delivery area is checked in `place_order()`.
+- **Counts stay private**: favorite counts and order counts are never shown to customers.
+- **Privacy**: follow the Data Privacy Act of 2012 (RA 10173): consent at sign-up, a privacy
+  page, account deletion. Collect only what the app needs.
+- **Feature freeze**: the feature list is frozen. Anything new goes under future work (like
+  "Possible later step" above), not into the app.
 
 ## How to work in this repo
 

@@ -143,6 +143,46 @@ By hand: in Supabase Auth settings set the Site URL to your Vercel link; run `np
 Same as Milestone 1: one step per session. Run `/clear`, turn on plan mode, paste the prompt,
 read the plan, then let it build. Commit and push after every step that passes its check.
 
+Milestone 2 adds what every food app has (filters, reviews, recommendations, chat, notifications) and what makes Klows different (budget filter, "can serve you", sales outside Klows). Each step takes about 1 to 2 days; chat takes 2 to 3.
+
+| Step | What | Kind |
+| --- | --- | --- |
+| 9 | Browse filters, budget, distance radius with a map circle | Standard + unique |
+| 10 | Can serve you: ASAP or a time, "Ready by", sold outside Klows | Unique to Klows |
+| 10b | Product options: size, sugar level, add-ons | Standard |
+| 11 | Ratings and reviews | Standard |
+| 12 | Recommendations and vendor analytics | Standard |
+| 13 | Vendor onboarding and account editing | Needed for real vendors |
+| 14 | Order chat | Standard |
+| 15 | Notifications: bell, toasts, new-order sound (push optional) | Standard |
+| 16 | Favorites and a delivery area for each vendor | Standard + hyperlocal |
+| 17 | Reports and a small admin area | Trust and safety |
+| 18 | Privacy notice, consent, delete account | Data Privacy Act |
+| 19 | Food photos, test cases, user guide | Polish |
+| 20 | Account safety: CAPTCHA, email confirmation, order limits | Optional |
+
+---
+
+## First: update CLAUDE.md (5 minutes)
+
+`CLAUDE.md` still lists reviews and chat as out of scope, so Claude Code would push back. Paste this before Step 9:
+
+```text
+Read CLAUDE.md. We are starting Milestone 2. Update CLAUDE.md only, no code changes:
+- Remove ratings/reviews and chat from "Out of scope". Keep these out of scope: payments, GCash,
+  riders, live delivery tracking, SMS, email alerts, admin panel, AI features.
+- Add a "Milestone 2 roadmap" section: Step 9 Browse filters, budget, radius; Step 10 Can serve you;
+  Step 11 Ratings and reviews; Step 12 Recommendations and vendor analytics; Step 13 Vendor
+  onboarding and account; Step 14 Order chat; Step 15 Notifications
+  (in-app first, push optional); Step 16 Photos, test cases, user guide.
+- Add these rules: a review only from the customer of a completed order, one per order; chat only
+  inside an order, between that customer and that vendor, text only, closed 24 hours after the order
+  ends; recommendations use plain SQL counts and averages, no AI; every new table has RLS; tests use
+  only throwaway data, never the seeded vendors; notifications are created only by database
+  triggers, and a user sees only their own.
+Commit "Docs: Milestone 2 scope" and push.
+```
+
 ---
 
 ## Step 9 — Browse filters, budget, and radius
@@ -166,7 +206,7 @@ Read CLAUDE.md. Step 9: better filtering on Browse (list and map use the same fi
 Show me the plan first.
 ```
 
-**Done when:** on your phone, choosing 1 km shrinks the circle and the list; a ₱100 budget hides stores and food above it; nothing is cut off.
+- **Done when:** on your phone, choosing 1 km shrinks the circle and the list; a ₱100 budget hides stores and food above it; nothing is cut off.
 
 ---
 
@@ -175,8 +215,7 @@ Show me the plan first.
 The idea: show only vendors who can really make your order at the time you want it, counting their sales outside Klows too.
 
 ```text
-Read CLAUDE.md. Step 10: "Can serve you". Use each vendor's own time zone as CLAUDE.md says, never a
-hardcoded zone (all seeded vendors are Asia/Manila).
+Read CLAUDE.md. Step 10: "Can serve you". Use each vendor's own time zone as CLAUDE.md says, never a hardcoded zone (all seeded vendors are Asia/Manila).
 - The customer picks when they want the food: "ASAP" (default) or a time today in 15-minute steps.
   Show the choice in the Home and Browse header and at checkout.
 - For each vendor, earliest ready time = now + prep_minutes (+15 minutes for delivery).
@@ -193,18 +232,17 @@ hardcoded zone (all seeded vendors are Asia/Manila).
 Show me the plan first.
 ```
 
-**Done when:** picking a time too soon for a vendor's prep time moves it to "Can't serve" with the reason; tapping "Sold outside Klows" until the limit marks the vendor full on the customer phone.
+- **Done when:** picking a time too soon for a vendor's prep time moves it to "Can't serve" with the reason; tapping "Sold outside Klows" until the limit marks the vendor full on the customer phone.
 
 ---
 
 ## Step 10b — Product options
 
-Customers choose a size, sugar level, or add-ons, like on Grab and Foodpanda. Do it right after Step 10, because both change place_order(), and before Step 11, so the seeded past orders include options. About 1.5 to 2 days.
+Customers choose a size, sugar level, or add-ons, like on Grab and Foodpanda. Do it right after Step 10, because both change `place_order()`, and before Step 11, so the seeded past orders include options. About 1.5 to 2 days.
 
 ```text
 Read CLAUDE.md. Step 10b: product options (like size, sugar level, add-ons). First add
 "Step 10b Product options" to the roadmap in CLAUDE.md and docs/prompts.md.
-
 - Tables: option_groups (product_id, name, kind 'one' or 'many', required, max_choices for 'many',
   sort_order) and options (group_id, name, extra_price >= 0, is_available, sort_order).
   RLS: anyone signed in can read; only the product's vendor can change them.
@@ -227,9 +265,8 @@ Read CLAUDE.md. Step 10b: product options (like size, sugar level, add-ons). Fir
 Show me the plan first.
 ```
 
-**Done when:** an iced coffee with Large and an extra shot shows the right price in the cart and on the order; the vendor phone shows those options on the order; ordering without a required choice is blocked with a clear message.
-
-If time runs out: skip options and add only a "Note for this item" box (for example "less sugar"); it takes about an hour.
+- **Done when:** an iced coffee with Large and an extra shot shows the right price in the cart and on the order; the vendor phone shows those options on the order; ordering without a required choice is blocked with a clear message.
+- **If time runs out:** skip options and add only a "Note for this item" box (for example "less sugar"); it takes about an hour.
 
 ---
 
@@ -251,7 +288,7 @@ Read CLAUDE.md. Step 11: ratings and reviews.
 - Tests with throwaway data only. Commit before and after, push. Show me the plan first.
 ```
 
-**Done when:** after a completed order, the customer leaves 5 stars and a comment, the vendor replies, and both show on the storefront.
+- **Done when:** after a completed order, the customer leaves 5 stars and a comment, the vendor replies, and both show on the storefront.
 
 ---
 
@@ -271,7 +308,7 @@ Read CLAUDE.md. Step 12: recommendations and analytics, using plain SQL counts a
 - Tests with throwaway data only. Commit before and after, push. Show me the plan first.
 ```
 
-**Done when:** Home shows the four sections with real numbers, and the vendor Insights screen matches the orders in the database.
+- **Done when:** Home shows the four sections with real numbers, and the vendor Insights screen matches the orders in the database.
 
 ---
 
@@ -288,7 +325,7 @@ Read CLAUDE.md. Step 13: let new vendors set up a store, and let everyone edit t
 - Tests with throwaway data only. Commit before and after, push. Show me the plan first.
 ```
 
-**Done when:** a brand-new vendor signs up on a phone, sets up a store with a map pin, and that store appears for a nearby customer.
+- **Done when:** a brand-new vendor signs up on a phone, sets up a store with a map pin, and that store appears for a nearby customer.
 
 ---
 
@@ -311,7 +348,7 @@ Read CLAUDE.md. Step 14: order chat between the customer and the vendor of one o
   Commit before and after, push. Show me the plan first.
 ```
 
-**Done when:** on two phones, a message from the customer appears on the vendor phone within a few seconds with an unread badge, and the reply comes back the same way.
+- **Done when:** on two phones, a message from the customer appears on the vendor phone within a few seconds with an unread badge, and the reply comes back the same way.
 
 ---
 
@@ -340,15 +377,14 @@ Read CLAUDE.md. Step 15: in-app notifications for customers and vendors. No push
   notifications). Check at 360 px. Commit before and after, push. Show me the plan first.
 ```
 
-**Done when:** on two phones, the customer places an order and the vendor phone beeps and shows the bell count within a few seconds; the vendor taps Accept and the customer gets a toast; tapping a notification opens that order.
-
-**Demo tip:** after logging in on the vendor phone, tap the screen once so the browser allows the sound.
+- **Done when:** on two phones, the customer places an order and the vendor phone beeps and shows the bell count within a few seconds; the vendor taps Accept and the customer gets a toast; tapping a notification opens that order.
+- **Demo tip:** after logging in on the vendor phone, tap the screen once so the browser allows the sound.
 
 ---
 
 ## Optional: Step 15b — Push notifications
 
-Do this last, after Step 16, and only if you have time. Push alerts arrive even when Klows is closed. Android Chrome supports them. On iPhone they work only after the user taps Share → Add to Home Screen and opens Klows from there (iOS 16.4 or later). For the demo, use an Android phone as the vendor.
+Do this last, after Step 19, and only if you have time. Push alerts arrive even when Klows is closed. Android Chrome supports them. On iPhone they work only after the user taps Share → Add to Home Screen and opens Klows from there (iOS 16.4 or later). For the demo, use an Android phone as the vendor.
 
 ```text
 Read CLAUDE.md. Step 15b: web push notifications, so alerts arrive when Klows is closed.
@@ -368,27 +404,135 @@ Ask before adding the web-push package.
 - Commit before and after, push. Show me the plan first.
 ```
 
-By hand: add the new env vars in Vercel, and create the database webhook in Supabase (the plan will say how).
-
-**Done when:** on an Android phone with Klows closed, a new order shows as a phone notification, and tapping it opens the order.
+- **By hand:** add the new env vars in Vercel, and create the database webhook in Supabase (the plan will say how).
+- **Done when:** on an Android phone with Klows closed, a new order shows as a phone notification, and tapping it opens the order.
 
 ---
 
-## Step 16 — Food photos, test cases, user guide
+## Step 16 — Favorites and a delivery area
+
+A home cook won't ride 10 km for one order, so each vendor sets how far they deliver. Favorites is the heart button every food app has.
+
+```text
+Read CLAUDE.md. Step 16: favorites, and a delivery area for each vendor.
+Favorites:
+- favorites table (customer_id, vendor_id, created_at, unique pair). RLS: a customer reads, adds and
+  removes only their own.
+- A heart button (44 px, filled when saved) on store cards, the storefront and the map preview.
+  Home: a "Your favorites" row right after "Order again", hidden when empty. Account: a Favorites list.
+- Favorite counts are private: never shown to customers or returned by public functions.
+Delivery area:
+- vendors.delivery_radius_km (1 to 10, default 3). Setup page and Store tab: "I deliver within X km",
+  shown only when delivery is on. Seed a believable radius for each vendor.
+- Orders save the customer's delivery location (the location they chose: GPS, pin, or default).
+  The vendor sees it only after accepting, like the address.
+- Customers outside the area see "Pickup only for your location" on the store, and delivery at
+  checkout is disabled with that reason. The "Offers delivery" filter counts only vendors that
+  deliver to the customer's location.
+- place_order() checks the distance from the store to the delivery location in the database, with a
+  new error code OUTSIDE_DELIVERY_AREA and a clear message.
+- Tests with throwaway data only. Check at 360 px. Commit before and after, push.
+Show me the plan first.
+```
+
+- **Done when:** a customer 5 km from a vendor with a 3 km area sees "Pickup only" and can't choose delivery; tapping the heart adds the store to "Your favorites" on Home.
+
+---
+
+## Step 17 — Reports and a small admin area
+
+Users report fake stores, reviews or orders, and one admin account can hide or suspend them. This is the answer to "how do you handle dummy accounts?" without paying for SMS. It's not a full admin panel.
+
+```text
+Read CLAUDE.md. Step 17: reporting and a small admin area. Not a full admin panel.
+- Role 'admin' in profiles.role. It can be set only by the seed script or SQL, never at sign-up or
+  through a profile update. Seed one admin: admin@klows.test. After login, admins go to /admin;
+  proxy.ts protects /admin.
+- reports table: reporter_id, target_type (store, review, order, user), target_id, reason (Fake
+  account, Spam, Abusive, Unsafe food, No-show, Other), note (max 500), status (open, resolved,
+  dismissed), admin_note, created_at, resolved_at, resolved_by. One open report per reporter per
+  target. RLS: a user creates and reads only their own reports; admins read all.
+- Report button: customers on a store and on their own order; vendors on a review of their store
+  and on their own order. A user can only report what they can see. After sending: "Thanks, we'll
+  look into it."
+- /admin: open reports first, each with what was reported and a link to it. Actions only through
+  database functions that check the admin role inside: hide or unhide a review, suspend or
+  unsuspend a store, suspend or unsuspend an account, dismiss with a note. Every action is saved
+  in admin_actions (admin_id, action, target, note, created_at).
+- Effects, enforced in the database: hidden reviews don't show and don't count in ratings;
+  suspended stores don't appear in nearby_vendors() and place_order() refuses them; a suspended
+  account can't place orders, send messages, or write reviews, and sees "Your account is suspended"
+  after login.
+- Tests with throwaway data only, including that a customer or vendor can't call admin functions or
+  make themselves admin. Check at 360 px. Commit before and after, push. Show me the plan first.
+```
+
+- **Done when:** on phone A a vendor reports a review; on phone B the admin hides it; the review disappears from the storefront and the rating updates.
+
+---
+
+## Step 18 — Privacy notice, consent, and delete account
+
+Klows collects names, phone numbers, addresses and locations, so the Data Privacy Act of 2012 (RA 10173) applies. Panels often ask about it.
+
+```text
+Read CLAUDE.md. Step 18: privacy notice, consent, and account deletion (Data Privacy Act of 2012,
+RA 10173). Plain, short English.
+- /privacy page: what Klows stores, why, who sees it (vendors see phone and address only after
+  accepting), how long it is kept, and how to delete your account. Check the code and database to
+  describe exactly what is stored; don't guess. Link it from sign-up, Account, and the landing page.
+- Sign-up: an unticked, required "I agree to the Privacy Notice" checkbox. Save the consent time
+  and the notice version on the profile.
+- "Delete my account" in Account for both roles, with a confirm screen that asks for the password.
+  It runs on the server only. Blocked while the user has active orders. Otherwise: remove the
+  profile details, favorites, and saved data; show "Deleted user" on their past orders, reviews and
+  messages; for a vendor, remove the store from the map and delete its product photos; then delete
+  the login. Past orders stay for the other side's records, without personal details.
+- Tests with throwaway users only. Commit before and after, push. Show me the plan first.
+```
+
+- **Done when:** a throwaway account signs up with consent, completes an order, then deletes itself, and the vendor still sees that order from "Deleted user".
+
+---
+
+## Step 19 — Food photos, test cases, user guide (always last)
 
 For photos, the best choice is your own (cook and shoot a few dishes) or free-licence photos with their credit kept. Put them in `seed/photos/` first.
 
 ```text
-Read CLAUDE.md. Step 16: polish and documents.
+Read CLAUDE.md. Step 19: polish and documents.
 - Photos: upload the images in seed/photos/ to the product-photos bucket in the seed script and link
   them to the matching seeded products. Keep the emoji tile as the fallback. Keep a credits file for
   any photo that is not ours.
 - docs/test-cases.md: a test case for every feature (customer, vendor, filters, can serve you,
-  reviews, recommendations, onboarding, chat, notifications), each with steps, expected result,
-  pass or fail, and the date, run on Chrome on Android and on a desktop.
-- docs/user-guide.md: short guides for customers and vendors, with screenshots.
+  product options, reviews, recommendations, onboarding, chat, notifications, favorites, delivery
+  area, reports and admin, privacy and account deletion), each with steps, expected result, pass or
+  fail, and the date, run on Chrome on Android and on a desktop.
+- docs/user-guide.md: short guides for customers, vendors, and the admin, with screenshots.
 - Update docs/demo-checklist.md with the new features.
 - Commit before and after, push. Show me the plan first.
 ```
 
-**Done when:** seeded products show real photos, and every test case has a pass or fail result with a date.
+- **Done when:** seeded products show real photos, and every test case has a pass or fail result with a date.
+
+---
+
+## Optional: Step 20 — Account safety
+
+Only after Step 19 and the push step, if time allows. Don't turn these on before the two-phone demo: email confirmation and CAPTCHA slow down logging in. Seeded accounts are not affected.
+
+```text
+Read CLAUDE.md. Step 20 (optional): account safety.
+- Cloudflare Turnstile CAPTCHA on sign-up and login, using Supabase Auth's built-in CAPTCHA support.
+  Keys as env vars. Ask before adding any package.
+- Email confirmation for new sign-ups through a custom SMTP sender (for example Resend). Seeded
+  @klows.test accounts stay confirmed. A clear "Check your email" screen with a resend button.
+- A customer can have at most 2 pending orders at a time, checked in place_order() with a new
+  error code and a clear message.
+- A vendor can block a customer from an order. A blocked customer can't order from that store
+  (checked in place_order()); the vendor can unblock from their account page.
+- Tests with throwaway data only. Commit before and after, push. Show me the plan first.
+```
+
+- **By hand:** create the Turnstile keys and the SMTP sender, and turn both on in Supabase Auth settings (the plan will say where).
+- **Done when:** a new sign-up needs the CAPTCHA and the email link; a third pending order is refused; a blocked customer can't order from that store.
