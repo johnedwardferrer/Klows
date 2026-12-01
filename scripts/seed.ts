@@ -488,6 +488,7 @@ async function createPastOrders(
         note: null,
         created_at: iso(t0),
         updated_at: iso(completed),
+        ended_at: iso(completed),
         requested_at: null,
       },
       items: lines.map((l) => ({ product_id: l.id, name: l.name, price: l.unit, qty: l.qty, options: l.options })),

@@ -15,6 +15,7 @@ import { isActive, loadMyOrder, orderHeadline, paymentText, timeline, type Track
 import { createClient } from "@/lib/supabase/client";
 import { cancelOrder } from "../actions";
 import { RateCard } from "./rate-card";
+import { ChatButton } from "@/components/chat/chat-button";
 
 const card = "rounded-card bg-surface p-4 shadow-card";
 
@@ -23,10 +24,12 @@ export function OrderTracker({
   initial,
   viewerId,
   placed,
+  hasMessages,
 }: {
   initial: TrackedOrder;
   viewerId: string;
   placed: boolean;
+  hasMessages: boolean;
 }) {
   const [order, setOrder] = useState(initial);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -144,6 +147,15 @@ export function OrderTracker({
             <Detail label="Wanted">{requestedText(order.requested_at, order.timezone)}</Detail>
             <Detail label="Placed">{formatDateTime(order.created_at, order.timezone)}</Detail>
           </dl>
+          <div className="mt-4 empty:hidden">
+            <ChatButton
+              orderId={order.id}
+              href={`/orders/${order.id}/chat`}
+              label={`Chat with ${order.vendor_name}`}
+              order={order}
+              hasMessages={hasMessages}
+            />
+          </div>
         </section>
 
         <section className={card}>

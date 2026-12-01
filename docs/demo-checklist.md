@@ -70,3 +70,19 @@ store in the database: delete that user in Supabase (Authentication → Users) a
         orders").
 22. [ ] B: Store tab, "Your account": change the phone number, Save details. Change password
         works with the right current password; a wrong one says "Your current password is wrong."
+
+## Order chat (Step 14)
+
+A on `customer@klows.test`, B on `lorna@klows.test`. A places a new delivery order at Ate
+Lorna's (as in steps 3–4); B accepts it.
+
+23. [ ] A: on the order page, tap "Chat with Ate Lorna's Homemade Meals". Type "Less spicy
+        please", tap Send. The text box stays right above the keyboard.
+24. [ ] B: within a few seconds the Orders tab shows a badge and the order card shows "1 new".
+        Open the order, tap "Chat with customer": the message is there. On A, "Seen" appears
+        under the message.
+25. [ ] B: tap the quick reply "On the way" (it goes into the box; nothing is sent yet), tap
+        Send. A sees it within a few seconds. (If A is on the Orders list instead, the Orders
+        tab shows a badge.)
+26. [ ] B: finish the order (Start preparing, Out for delivery, Completed). Both can still
+        send; under the box: "You can send messages until …" (24 hours after it ended).

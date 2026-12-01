@@ -4,6 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TopBar } from "@/components/ui/top-bar";
 import { requireRole } from "@/lib/auth/require-role";
+import { chatHasMessages } from "@/lib/chat";
 import { parseOrderId } from "@/lib/orders";
 import { loadVendorOrder, type VendorOrderDetail } from "@/lib/vendor-orders";
 import { VendorOrderView } from "./order-view";
@@ -17,8 +18,13 @@ export default async function VendorOrderPage({ params }: { params: Promise<{ id
   if (!orderId) return <NotFound />;
 
   let order: VendorOrderDetail | null;
+  let hasMessages: boolean;
   try {
-    order = await loadVendorOrder(supabase, orderId);
+    [order, hasMessages] = await Promise.all([
+      loadVendorOrder(supabase, orderId),
+      // Only decides whether a closed chat still shows "View chat": never fail the page.
+      chatHasMessages(supabase, orderId).catch(() => true),
+    ]);
   } catch (err) {
     console.error("Loading the vendor order failed:", err);
     return (
@@ -41,7 +47,7 @@ export default async function VendorOrderPage({ params }: { params: Promise<{ id
   }
   // vendor_orders() returns only this vendor's orders: someone else's looks like a missing one.
   if (!order) return <NotFound />;
-  return <VendorOrderView initial={order} />;
+  return <VendorOrderView initial={order} hasMessages={hasMessages} />;
 }
 
 function NotFound() {

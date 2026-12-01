@@ -7,20 +7,29 @@ import { createClient } from "@/lib/supabase/client";
 // Backup refresh while the page is open (phones sleep and sockets drop).
 const POLL_MS = 10_000;
 
-// Live updates for order screens (CLAUDE.md "Live updates"): Supabase Realtime on `orders`
-// (RLS sends only your own orders; hidden columns are not sent), PLUS a refresh every
-// 10 seconds and when the page becomes visible again. Every event just means "refetch".
+// A table to listen to, optionally filtered ("id=eq.1001", "order_id=eq.1001").
+export type LiveSource = { table: "orders" | "messages"; filter?: string };
+
+// Live updates (CLAUDE.md "Live updates"): Supabase Realtime on the given tables (RLS sends
+// only rows you may read; hidden columns are not sent), PLUS a refresh every 10 seconds and
+// when the page becomes visible again. Every event just means "refetch".
 // Returns true once Realtime has confirmed the subscription (the channel's `system`
 // message with extension postgres_changes and status ok).
-// Pass orderId to listen to one order only. Used by customer and vendor screens.
-export function useLiveOrders(refetch: () => unknown, orderId?: number): boolean {
+export function useLive(refetch: () => unknown, sources: LiveSource[]): boolean {
   const latest = useRef(refetch);
   useEffect(() => {
     latest.current = refetch;
   });
   const [live, setLive] = useState(false);
+  // A stable key, so a new array with the same sources doesn't rejoin.
+  const key = sources.map((s) => `${s.table}:${s.filter ?? ""}`).join("|");
 
   useEffect(() => {
+    const list: LiveSource[] = key.split("|").map((part) => {
+      const [table, ...rest] = part.split(":");
+      const filter = rest.join(":");
+      return { table: table as LiveSource["table"], ...(filter ? { filter } : {}) };
+    });
     const run = () => {
       latest.current();
     };
@@ -38,13 +47,15 @@ export function useLiveOrders(refetch: () => unknown, orderId?: number): boolean
       .catch((err) => console.warn("Realtime auth failed; using the 10-second refresh.", err))
       .then(() => {
         if (stopped) return;
-        channel = supabase
-          .channel(`orders:${orderId ?? "mine"}:${Math.random().toString(36).slice(2)}`)
-          .on(
+        let ch = supabase.channel(`live:${key}:${Math.random().toString(36).slice(2)}`);
+        for (const s of list) {
+          ch = ch.on(
             "postgres_changes",
-            { event: "*", schema: "public", table: "orders", ...(orderId ? { filter: `id=eq.${orderId}` } : {}) },
+            { event: "*", schema: "public", table: s.table, ...(s.filter ? { filter: s.filter } : {}) },
             run,
-          )
+          );
+        }
+        channel = ch
           .on("system", {}, (payload: { extension?: string; status?: string }) => {
             if (payload?.extension !== "postgres_changes") return;
             if (payload?.status === "ok") {
@@ -76,7 +87,12 @@ export function useLiveOrders(refetch: () => unknown, orderId?: number): boolean
       window.removeEventListener("online", run);
       if (channel) supabase.removeChannel(channel);
     };
-  }, [orderId]);
+  }, [key]);
 
   return live;
+}
+
+// Orders only: all of yours, or one order. Used by the customer and vendor order screens.
+export function useLiveOrders(refetch: () => unknown, orderId?: number): boolean {
+  return useLive(refetch, [{ table: "orders", ...(orderId ? { filter: `id=eq.${orderId}` } : {}) }]);
 }

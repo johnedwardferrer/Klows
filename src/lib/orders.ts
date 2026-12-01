@@ -54,6 +54,7 @@ export type CustomerOrder = {
   note: string | null;
   created_at: string;
   updated_at: string;
+  ended_at: string | null; // Step 14: when it became completed, declined or cancelled
   requested_at: string | null; // when the customer wants it; null = ASAP
   items: OrderItem[];
   timezone: string; // the vendor's, for showing times

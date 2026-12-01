@@ -19,6 +19,8 @@ export type Tab = {
 // Bottom tab bar (prototype .tabbar). The active tab is ube.
 export function TabBar({ label, tabs }: { label: string; tabs: Tab[] }) {
   const pathname = usePathname();
+  // Chat screens (Step 14) are full screen: no tab bar under the text box.
+  if (pathname.endsWith("/chat")) return null;
   const isOn = (m: string) => pathname === m || pathname.startsWith(`${m}/`);
   // The most specific match wins, so "/vendor" (Dashboard) isn't active on "/vendor/orders".
   const active = tabs

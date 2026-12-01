@@ -3,6 +3,7 @@
 import { requireRole } from "@/lib/auth/require-role";
 import { cancelOrderMessage } from "@/lib/orders";
 import { checkRating, checkReviewText, reviewMessage } from "@/lib/reviews";
+import { markChatReadWith, sendMessageWith, type SendResult } from "@/lib/chat-server";
 
 // The customer cancels their own order. update_order_status() allows this only while the
 // order is pending, and records it in the history.
@@ -45,4 +46,16 @@ export async function submitReview(
     return { ok: false, message: reviewMessage(error.message) };
   }
   return { ok: true };
+}
+
+// Order chat (Step 14): send a message in one of the customer's orders, and mark the
+// store's messages read. RLS, the messages trigger and send_message() decide.
+export async function sendMessage(orderId: number, body: string): Promise<SendResult> {
+  const { supabase } = await requireRole("customer");
+  return sendMessageWith(supabase, orderId, body);
+}
+
+export async function markChatRead(orderId: number): Promise<{ ok: boolean }> {
+  const { supabase } = await requireRole("customer");
+  return markChatReadWith(supabase, orderId);
 }

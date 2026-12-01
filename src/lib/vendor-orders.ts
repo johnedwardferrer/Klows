@@ -19,6 +19,7 @@ export type VendorOrder = {
   note: string | null;
   created_at: string;
   updated_at: string;
+  ended_at: string | null; // Step 14: when it became completed, declined or cancelled
   requested_at: string | null; // when the customer wants it; null = ASAP
   customer_name: string;
   customer_phone: string | null; // null until the vendor accepts

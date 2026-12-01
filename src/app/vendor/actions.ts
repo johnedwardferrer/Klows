@@ -9,6 +9,7 @@ import { isUuid } from "@/lib/vendors";
 import { REASONS, loadMyStore, statusUpdateMessage } from "@/lib/vendor-orders";
 import { checkReviewText, reviewMessage } from "@/lib/reviews";
 import { changePasswordWith, passwordCheckClient, saveProfile } from "@/lib/account-server";
+import { markChatReadWith, sendMessageWith, type SendResult } from "@/lib/chat-server";
 import {
   PHOTO_BUCKET,
   capacityProblem,
@@ -384,4 +385,16 @@ export async function changePassword(input: unknown) {
     () => passwordCheckClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!),
     input,
   );
+}
+
+// --- Order chat (Step 14; the customer side is in src/app/(customer)/orders/actions.ts) ---
+
+export async function sendMessage(orderId: number, body: string): Promise<SendResult> {
+  const { supabase } = await requireRole("vendor");
+  return sendMessageWith(supabase, orderId, body);
+}
+
+export async function markChatRead(orderId: number): Promise<{ ok: boolean }> {
+  const { supabase } = await requireRole("vendor");
+  return markChatReadWith(supabase, orderId);
 }

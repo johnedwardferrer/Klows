@@ -23,10 +23,11 @@ import {
 } from "@/lib/vendor-orders";
 
 import { VendorReview } from "@/components/vendor/review-reply";
+import { ChatButton } from "@/components/chat/chat-button";
 
 const card = "rounded-card bg-surface p-4 shadow-card";
 
-export function VendorOrderView({ initial }: { initial: VendorOrderDetail }) {
+export function VendorOrderView({ initial, hasMessages }: { initial: VendorOrderDetail; hasMessages: boolean }) {
   const { store, userId } = useVendor();
   const [order, setOrder] = useState(initial);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -141,6 +142,15 @@ export function VendorOrderView({ initial }: { initial: VendorOrderDetail }) {
             <Detail label="Wanted">{requestedText(order.requested_at, tz)}</Detail>
             <Detail label="Placed">{formatDateTime(order.created_at, tz)}</Detail>
           </dl>
+          <div className="mt-4 empty:hidden">
+            <ChatButton
+              orderId={order.id}
+              href={`/vendor/orders/${order.id}/chat`}
+              label="Chat with customer"
+              order={order}
+              hasMessages={hasMessages}
+            />
+          </div>
         </section>
 
         {order.review && (

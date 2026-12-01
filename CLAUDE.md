@@ -85,6 +85,16 @@ Clean UI like a normal food ordering app; nothing fancy.
   logged in) on its own throwaway users and stores (`@klows-onboardtest.test`), deleted
   afterwards even on failure. Run it after any change to store setup, the Store tab's
   location, account editing or `nearby_vendors()`.
+- `npm run test:chat` — runs `scripts/test-chat.ts`: unit tests for the chat rules
+  (`src/lib/chat.ts`), then `send_message()`, `mark_chat_read()`, `my_unread_messages()` and
+  the messages RLS, grants and triggers (only the order's customer and the store's owner read
+  and send; a third customer/vendor reads nothing, can't send and gets no Realtime event;
+  forged `sender_id`, empty, 1001 characters and two messages within a second refused;
+  `read_at` only on the other person's messages, set once; no edit, no delete;
+  `orders.ended_at` set by `update_order_status()` for completed/declined/cancelled; open at
+  23 h 59 min after it ended, closed at 24 h 1 min; changing another column of an ended order
+  doesn't reopen it) on its own throwaway stores (`@klows-chattest.test`), deleted afterwards
+  even on failure. Run it after any change to chat, `ended_at` or `update_order_status()`.
 
 ## Environment variables
 
@@ -116,10 +126,11 @@ Clean UI like a normal food ordering app; nothing fancy.
 - Customer screens live in `src/app/(customer)/`: `/home`, `/browse`
   (`?q=&cat=&tab=food&view=map` + filters `sort=price|rating|popular&km=3&max=200&open=1&del=1&stars=4`),
   `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
-  (tracking; `?placed=1` adds the confirmation), `/account`. The storefront is
+  (tracking; `?placed=1` adds the confirmation), `/orders/[id]/chat` (Step 14), `/account`. The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
 - Vendor screens live in `src/app/vendor/` (as built, Step 7): `/vendor` (dashboard),
-  `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`, `/vendor/products`,
+  `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`,
+  `/vendor/orders/[id]/chat` (Step 14), `/vendor/products`,
   `/vendor/products/new`, `/vendor/products/[id]`, `/vendor/store`, `/vendor/reviews` (Step 11,
   reached from the Dashboard's Reviews card), `/vendor/insights` (Step 12, from the
   Dashboard's Insights card) and `/vendor/account` (Step 13, from the Store tab's "Your
@@ -143,6 +154,9 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `orders` (customer_id, vendor_id, fulfillment pickup|delivery, delivery_address, subtotal,
   delivery_fee, total, payment_method = 'cash', status, note, created_at, requested_at)
   - `requested_at` (Step 10) = when the customer wants it; null = ASAP.
+  - `ended_at` (Step 14) = when it became completed, declined or cancelled. Set ONLY by
+    `update_order_status()` (backfilled from the history); null while active. The chat's
+    24-hour limit uses it, never `updated_at` (other updates must not reopen a chat).
 - `outside_sales` (vendor_id, sale_date = the vendor's local date, qty 0–999) (Step 10) —
   "Sold outside Klows". Owner can read; written only by `change_outside_sales()`.
 - `order_items` (order_id, product_id, name, price, qty, options) — name, price and options copied
@@ -153,6 +167,14 @@ Clean UI like a normal food ordering app; nothing fancy.
   Any signed-in user reads them; only the product's vendor changes them (RLS). Deleting a product
   deletes its groups and options.
 - `order_status_history` (order_id, status, reason, changed_by, created_at)
+- `messages` (Step 14) (order_id, sender_id, body 1–1000 characters after trimming,
+  created_at, read_at). Order chat. Readable when the order is (its customer and the store's
+  owner). Users insert only `order_id`, `body`; a BEFORE trigger sets `sender_id` = the caller,
+  `created_at`, `read_at` = null, trims the body and refuses a 2nd message from the same
+  person in the same order within 1 second (TOO_FAST, with an advisory lock). Insert policy:
+  `public.chat_open(status, ended_at)` (active, or ended < 24 hours ago). Users update only
+  `read_at`, only on the other person's messages; a trigger keeps the first time set (never
+  cleared, never a made-up time). No edit, no delete. In the Realtime publication.
 - `reviews` (Step 11) (order_id unique, customer_id, vendor_id, rating 1–5, comment ≤ 500 or null,
   reviewer_name, created_at, vendor_reply ≤ 500, replied_at). One per completed order, by that
   order's customer; the store's owner adds one reply. Both are final (no edit, no delete).
@@ -221,6 +243,13 @@ Clean UI like a normal food ordering app; nothing fancy.
   OVERLAPPING_HOURS; messages in `storeSetupMessage()` (`src/lib/vendor-store.ts`). Server
   Action `createStore`. The Store tab moves the pin / changes time zone and country with a
   direct update (`saveLocation`, owner RLS; an unknown zone fails the CHECK, code 23514).
+- Order chat (Step 14), all `security invoker` (RLS decides): `send_message(p_order_id,
+  p_body)` returns the message; error codes ORDER_NOT_FOUND (also someone else's order),
+  EMPTY_MESSAGE, MESSAGE_TOO_LONG, CHAT_CLOSED, TOO_FAST; messages in `chatMessage()`
+  (`src/lib/chat.ts`). `mark_chat_read(p_order_id)` marks the other person's messages read
+  and returns how many. `my_unread_messages()` → `order_id, unread` (badges).
+  `vendor_orders()` / `customer_orders()` also return `ended_at`. Server Actions
+  `sendMessage` / `markChatRead` in both roles' `actions.ts`, via `src/lib/chat-server.ts`.
 - `nearby_vendors()` (Step 13) leaves out stores with no products (any product row, available
   or not), so a brand-new empty store isn't on the customer map or lists. `get_vendor()`
   still returns it (a storefront link keeps working).
@@ -355,6 +384,21 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   session-less client (`passwordCheckClient`), then the new one is set on the user's own
   session, so this phone stays logged in (if Supabase asks for a recent login, the own
   session logs in again with the checked password first).
+- **Order chat (Step 14)**: rules in `src/lib/chat.ts` (pure + loaders). Chat button on both
+  order pages ("Chat with {store}" / "Chat with customer", unread count; "View chat" once
+  closed; hidden when closed with no messages). Chat screen (`ChatView`,
+  `src/components/chat/chat-view.tsx`, shared): full screen (no tab bar), sized to the
+  visual viewport so the text box stays above the phone keyboard (iPhone keyboards don't
+  shrink the window), 16 px text box (no zoom), Enter sends only with a mouse/keyboard
+  (`pointer: fine`), "Sending…" then the message, "Seen" under your newest read message, day
+  lines in the store's time zone, "New messages" button when scrolled up. Opening it marks
+  the other person's messages read. Vendor quick replies fill the box (not sent): "Ready for
+  pickup" (pickup orders) or "On the way" (delivery orders), and "Sorry, this item is sold
+  out". Closed: the box is replaced by "This chat is closed…". Badges (`ChatUnreadProvider`
+  in both layouts, first counts loaded by the layout; `UnreadPill`): order cards show
+  "1 new"; the customer's Orders tab counts orders with unread messages; the vendor's Orders
+  tab counts orders that are new OR have unread messages (each once, `ordersNeedingVendor`).
+  Text only: no images, no chat outside an order.
 - One vendor per cart. Adding from another vendor asks to start a new cart.
   - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1–99 per item, money in centavos);
     saved in localStorage per user (`src/lib/cart-store.ts`, key `klows.cart.v1.<userId>`) and
@@ -448,6 +492,10 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     orders) and a "New order #…" toast. The order page adds its own `useLiveOrders(refetch, id)`.
     Vendor order rules (next button per status, groups, "completed today" in the store's time zone)
     are in `src/lib/vendor-orders.ts`.
+  - Step 14: `useLive(refetch, sources)` (same file) listens to several tables on one channel
+    (`orders`, `messages`, optional filters) with the same setAuth-first order and backup
+    refresh; `useLiveOrders` is a wrapper. The chat screen listens to its order's messages and
+    the order; `ChatUnreadProvider` to all your messages (RLS limits the events).
 
 ## UI guidelines
 
@@ -557,7 +605,8 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   store (map pin picker, also in the Store tab, with country and time zone); new stores start
   with "Taking orders" off and stay off the customer map/lists until they have a product;
   account editing and password change for both roles.
-- **Step 14 — Order chat**: text chat inside an order between its customer and vendor.
+- **Step 14 — Order chat** (done): text chat inside an order between its customer and
+  vendor, live, unread badges, vendor quick replies; `orders.ended_at` for the 24-hour limit.
 - **Step 15 — Notifications**: in-app first (bell, toasts, new-order sound for vendors);
   push optional (Step 15b, after Step 19).
 - **Step 16 — Favorites and delivery area**: customers save favorite stores; each vendor sets

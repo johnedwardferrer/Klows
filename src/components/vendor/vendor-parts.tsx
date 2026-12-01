@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { updateOrderStatus } from "@/app/vendor/actions";
+import { useChatUnread } from "@/components/chat/unread-provider";
+import { UnreadPill } from "@/components/chat/unread-pill";
 import { Icon } from "@/components/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { WantedPill } from "@/components/ui/order-parts";
 import { Pill } from "@/components/ui/status-pill";
 import { TabBar } from "@/components/ui/tab-bar";
+import { ordersNeedingVendor } from "@/lib/chat";
 import { formatClock, formatPrice } from "@/lib/format";
 import { STATUS_TONE, itemSummary, paymentText, type OrderStatus } from "@/lib/orders";
 import {
@@ -25,8 +28,11 @@ import { useVendor } from "./vendor-provider";
 
 // --- Tab bar ---
 
+// Orders tab badge (Step 14): orders that are new or have unread chat messages (once each).
 export function VendorTabBar() {
-  const { newCount } = useVendor();
+  const { orders } = useVendor();
+  const { unread } = useChatUnread();
+  const needYou = ordersNeedingVendor(orders, unread);
   return (
     <TabBar
       label="Vendor"
@@ -37,8 +43,8 @@ export function VendorTabBar() {
           label: "Orders",
           icon: "receipt",
           match: ["/vendor/orders"],
-          badge: newCount,
-          badgeLabel: "new orders",
+          badge: needYou,
+          badgeLabel: "orders need you",
         },
         { href: "/vendor/products", label: "Products", icon: "tag", match: ["/vendor/products"] },
         { href: "/vendor/store", label: "Store", icon: "store", match: ["/vendor/store"] },
@@ -207,6 +213,7 @@ export function OrderCard({ order, timeZone }: { order: VendorOrder; timeZone: s
   const { run, busy, error } = useOrderAction();
   const [declining, setDeclining] = useState(false);
   const isNew = order.status === "pending";
+  const unread = useChatUnread().unread.get(order.id) ?? 0;
 
   return (
     <li
@@ -224,7 +231,10 @@ export function OrderCard({ order, timeZone }: { order: VendorOrder; timeZone: s
               {order.customer_name} · {formatClock(order.created_at, timeZone)}
             </div>
           </div>
-          <VendorStatusPill status={order.status} />
+          <div className="flex flex-none flex-col items-end gap-1.5">
+            <VendorStatusPill status={order.status} />
+            <UnreadPill count={unread} />
+          </div>
         </div>
         <p className="mt-2 line-clamp-2 text-[14px] text-muted">{itemSummary(order.items)}</p>
         <div className="mt-2 flex items-center justify-between gap-2 text-[13px]">

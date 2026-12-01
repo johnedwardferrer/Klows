@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
+import { useChatUnread } from "@/components/chat/unread-provider";
+import { UnreadPill } from "@/components/chat/unread-pill";
 import { OrderStatusPill } from "@/components/ui/order-parts";
 import { Icon } from "@/components/icons";
 import { Notice } from "@/components/ui/notice";
@@ -46,6 +48,7 @@ export function OrdersList({ initial }: { initial: CustomerOrder[] }) {
 }
 
 function Group({ title, orders }: { title: string; orders: CustomerOrder[] }) {
+  const { unread } = useChatUnread();
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-[17px] font-bold tracking-tight">{title}</h2>
@@ -60,7 +63,10 @@ function Group({ title, orders }: { title: string; orders: CustomerOrder[] }) {
                     #{o.id} · {formatDateTime(o.created_at, o.timezone)} · {requestedText(o.requested_at, o.timezone)}
                   </div>
                 </div>
-                <OrderStatusPill status={o.status} />
+                <div className="flex flex-none flex-col items-end gap-1.5">
+                  <OrderStatusPill status={o.status} />
+                  <UnreadPill count={unread.get(o.id) ?? 0} />
+                </div>
               </div>
               <p className="mt-2 line-clamp-2 text-[14px] text-muted">{itemSummary(o.items)}</p>
               <div className="mt-2 flex items-center justify-between">

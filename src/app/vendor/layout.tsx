@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { ChatUnreadProvider } from "@/components/chat/unread-provider";
 import { LogoutButton } from "@/components/logout-button";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { VendorTabBar } from "@/components/vendor/vendor-parts";
 import { VendorProvider } from "@/components/vendor/vendor-provider";
 import { requireRole } from "@/lib/auth/require-role";
+import { loadUnread } from "@/lib/chat";
 import { loadVendorOrders, type MyStore, type VendorOrder } from "@/lib/vendor-orders";
 import { getMyStore } from "./my-store";
 import { StoreSetup } from "./store-setup";
@@ -17,8 +19,14 @@ export default async function VendorLayout({ children }: { children: React.React
 
   let store: MyStore | null;
   let orders: VendorOrder[];
+  let unread: Map<number, number>;
   try {
-    [store, orders] = await Promise.all([getMyStore(supabase), loadVendorOrders(supabase)]);
+    [store, orders, unread] = await Promise.all([
+      getMyStore(supabase),
+      loadVendorOrders(supabase),
+      // Badges only: a failure starts at none, and the provider's refresh tries again.
+      loadUnread(supabase).catch(() => new Map<number, number>()),
+    ]);
   } catch (err) {
     console.error("Loading the vendor's store failed:", err);
     return (
@@ -56,10 +64,12 @@ export default async function VendorLayout({ children }: { children: React.React
 
   return (
     <VendorProvider userId={userId} initialStore={store} initialOrders={orders}>
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-        {children}
-      </div>
-      <VendorTabBar />
+      <ChatUnreadProvider initial={[...unread]}>
+        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
+          {children}
+        </div>
+        <VendorTabBar />
+      </ChatUnreadProvider>
     </VendorProvider>
   );
 }

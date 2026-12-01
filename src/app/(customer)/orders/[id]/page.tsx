@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TopBar } from "@/components/ui/top-bar";
 import { buttonClass } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/require-role";
+import { chatHasMessages } from "@/lib/chat";
 import { loadMyOrder, parseOrderId, type TrackedOrder } from "@/lib/orders";
 import { OrderTracker } from "./order-tracker";
 
@@ -22,8 +23,13 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (!orderId) return <OrderNotFound />;
 
   let order: TrackedOrder | null;
+  let hasMessages: boolean;
   try {
-    order = await loadMyOrder(supabase, orderId);
+    [order, hasMessages] = await Promise.all([
+      loadMyOrder(supabase, orderId),
+      // Only decides whether a closed chat still shows "View chat": never fail the page.
+      chatHasMessages(supabase, orderId).catch(() => true),
+    ]);
   } catch (err) {
     console.error("Loading order failed:", err);
     return (
@@ -47,7 +53,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   // RLS: someone else's order looks exactly like a missing one.
   if (!order) return <OrderNotFound />;
 
-  return <OrderTracker initial={order} viewerId={userId} placed={placed === "1"} />;
+  return <OrderTracker initial={order} viewerId={userId} placed={placed === "1"} hasMessages={hasMessages} />;
 }
 
 function OrderNotFound() {
