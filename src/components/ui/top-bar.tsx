@@ -2,17 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icons";
+import { BellButton } from "@/components/notifications/bell-button";
 
 // Sticky page title bar with an optional Back button (prototype .topbar).
 // Back goes to the previous page, or to `fallback` when the page was opened directly.
+// bell: the notifications bell (Step 15), on the tab screens only.
 export function TopBar({
   title,
   fallback,
   end,
+  bell,
 }: {
   title: string;
   fallback?: string;
   end?: React.ReactNode;
+  bell?: boolean;
 }) {
   const router = useRouter();
   return (
@@ -34,6 +38,7 @@ export function TopBar({
         {title}
       </h1>
       {end}
+      {bell && <BellButton />}
     </header>
   );
 }

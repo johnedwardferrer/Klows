@@ -7,27 +7,35 @@ import { TabBar } from "@/components/customer/tab-bar";
 import { WhenProvider } from "@/components/customer/when-provider";
 import { requireRole } from "@/lib/auth/require-role";
 import { loadUnread } from "@/lib/chat";
+import { loadNotifications } from "@/lib/notifications";
+import { NotificationProvider } from "@/components/notifications/notification-provider";
 
 // Shell for every customer screen: location state, when the customer wants their food
 // (ASAP or a time today), the cart (saved per user in this
-// browser), unread chat messages (Step 14), the "View cart" bar and the bottom tab bar.
+// browser), unread chat messages (Step 14), notifications (Step 15), the "View cart" bar and the bottom tab bar.
 // Each page also calls requireRole("customer") itself (it is cached per request).
 export default async function CustomerLayout({ children }: { children: React.ReactNode }) {
   const { supabase, userId } = await requireRole("customer");
   // Badges only: a failure starts at none, and the provider's refresh tries again.
-  const unread = await loadUnread(supabase).catch(() => new Map<number, number>());
+  // Notifications (Step 15): a failure starts empty, and the provider loads them again.
+  const [unread, notifications] = await Promise.all([
+    loadUnread(supabase).catch(() => new Map<number, number>()),
+    loadNotifications(supabase).catch(() => null),
+  ]);
   return (
     <LocationProvider>
       <WhenProvider>
         <CartProvider userId={userId}>
           <ChatUnreadProvider initial={[...unread]}>
-            <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-              {children}
-              <Suspense>
-                <CartBar />
-              </Suspense>
-            </div>
-            <TabBar />
+            <NotificationProvider role="customer" userId={userId} initial={notifications}>
+              <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
+                {children}
+                <Suspense>
+                  <CartBar />
+                </Suspense>
+              </div>
+              <TabBar />
+            </NotificationProvider>
           </ChatUnreadProvider>
         </CartProvider>
       </WhenProvider>

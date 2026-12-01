@@ -8,6 +8,8 @@ import { VendorTabBar } from "@/components/vendor/vendor-parts";
 import { VendorProvider } from "@/components/vendor/vendor-provider";
 import { requireRole } from "@/lib/auth/require-role";
 import { loadUnread } from "@/lib/chat";
+import { loadNotifications, type NotificationData } from "@/lib/notifications";
+import { NotificationProvider } from "@/components/notifications/notification-provider";
 import { loadVendorOrders, type MyStore, type VendorOrder } from "@/lib/vendor-orders";
 import { getMyStore } from "./my-store";
 import { StoreSetup } from "./store-setup";
@@ -20,12 +22,15 @@ export default async function VendorLayout({ children }: { children: React.React
   let store: MyStore | null;
   let orders: VendorOrder[];
   let unread: Map<number, number>;
+  let notifications: NotificationData | null;
   try {
-    [store, orders, unread] = await Promise.all([
+    [store, orders, unread, notifications] = await Promise.all([
       getMyStore(supabase),
       loadVendorOrders(supabase),
       // Badges only: a failure starts at none, and the provider's refresh tries again.
       loadUnread(supabase).catch(() => new Map<number, number>()),
+      // Notifications (Step 15): a failure starts empty, and the provider loads them again.
+      loadNotifications(supabase).catch(() => null),
     ]);
   } catch (err) {
     console.error("Loading the vendor's store failed:", err);
@@ -65,10 +70,12 @@ export default async function VendorLayout({ children }: { children: React.React
   return (
     <VendorProvider userId={userId} initialStore={store} initialOrders={orders}>
       <ChatUnreadProvider initial={[...unread]}>
-        <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-          {children}
-        </div>
-        <VendorTabBar />
+        <NotificationProvider role="vendor" userId={userId} initial={notifications}>
+          <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
+            {children}
+          </div>
+          <VendorTabBar />
+        </NotificationProvider>
       </ChatUnreadProvider>
     </VendorProvider>
   );

@@ -8,14 +8,19 @@ import { createClient } from "@/lib/supabase/client";
 const POLL_MS = 10_000;
 
 // A table to listen to, optionally filtered ("id=eq.1001", "order_id=eq.1001").
-export type LiveSource = { table: "orders" | "messages"; filter?: string };
+export type LiveSource = { table: "orders" | "messages" | "notifications"; filter?: string };
+
+// pollHidden: also refresh every 10 seconds while the tab is in the background (browsers
+// slow this to about once a minute), so a vendor's phone still beeps if Realtime drops.
+export type LiveOptions = { pollHidden?: boolean };
 
 // Live updates (CLAUDE.md "Live updates"): Supabase Realtime on the given tables (RLS sends
 // only rows you may read; hidden columns are not sent), PLUS a refresh every 10 seconds and
 // when the page becomes visible again. Every event just means "refetch".
 // Returns true once Realtime has confirmed the subscription (the channel's `system`
 // message with extension postgres_changes and status ok).
-export function useLive(refetch: () => unknown, sources: LiveSource[]): boolean {
+export function useLive(refetch: () => unknown, sources: LiveSource[], options: LiveOptions = {}): boolean {
+  const pollHidden = options.pollHidden === true;
   const latest = useRef(refetch);
   useEffect(() => {
     latest.current = refetch;
@@ -72,7 +77,7 @@ export function useLive(refetch: () => unknown, sources: LiveSource[]): boolean 
       });
 
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") run();
+      if (pollHidden || document.visibilityState === "visible") run();
     }, POLL_MS);
     const onVisible = () => {
       if (document.visibilityState === "visible") run();
@@ -87,7 +92,7 @@ export function useLive(refetch: () => unknown, sources: LiveSource[]): boolean 
       window.removeEventListener("online", run);
       if (channel) supabase.removeChannel(channel);
     };
-  }, [key]);
+  }, [key, pollHidden]);
 
   return live;
 }

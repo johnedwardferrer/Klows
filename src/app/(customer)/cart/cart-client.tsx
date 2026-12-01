@@ -31,7 +31,7 @@ export function CartClient() {
   if (!cart) {
     return (
       <main>
-        <TopBar title="Cart" />
+        <TopBar title="Cart" bell />
         <EmptyState
           emoji="🛍️"
           tone="yellow"
@@ -59,6 +59,7 @@ export function CartClient() {
     <main className="pb-[120px]">
       <TopBar
         title="Cart"
+        bell
         end={
           <button
             type="button"
@@ -184,7 +185,7 @@ export function CartClient() {
 function CartLoading() {
   return (
     <main aria-busy="true">
-      <TopBar title="Cart" />
+      <TopBar title="Cart" bell />
       <div className="grid gap-4 px-4 pt-4">
         <div className="h-[76px] animate-pulse rounded-card bg-surface shadow-card" />
         <div className="h-[220px] animate-pulse rounded-card bg-surface shadow-card" />

@@ -99,6 +99,18 @@ Clean UI like a normal food ordering app; nothing fancy.
   23 h 59 min after it ended, closed at 24 h 1 min; changing another column of an ended order
   doesn't reopen it) on its own throwaway stores (`@klows-chattest.test`), deleted afterwards
   even on failure. Run it after any change to chat, `ended_at` or `update_order_status()`.
+- `npm run test:notifications` — runs `scripts/test-notifications.ts`: unit tests for the
+  notification rules (`src/lib/notifications.ts`: toasts, the grouped chat row's toast per
+  message, none inside that chat, read on its page, "(N)" tab title, safe links), then the
+  triggers (new order -> vendor with "ASAP"/"For 3:00 PM", every status change -> customer,
+  customer cancel -> vendor, chat -> the other person, review -> vendor, reply -> customer;
+  never your own action), chat grouping (one unread row per user per order: count, latest
+  text, moves to the top, a new row once read; Realtime INSERT then UPDATEs), RLS, grants and
+  the trigger (own rows only, no insert, no delete, only `read_at`, set once),
+  `mark_notifications_read()`, no notifications from secret-key scripts, and no Realtime
+  event for a third user, on its own throwaway stores (`@klows-notiftest.test`), deleted
+  afterwards even on failure. Run it after any change to notifications or to the orders,
+  messages or reviews that trigger them.
 
 ## Environment variables
 
@@ -130,7 +142,7 @@ Clean UI like a normal food ordering app; nothing fancy.
 - Customer screens live in `src/app/(customer)/`: `/home`, `/browse`
   (`?q=&cat=&tab=food&view=map` + filters `sort=price|rating|popular&km=3&max=200&open=1&del=1&stars=4`),
   `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
-  (tracking; `?placed=1` adds the confirmation), `/orders/[id]/chat` (Step 14), `/account`. The storefront is
+  (tracking; `?placed=1` adds the confirmation), `/orders/[id]/chat` (Step 14), `/account`, `/notifications` (Step 15). The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
 - Vendor screens live in `src/app/vendor/` (as built, Step 7): `/vendor` (dashboard),
   `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`,
@@ -138,9 +150,10 @@ Clean UI like a normal food ordering app; nothing fancy.
   `/vendor/products/new`, `/vendor/products/[id]`, `/vendor/store`, `/vendor/reviews` (Step 11,
   reached from the Dashboard's Reviews card), `/vendor/insights` (Step 12, from the
   Dashboard's Insights card) and `/vendor/account` (Step 13, from the Store tab's "Your
-  account" row); the 4 tabs stay. All writes are Server Actions in
-  `src/app/vendor/actions.ts` (each calls `requireRole('vendor')`, then runs with the vendor's
-  session so RLS applies). A vendor account with no store sees "Set up your store" (Step 13,
+  account" row) and `/vendor/notifications` (Step 15, from the bell); the 4 tabs stay. All
+  writes are Server Actions in `src/app/vendor/actions.ts` (each calls `requireRole('vendor')`,
+  then runs with the vendor's session so RLS applies), except marking notifications read
+  (Step 15, see "Notifications"). A vendor account with no store sees "Set up your store" (Step 13,
   `src/app/vendor/store-setup.tsx`, rendered by the vendor layout, no tab bar) on every
   `/vendor/*` URL; after it, `/vendor?welcome=1` shows the "Your store is ready" card.
 
@@ -179,6 +192,17 @@ Clean UI like a normal food ordering app; nothing fancy.
   `public.chat_open(status, ended_at)` (active, or ended < 24 hours ago). Users update only
   `read_at`, only on the other person's messages; a trigger keeps the first time set (never
   cleared, never a made-up time). No edit, no delete. In the Realtime publication.
+- `notifications` (Step 15) (user_id, kind new_order|order_status|message|review|review_reply,
+  title, body, link = an app path, order_id, message_count, created_at, read_at). Created ONLY
+  by database triggers (`private.notify_order_status` on `order_status_history`,
+  `private.notify_message` on `messages`, `private.notify_review` on `reviews`); never about
+  your own action; nothing when there is no `auth.uid()` (scripts with the secret key, e.g. the
+  seed's past orders). Users read only their own rows and update only `read_at` (trigger: set
+  once, to now, never cleared); no insert, no delete. Chat is grouped: at most one UNREAD
+  `message` row per user per order (unique partial index); a new message updates it (count,
+  title "Juan D.: 3 new messages", latest text shortened to 100 characters, `created_at` =
+  now); once read, the next message makes a new row. No prices in the texts (money is only
+  formatted by `formatPrice`). In the Realtime publication.
 - `reviews` (Step 11) (order_id unique, customer_id, vendor_id, rating 1–5, comment ≤ 500 or null,
   reviewer_name, created_at, vendor_reply ≤ 500, replied_at). One per completed order, by that
   order's customer; the store's owner adds one reply. Both are final (no edit, no delete).
@@ -259,6 +283,8 @@ Clean UI like a normal food ordering app; nothing fancy.
   still returns it (a storefront link keeps working).
 - `update_order_status(p_order_id, p_new_status, p_reason?)` error codes: ORDER_NOT_FOUND (also
   for someone else's order), INVALID_TRANSITION, REASON_REQUIRED, INVALID_REASON.
+- `mark_notifications_read(p_ids bigint[] default null)` (Step 15, security invoker) marks your
+  own unread notifications read (the listed ids, or all when null) and returns how many.
 - Realtime: subscribe to `orders`; RLS limits events to your own orders and hidden columns are
   not sent. Treat an event as "refetch", and wait for the channel's `system` message
   (`extension: postgres_changes`, `status: ok`) before relying on it.
@@ -403,6 +429,31 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   "1 new"; the customer's Orders tab counts orders with unread messages; the vendor's Orders
   tab counts orders that are new OR have unread messages (each once, `ordersNeedingVendor`).
   Text only: no images, no chat outside an order.
+- **Notifications (Step 15)**: rules in `src/lib/notifications.ts` (pure + loader).
+  `NotificationProvider` (`src/components/notifications/notification-provider.tsx`, in both
+  layouts, first list loaded by the layout) keeps the newest 50 and the unread count live
+  (`useLive` on `notifications` with `pollHidden`, so a background tab still refreshes).
+  - Bell with the unread count (`BellButton`; `TopBar`'s `bell` prop) on the tab screens only:
+    customer Home, Browse, Cart, Orders, Account; vendor `VendorHeader`. Notifications screen
+    (`NotificationList`): newest first, unread on ube-soft with a dot, tap opens the link,
+    "Mark all as read", loading/empty/error states.
+  - Toast for each new notification (a grouped chat row toasts again for each new message,
+    keyed by id + `created_at`), except a chat notification while you are in that chat. The
+    whole toast opens the link; × closes it; each disappears 6 s after it appeared. This
+    toast replaced the vendor's old "New order #…" toast in `VendorProvider`.
+  - "(N) " in front of the page title (kept there with a MutationObserver).
+  - Being on a notification's page (its link without `#`/`?`: the order, its chat, Reviews)
+    marks it read, also when it arrives while you are there.
+  - Marking read goes straight to the database with the browser client
+    (`markNotificationsReadWith`), NOT a Server Action: Next runs a page's Server Actions one
+    at a time, and a hung automatic "read" once left the vendor's Accept on "Saving…". Safe
+    because RLS, the `read_at`-only grant and the trigger decide.
+  - Vendors: new order = a two-tone Web Audio beep (no sound file) + `navigator.vibrate`
+    (Android; iPhones ignore it) (`src/lib/sound.ts`). "New order sound" switch on the Store
+    tab, saved per phone (`klows.sound.v1.<userId>`, on by default). Browsers block sound
+    until the first tap: any tap turns it on; until then "Tap to turn on sound for new
+    orders" shows above the tab bar (not on the chat screen). The bar handles `pointerdown`,
+    and the page-wide unlock skips it (otherwise the bar vanishes before its own tap lands).
 - One vendor per cart. Adding from another vendor asks to start a new cart.
   - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1–99 per item, money in centavos);
     saved in localStorage per user (`src/lib/cart-store.ts`, key `klows.cart.v1.<userId>`) and
@@ -497,8 +548,9 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     Vendor order rules (next button per status, groups, "completed today" in the store's time zone)
     are in `src/lib/vendor-orders.ts`.
   - Step 14: `useLive(refetch, sources)` (same file) listens to several tables on one channel
-    (`orders`, `messages`, optional filters) with the same setAuth-first order and backup
-    refresh; `useLiveOrders` is a wrapper. The chat screen listens to its order's messages and
+    (`orders`, `messages`, `notifications` (Step 15), optional filters) with the same
+    setAuth-first order and backup refresh; `useLiveOrders` is a wrapper. Step 15:
+    `{ pollHidden: true }` keeps the 10-second refresh going in a background tab. The chat screen listens to its order's messages and
     the order; `ChatUnreadProvider` to all your messages (RLS limits the events).
 
 ## UI guidelines
@@ -611,8 +663,9 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   account editing and password change for both roles.
 - **Step 14 — Order chat** (done): text chat inside an order between its customer and
   vendor, live, unread badges, vendor quick replies; `orders.ended_at` for the 24-hour limit.
-- **Step 15 — Notifications**: in-app first (bell, toasts, new-order sound for vendors);
-  push optional (Step 15b, after Step 19).
+- **Step 15 — Notifications** (done): in-app bell, Notifications screen, toasts, "(N)" tab
+  title, new-order sound and vibration for vendors; created by database triggers; chat
+  notifications grouped per order. Push optional (Step 15b, after Step 19).
 - **Step 16 — Favorites and delivery area**: customers save favorite stores; each vendor sets
   how far they deliver, checked in `place_order()`.
 - **Step 17 — Reports and a small admin area**: users report fake stores, reviews or orders; one

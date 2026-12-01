@@ -137,7 +137,7 @@ export function BrowseClient() {
 
   return (
     <main className="flex flex-1 flex-col">
-      {!isMap && <TopBar title="Browse" end={<WhenChip className="mr-1" />} />}
+      {!isMap && <TopBar title="Browse" end={<WhenChip />} bell />}
 
       <div className={`flex items-center gap-2 px-4 ${isMap ? "pt-2.5" : "pt-4"}`}>
         <label className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2.5 rounded-btn bg-surface px-3.5 shadow-card ring-[1.5px] ring-line ring-inset focus-within:ring-2 focus-within:ring-primary">

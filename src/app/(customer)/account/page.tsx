@@ -23,7 +23,7 @@ export default async function AccountPage() {
 
   return (
     <main>
-      <TopBar title="Account" />
+      <TopBar title="Account" bell />
       <div className="grid grid-cols-1 gap-5 px-4 pt-5">
         {(error || !profile) && <Notice tone="error">We couldn&apos;t load your details. Please refresh the page.</Notice>}
         {!error && profile && (

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { BellButton } from "@/components/notifications/bell-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LocationChip, useCustomerLocation } from "@/components/customer/location-provider";
 import { LocationNote } from "@/components/customer/location-note";
@@ -76,9 +77,12 @@ export function HomeClient({ firstName, pastItems }: { firstName: string; pastIt
   return (
     <main>
       <header className="border-b border-line bg-surface px-4 pt-3 pb-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
           <Brand />
-          <LocationChip />
+          <div className="flex min-w-0 items-center gap-1">
+            <LocationChip />
+            <BellButton className="-mr-2" />
+          </div>
         </div>
         <h1 className="mt-5 text-[26px] leading-tight font-bold tracking-tight">
           Hi, {firstName}! What are you craving today?

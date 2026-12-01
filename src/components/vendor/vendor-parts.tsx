@@ -6,6 +6,7 @@ import { updateOrderStatus } from "@/app/vendor/actions";
 import { useChatUnread } from "@/components/chat/unread-provider";
 import { UnreadPill } from "@/components/chat/unread-pill";
 import { Icon } from "@/components/icons";
+import { BellButton } from "@/components/notifications/bell-button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { WantedPill } from "@/components/ui/order-parts";
@@ -87,7 +88,7 @@ export function VendorHeader({ title }: { title?: string }) {
   const { store } = useVendor();
   return (
     <header className="border-b border-line bg-surface px-4 pt-4 pb-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-primary-soft text-primary">
           <Icon name="store" className="h-6 w-6" />
         </span>
@@ -96,6 +97,7 @@ export function VendorHeader({ title }: { title?: string }) {
           <h1 className="truncate text-lg leading-tight font-bold">{store.name}</h1>
         </div>
         <StorePill store={store} />
+        <BellButton className="-mr-2" />
       </div>
     </header>
   );

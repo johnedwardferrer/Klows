@@ -13,6 +13,7 @@ import { HoursEditor } from "@/components/vendor/hours-editor";
 import { PinPickerSheet } from "@/components/vendor/pin-picker";
 import { PlaceLine, type Place } from "@/components/vendor/place-picker";
 import { VendorHeader } from "@/components/vendor/vendor-parts";
+import { useNotifications } from "@/components/notifications/notification-provider";
 import { useVendor } from "@/components/vendor/vendor-provider";
 import {
   MAX_CAPACITY,
@@ -35,6 +36,7 @@ export function StoreSettings({ initialHours }: { initialHours: HoursRange[] }) 
       <VendorHeader title="Store" />
       <div className="grid grid-cols-1 gap-4 px-4 pt-4 pb-6">
         <OpenSwitchCard />
+        <SoundCard />
         <CapacityCard />
         <HoursCard initial={initialHours} />
         <DetailsCard />
@@ -43,6 +45,22 @@ export function StoreSettings({ initialHours }: { initialHours: HoursRange[] }) 
         <LogoutButton />
       </div>
     </main>
+  );
+}
+
+// --- New order sound (Step 15): saved on this phone ---
+
+function SoundCard() {
+  const { soundOn, setSoundOn } = useNotifications();
+  return (
+    <section className={`${card} py-1`}>
+      <SettingRow
+        title="New order sound"
+        text="A beep on this phone when a new order comes in. Android phones also vibrate."
+      >
+        <Switch checked={soundOn} onChange={setSoundOn} label="New order sound" />
+      </SettingRow>
+    </section>
   );
 }
 

@@ -86,3 +86,19 @@ Lorna's (as in steps 3–4); B accepts it.
         tab shows a badge.)
 26. [ ] B: finish the order (Start preparing, Out for delivery, Completed). Both can still
         send; under the box: "You can send messages until …" (24 hours after it ended).
+
+## Notifications (Step 15)
+
+A on `customer@klows.test`, B on `lorna@klows.test`. Before you start: on B, tap the screen
+once after logging in (or tap the "Tap to turn on sound for new orders" bar), so the browser
+allows the sound. Turn the phone's volume up. Store tab: "New order sound" is on.
+
+27. [ ] A: place a new pickup order at Ate Lorna's. B, within a few seconds: a beep (Android
+        also vibrates), a "New order #…" toast and a count on the bell.
+28. [ ] B: tap the toast: the order opens and the bell count goes away. Tap Accept.
+29. [ ] A, within a few seconds: a toast "Ate Lorna's … accepted your order." and a count on
+        the bell. Tap the bell: the notification is highlighted; tap it: the order opens.
+30. [ ] A: open the chat and send 2 messages. B (on the Dashboard): a toast for each; the bell
+        shows 1, and Notifications shows one row "Juan D.: 2 new messages" with the latest
+        text. Tap it: the chat opens; no toasts while you are in it.
+31. [ ] A: Notifications, "Mark all as read": the bell count goes away.

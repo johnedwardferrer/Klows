@@ -20,7 +20,7 @@ export default async function OrdersPage() {
     console.error("Loading orders failed:", err);
     return (
       <main>
-        <TopBar title="Orders" />
+        <TopBar title="Orders" bell />
         <EmptyState
           emoji="⚠️"
           tone="peach"
@@ -39,7 +39,7 @@ export default async function OrdersPage() {
 
   return (
     <main>
-      <TopBar title="Orders" />
+      <TopBar title="Orders" bell />
       {orders.length ? (
         <OrdersList initial={orders} />
       ) : (
