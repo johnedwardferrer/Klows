@@ -67,8 +67,9 @@ export function Dashboard({ reviews }: { reviews: ReviewStats | null }) {
         <OutsideSalesCard />
       </div>
 
-      <div className="mt-4 px-4">
+      <div className="mt-4 grid gap-4 px-4">
         <ReviewsCard stats={reviews} />
+        <InsightsCard />
       </div>
 
       <Section title="New orders" testId="section-new">
@@ -270,6 +271,24 @@ function ReviewsCard({ stats }: { stats: ReviewStats | null }) {
         ) : (
           <p className="mt-0.5 text-[14px] text-muted">See what customers say and reply.</p>
         )}
+      </div>
+      <Icon name="chev" className="h-5 w-5 text-muted" />
+    </Link>
+  );
+}
+
+// Step 12: link to the Insights screen (sales, orders per day, top items, busiest hours,
+// repeat customers).
+function InsightsCard() {
+  return (
+    <Link
+      href="/vendor/insights"
+      className="flex min-h-11 items-center gap-3 rounded-card bg-surface p-4 shadow-card active:scale-[.99]"
+      data-testid="insights-card"
+    >
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[17px] font-bold">Insights</h2>
+        <p className="mt-0.5 text-[14px] text-muted">Sales, top items, busiest hours and repeat customers.</p>
       </div>
       <Icon name="chev" className="h-5 w-5 text-muted" />
     </Link>

@@ -42,3 +42,15 @@ Continue right after step 9 (B logged back in as `lorna@klows.test`).
         The order page shows the reply too (within 10 seconds).
 14. [ ] A: Browse, Filters: Sort by "Top rated" and turn on "4 stars and up". Stores show
         their stars; "New" stores (fewer than 3 reviews) are left out.
+
+## Recommendations and Insights (Step 12)
+
+15. [ ] A: Home shows, in this order: Can serve you, Order again (food from A's past orders),
+        Best sellers, Most loved, Popular near you, Nearest to you. No order counts anywhere.
+16. [ ] A: open Ate Lorna's store: 3 menu items carry the "Best seller" tag.
+17. [ ] A: Browse, Filters: Sort by "Most popular". The busiest stores come first; the Food tab
+        shows the "Best seller" tags.
+18. [ ] B (`lorna@klows.test`): Dashboard, Insights card. Sales today includes the order from
+        step 7; the 7- and 30-day numbers, the 14 day bars, top items, busiest hours and repeat
+        customers are filled in from the seeded past orders. Tap + on "Sold outside Klows" on the
+        Dashboard and check that Insights shows the new count on its own line.

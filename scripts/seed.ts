@@ -232,6 +232,18 @@ const between = (lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 
 function pick<T>(list: readonly T[]): T {
   return list[Math.floor(rand() * list.length)];
 }
+// n items without repeats; an item with weight 3 is picked about 3 times as often as one with 1.
+function weightedSample<T>(list: readonly T[], n: number, weight: (x: T) => number): T[] {
+  const left = [...list];
+  const out: T[] = [];
+  while (out.length < n && left.length) {
+    let r = rand() * left.reduce((sum, x) => sum + weight(x), 0);
+    let i = 0;
+    while (i < left.length - 1 && (r -= weight(left[i])) > 0) i++;
+    out.push(left.splice(i, 1)[0]);
+  }
+  return out;
+}
 function shuffled<T>(list: readonly T[]): T[] {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {
@@ -263,6 +275,14 @@ const DEMO_PLANS: PastPlan[] = [
   { vendor: "v11", customer: "customer2@klows.test", daysAgo: 9, rating: 4, comment: "Good snacks, but the drink was a bit sweet for me.", reply: false },
   { vendor: "n1", customer: "customer2@klows.test", daysAgo: 2, rating: null },
 ];
+
+// Step 12: Ate Lorna (the demo vendor) gets more past orders, so her Insights screen
+// (orders per day, busiest hours) has something to show. Other stores get 5-8.
+const PAST_ORDERS: Record<string, number> = { v1: 28 };
+
+// Order times lean toward lunch, early dinner and late evening (minutes after midnight), so
+// "Busiest hours" has a shape.
+const MEAL_PEAKS = [12 * 60 + 15, 18 * 60 + 30, 21 * 60 + 30];
 
 // Stores that stay "New" (fewer than 3 reviews): [orders, reviews].
 const NEW_STORES: Record<string, [number, number]> = { v7: [1, 1], v9: [2, 2], n4: [2, 1] };
@@ -334,8 +354,10 @@ function orderTime(v: SeedVendor, date: string, used: Set<number>): Date {
   const start = toMin(range.opens) + 10;
   const end = Math.max(start, toMin(range.closes) - Math.min(v.prep_minutes, 60) - 15);
   const pad = (n: number) => String(n).padStart(2, "0");
+  // The best of 3 random minutes: the one closest to a meal peak (around the clock).
+  const offPeak = (m: number) => Math.min(...MEAL_PEAKS.map((p) => Math.min(Math.abs(m - p), 1440 - Math.abs(m - p))));
   for (;;) {
-    const m = between(start, end);
+    const m = [between(start, end), between(start, end), between(start, end)].sort((a, b) => offPeak(a) - offPeak(b))[0];
     const at = new Date(`${date}T${pad(Math.floor(m / 60))}:${pad(m % 60)}:${pad(between(0, 59))}${SEED_UTC_OFFSET}`);
     if (!used.has(at.getTime())) {
       used.add(at.getTime());
@@ -363,7 +385,7 @@ async function createPastOrders(
   }
   for (const v of seed.vendors) {
     const fixed = NEW_STORES[v.key];
-    const count = fixed ? fixed[0] : between(5, 8);
+    const count = fixed ? fixed[0] : (PAST_ORDERS[v.key] ?? between(5, 8));
     const mix = RATING_MIX[STORE_MIX[v.key] ?? pick<Mix>(["great", "good", "good", "mixed"])];
     // Two regulars per store, so some customers order from the same store more than once.
     const regulars = shuffled(others).slice(0, 2);
@@ -418,7 +440,13 @@ async function createPastOrders(
             return { group: g.name, name: o.name, extra_price: o.extra_price };
           });
         const row = productRows.find((r) => r.vendor_id === vendorId && r.name === p.name)!;
-        return { id: row.id, name: p.name, unit: p.price + options.reduce((n, o) => n + o.extra_price, 0), options };
+        return {
+          id: row.id,
+          name: p.name,
+          popular: p.popular,
+          unit: p.price + options.reduce((n, o) => n + o.extra_price, 0),
+          options,
+        };
       });
   };
   const now = Date.now();
@@ -427,9 +455,11 @@ async function createPastOrders(
     const v = vendorOf(plan.vendor);
     const customer = byEmail.get(plan.customer)!;
     const owner = ownerIdByKey.get(v.key)!;
-    const lines = shuffled(menuOf(v.key))
-      .slice(0, pick([1, 1, 2, 2, 3]))
-      .map((p) => ({ ...p, qty: pick([1, 1, 1, 1, 2, 2, 3]) }));
+    // The store's popular food is picked about 3 times as often (Step 12's best sellers).
+    const lines = weightedSample(menuOf(v.key), pick([1, 1, 2, 2, 3]), (p) => (p.popular ? 3 : 1)).map((p) => ({
+      ...p,
+      qty: pick([1, 1, 1, 1, 2, 2, 3]),
+    }));
     const subtotalOf = () => lines.reduce((n, l) => n + l.unit * l.qty, 0);
     while (subtotalOf() < v.min_order) lines[0].qty++;
     const delivery = v.offers_delivery && (!v.offers_pickup || rand() < 0.4);

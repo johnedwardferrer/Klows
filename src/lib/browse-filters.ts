@@ -1,19 +1,21 @@
 // Browse filters (Step 9): sort, distance, budget, open now, delivery, (Step 10) "Can
-// serve my time" and (Step 11) "Top rated" + "4 stars and up". Pure functions only, so the
+// serve my time", (Step 11) "Top rated" + "4 stars and up" and (Step 12) "Most popular"
+// (sort=popular). Pure functions only, so the
 // list, the map and the tests all use the same rules. The filters live in the URL
 // (/browse?sort=price&km=3&max=200&open=1&del=1&serve=0&stars=4);
 // radius and budget are also remembered in the browser (browse-prefs.ts).
 
 import { formatPrice } from "./format.ts";
+import type { Popularity } from "./recommendations.ts";
 import { isNewStore } from "./reviews.ts";
 import { REASON_ORDER, type Serve } from "./serve-time.ts";
 import { canOrder, type NearbyVendor, type Product } from "./vendors.ts";
 
-// Room for "Most popular" (Step 12): add it here.
 export const SORTS = [
   { id: "nearest", label: "Nearest" },
   { id: "price", label: "Lowest price" },
   { id: "rating", label: "Top rated" },
+  { id: "popular", label: "Most popular" },
 ] as const;
 
 // "4 stars and up" keeps stores with at least this average (and at least 3 reviews).
@@ -145,12 +147,14 @@ export function overBudgetText(amount: number, max: number | null): string | nul
 // got the chosen radius.
 // With "Can serve my time" on, `vendors` and `products` are only the stores that can serve;
 // the others are in `cantServe` (closest to serving first). With it off, `cantServe` is empty.
+// `ranks` (Step 12, from best_sellers() / popular_near_you()) is used by "Most popular".
 export function applyFilters(
   found: { vendors: NearbyVendor[]; products: Product[] },
   menu: Product[],
   f: BrowseFilters,
   cat: string | null = null,
   serves?: Map<string, Serve>,
+  ranks?: Popularity,
 ): { vendors: NearbyVendor[]; products: Product[]; cantServe: NearbyVendor[] } {
   const withinBudget = (p: Product) => f.max === null || p.price <= f.max;
 
@@ -192,8 +196,23 @@ export function applyFilters(
     vendors.sort(byRating);
     const order = new Map(vendors.map((v, i) => [v.id, i]));
     products.sort((a, b) => (order.get(a.vendor_id) ?? 0) - (order.get(b.vendor_id) ?? 0));
+  } else if (f.sort === "popular") {
+    // Most completed orders in the last 30 days first; the rest stay nearest first.
+    return {
+      vendors: byRank(vendors, (v) => ranks?.stores.get(v.id)),
+      products: byRank(products, (p) => ranks?.products.get(p.id)),
+      cantServe,
+    };
   }
   return { vendors, products, cantServe };
+}
+
+// Ranked first (rank 1 first), the rest after in the order they were in. Stable.
+export function byRank<T>(list: T[], rankOf: (x: T) => number | undefined): T[] {
+  return list
+    .map((x, i) => ({ x, i, r: rankOf(x) ?? Infinity }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((e) => e.x);
 }
 
 // "4 stars and up": a rated store (3+ reviews) with an average of 4.0 or more.

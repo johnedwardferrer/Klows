@@ -6,32 +6,70 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LocationChip, useCustomerLocation } from "@/components/customer/location-provider";
 import { LocationNote } from "@/components/customer/location-note";
 import { ProductCard } from "@/components/customer/product-card";
-import { emojisByVendor, useNearby } from "@/components/customer/use-nearby";
+import { emojisByVendor, useNearby, type NearbyData } from "@/components/customer/use-nearby";
 import { VendorCard } from "@/components/customer/vendor-card";
 import { useServes } from "@/components/customer/use-serves";
 import { WhenChip, useWhen } from "@/components/customer/when-provider";
 import { Icon } from "@/components/icons";
 import { CATEGORIES, TONE_CLASS } from "@/lib/categories";
 import { clock, type Serve } from "@/lib/serve-time";
-import { canOrder } from "@/lib/vendors";
+import type { NearbyVendor } from "@/lib/vendors";
+import { ScrollRow } from "@/components/ui/scroll-row";
+import {
+  bestSellerIds,
+  homeBestSellers,
+  homeOrderAgain,
+  mostLoved,
+  popularNearYou,
+  type FoodPick,
+  type PastItem,
+} from "@/lib/recommendations";
 import { buttonClass } from "@/components/ui/button";
 
 const card = "rounded-card bg-surface shadow-card";
 
-function SectionHead({ title, link }: { title: string; link?: { href: string; label: string } }) {
+function SectionHead({
+  title,
+  note,
+  link,
+}: {
+  title: string;
+  note?: string;
+  link?: { href: string; label: string };
+}) {
   return (
-    <div className="mb-3.5 flex items-baseline justify-between gap-3 px-4">
-      <h2 className="text-[19px] font-bold tracking-tight">{title}</h2>
-      {link && (
-        <Link href={link.href} className="-my-1 py-3 text-sm font-semibold whitespace-nowrap text-primary">
-          {link.label}
-        </Link>
-      )}
+    <div className="mb-3.5 px-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[19px] font-bold tracking-tight">{title}</h2>
+        {link && (
+          <Link href={link.href} className="-my-1 py-3 text-sm font-semibold whitespace-nowrap text-primary">
+            {link.label}
+          </Link>
+        )}
+      </div>
+      {note && <p className="-mt-0.5 text-[13.5px] text-muted">{note}</p>}
     </div>
   );
 }
 
-export function HomeClient({ firstName }: { firstName: string }) {
+// A sideways row of product cards (Order again, Best sellers).
+function FoodRow({ label, items, bestSellers }: { label: string; items: FoodPick[]; bestSellers: Set<string> }) {
+  return (
+    <ScrollRow label={label} className="snap-x gap-3.5 px-4 pt-0.5 pb-3">
+      {items.map(({ product, vendor }) => (
+        <ProductCard
+          key={product.id}
+          product={product}
+          vendor={vendor}
+          bestSeller={bestSellers.has(product.id)}
+          className="w-[160px] flex-none snap-start"
+        />
+      ))}
+    </ScrollRow>
+  );
+}
+
+export function HomeClient({ firstName, pastItems }: { firstName: string; pastItems: PastItem[] }) {
   const { location, chooseDefault } = useCustomerLocation();
   const { data, error, loading, retry } = useNearby();
 
@@ -121,26 +159,37 @@ export function HomeClient({ firstName }: { firstName: string }) {
         </EmptyState>
       )}
 
-      {data && data.vendors.length > 0 && <HomeLists data={data} />}
+      {data && data.vendors.length > 0 && <HomeLists data={data} pastItems={pastItems} />}
     </main>
   );
 }
 
-function HomeLists({ data }: { data: NonNullable<ReturnType<typeof useNearby>["data"]> }) {
+// Step 12 order: Can serve you, Order again, Best sellers, Most loved, Popular near you,
+// Nearest to you. Each list hides when it has nothing to show. No order counts are shown.
+function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[] }) {
   const { when, openPicker } = useWhen();
   const serves = useServes(data) ?? new Map<string, Serve>();
   const emojis = emojisByVendor(data.products);
-  const vendorById = new Map(data.vendors.map((v) => [v.id, v]));
   const canServe = data.vendors.filter((v) => serves.get(v.id)?.ok).slice(0, 6);
-  const popular = data.products
-    .filter((p) => p.popular)
-    .map((p) => ({ p, v: vendorById.get(p.vendor_id)! }))
-    .sort(
-      (a, b) =>
-        Number(b.p.is_available && canOrder(b.v)) - Number(a.p.is_available && canOrder(a.v)) ||
-        a.v.distance_m - b.v.distance_m,
-    )
-    .slice(0, 6);
+  const bestSellers = bestSellerIds(data.bestSellers);
+  const again = homeOrderAgain(pastItems, data);
+  const sellers = homeBestSellers(data.bestSellers, data);
+  const loved = mostLoved(data.vendors);
+  const popular = popularNearYou(data.vendors, data.popular);
+  const storeRow = (label: string, vendors: NearbyVendor[]) => (
+    <ScrollRow label={label} className="snap-x gap-4 px-4 pt-0.5 pb-3">
+      {vendors.map((v) => (
+        <VendorCard
+          key={v.id}
+          vendor={v}
+          emojis={emojis.get(v.id) ?? []}
+          serve={serves.get(v.id)}
+          when={when}
+          className="w-[272px] flex-none snap-start"
+        />
+      ))}
+    </ScrollRow>
+  );
 
   return (
     <>
@@ -178,14 +227,43 @@ function HomeLists({ data }: { data: NonNullable<ReturnType<typeof useNearby>["d
         )}
       </section>
 
+      {again.length > 0 && (
+        <section className="mt-8" data-testid="home-again">
+          <SectionHead title="Order again" note="Food from your past orders." link={{ href: "/orders", label: "Your orders" }} />
+          <FoodRow label="Order again" items={again} bestSellers={bestSellers} />
+        </section>
+      )}
+
+      {sellers.length > 0 && (
+        <section className="mt-8" data-testid="home-best">
+          <SectionHead
+            title="Best sellers"
+            note="The most ordered food near you this month."
+            link={{ href: "/browse?tab=food&sort=popular", label: "See all" }}
+          />
+          <FoodRow label="Best sellers" items={sellers} bestSellers={bestSellers} />
+        </section>
+      )}
+
+      {loved.length > 0 && (
+        <section className="mt-8" data-testid="home-loved">
+          <SectionHead
+            title="Most loved"
+            note="The best-rated stores near you."
+            link={{ href: "/browse?sort=rating&stars=4", label: "See all" }}
+          />
+          {storeRow("Most loved", loved)}
+        </section>
+      )}
+
       {popular.length > 0 && (
-        <section className="mt-8">
-          <SectionHead title="Popular food" link={{ href: "/browse?tab=food", label: "All food" }} />
-          <div className="grid grid-cols-2 gap-3.5 px-4">
-            {popular.map(({ p, v }) => (
-              <ProductCard key={p.id} product={p} vendor={v} />
-            ))}
-          </div>
+        <section className="mt-8" data-testid="home-popular">
+          <SectionHead
+            title="Popular near you"
+            note="Stores people near you order from the most."
+            link={{ href: "/browse?sort=popular", label: "See all" }}
+          />
+          {storeRow("Popular near you", popular)}
         </section>
       )}
 

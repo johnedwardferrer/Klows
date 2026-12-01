@@ -268,6 +268,41 @@ function unitTests() {
   check("4 stars and up: only rated stores at 4.0 or more, still nearest first", names(good.vendors) === "star,star-many,four", names(good.vendors));
   check("4 stars and up: a New store with 5.0 from 2 reviews is left out", !good.vendors.some((v) => v.id === "newbie"));
   check("4 stars and up: their food only", good.products.every((x) => ["star", "star-many", "four"].includes(x.vendor_id)));
+
+  // Step 12: Most popular (ranks from popular_near_you() and best_sellers()).
+  console.log("\nMost popular");
+  check("sort=popular is Most popular", p("sort=popular").sort === "popular" && filtersToParams(f({ sort: "popular" })).sort === "popular");
+  const ranks = {
+    stores: new Map([["far", 1], ["mid", 2]]),
+    products: new Map([["mid-cake", 1], ["far-rice", 2], ["near-tea", 3]]),
+  };
+  const pop = applyFilters(
+    searchNearby(vendors, products, { q: "", cat: null, openOnly: false }),
+    products,
+    f({ sort: "popular" }),
+    null,
+    undefined,
+    ranks,
+  );
+  check(
+    "Most popular: ranked stores first (far, mid), then the rest nearest first",
+    names(pop.vendors) === "far,mid,near,shut,full,pricey",
+    names(pop.vendors),
+  );
+  check(
+    "Most popular: ranked food first (mid-cake, far-rice, near-tea), then the rest in their order",
+    pop.products.slice(0, 3).map((x) => x.id).join(",") === "mid-cake,far-rice,near-tea" &&
+      pop.products.slice(3).map((x) => x.id).join(",") === products.filter((x) => !ranks.products.has(x.id)).map((x) => x.id).join(","),
+    pop.products.map((x) => x.id),
+  );
+  const noRanks = applyFilters({ vendors, products }, products, f({ sort: "popular" }));
+  check("Most popular without ranks (they failed to load): nearest first, nothing lost", names(noRanks.vendors) === names(vendors) && noRanks.products.length === products.length);
+  const popBudget = applyFilters({ vendors, products }, products, f({ sort: "popular", max: 100 }), null, undefined, ranks);
+  check(
+    "Most popular still applies the budget (the ₱450 cake and the ₱300-minimum store are hidden; near-tea leads)",
+    !popBudget.products.some((x) => x.id === "mid-cake" || x.vendor_id === "far") && popBudget.products[0]?.id === "near-tea",
+    popBudget.products.map((x) => x.id),
+  );
 }
 
 function clean(o: Record<string, string | null>): Record<string, string> {

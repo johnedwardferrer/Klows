@@ -67,6 +67,14 @@ Clean UI like a normal food ordering app; nothing fancy.
   lookups still work, "Juan D." names) and `rating_avg`/`rating_count` in `get_vendor()` /
   `nearby_vendors()`, on its own throwaway stores (`@klows-reviewtest.test`), deleted afterwards
   even on failure. Run it after any change to reviews, ratings or those two functions.
+- `npm run test:insights` — runs `scripts/test-insights.ts`: unit tests for the Home list rules
+  (`src/lib/recommendations.ts`) and the Insights helpers (`src/lib/insights.ts`), then
+  `best_sellers()`, `store_best_sellers()`, `popular_near_you()`, `order_again()` and
+  `vendor_insights()` on known past orders (only completed orders of the last 30 days count, the
+  radius, the 2-order minimum, the public functions return ranks and no counts, own food only,
+  every Insights number in a non-Manila time zone, own store only, logged-out refused) on its
+  own throwaway stores (`@klows-insighttest.test`), deleted afterwards even on failure. Run it
+  after any change to recommendations, Insights, or the orders those functions count.
 
 ## Environment variables
 
@@ -95,14 +103,15 @@ Clean UI like a normal food ordering app; nothing fancy.
   `requireRole('customer' | 'vendor')` first; RLS stays the data security boundary.
   (`requireRole` is wrapped in React `cache()`, so a layout and its page share one lookup.)
 - Customer screens live in `src/app/(customer)/`: `/home`, `/browse`
-  (`?q=&cat=&tab=food&view=map` + filters `sort=price&km=3&max=200&open=1&del=1&stars=4`),
+  (`?q=&cat=&tab=food&view=map` + filters `sort=price|rating|popular&km=3&max=200&open=1&del=1&stars=4`),
   `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
   (tracking; `?placed=1` adds the confirmation), `/account`. The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
 - Vendor screens live in `src/app/vendor/` (as built, Step 7): `/vendor` (dashboard),
   `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`, `/vendor/products`,
   `/vendor/products/new`, `/vendor/products/[id]`, `/vendor/store`, `/vendor/reviews` (Step 11,
-  reached from the Dashboard's Reviews card; the 4 tabs stay). All writes are Server Actions in
+  reached from the Dashboard's Reviews card) and `/vendor/insights` (Step 12, from the
+  Dashboard's Insights card); the 4 tabs stay. All writes are Server Actions in
   `src/app/vendor/actions.ts` (each calls `requireRole('vendor')`, then runs with the vendor's
   session so RLS applies). A vendor account with no store sees "No store yet" (no tab bar).
 
@@ -203,6 +212,25 @@ Clean UI like a normal food ordering app; nothing fancy.
   only a URL inside the vendor's own folder (`ownPhotoPath`) and deletes replaced or removed photos.
 - The sign-up trigger reads `role`, `full_name`, `phone`, `address` from user metadata
   (missing/unknown role → customer). Users cannot change their own role.
+- Recommendations (Step 12, all require login; only completed orders count). These three count
+  everyone's orders (security definer), so they return **ranks only, never counts** (a
+  store's sales volume is the vendor's business; keep it that way):
+  - `best_sellers(lat, lng, radius_m)` → `product_id, vendor_id, sales_rank, store_rank`: food
+    in 2+ completed orders created in the last 30 days, in stores within the radius; ranked by
+    number of orders, then quantity. `sales_rank` = across those stores, `store_rank` = within
+    its store. Shared count: `private.product_sales_30d()`.
+  - `store_best_sellers(p_vendor_id)` → `product_id, store_rank` (top 3 only).
+  - `popular_near_you(lat, lng, radius_m)` → `vendor_id, popular_rank`: stores within the
+    radius with completed orders in the last 30 days, most first, nearest first on a tie.
+  - `order_again()` → `product_id, vendor_id, last_ordered_at` (security invoker): food from the
+    caller's own completed orders (no time limit, deleted products left out), newest first, 20.
+  - `vendor_insights()` → one jsonb (security invoker, the caller's own store; error
+    STORE_NOT_FOUND): `totals` (1/7/30 days: orders, sales), `per_day` (last 14 days, zeros
+    included), `top_items` (5, by qty, with item sales = price × qty), `hours` (orders by local
+    hour placed), `customers`, `repeat_customers` (2+ orders), `outside_today`. Completed orders
+    count on the local day they were completed (`updated_at`, the same rule as the Dashboard's
+    "Sales today"), last 30 days; sales = order totals (delivery fee included). Exact numbers
+    are fine here: they're the vendor's own.
 
 Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks — see
 `seed/klows-seed.json` for names and icons.
@@ -253,6 +281,17 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   reply") → `/vendor/reviews` ("Needs reply" / "All" chips, Reply sheet), and the review with
   Reply on the vendor's completed order page. Shared parts: `src/components/ui/stars.tsx`,
   `review-parts.tsx`, `src/components/vendor/review-reply.tsx`.
+- **Recommendations and Insights (Step 12)**: plain SQL counts, no AI. Rules in
+  `src/lib/recommendations.ts` (pure). Home order: Can serve you → Order again (only with past
+  orders, only food from stores in range, loaded on the server) → Best sellers → Most loved
+  (`hasGoodRating`: 3+ reviews, 4.0+, best first; from `nearby_vendors()`, no SQL function) →
+  Popular near you → Nearest to you. Every list hides when empty and puts food you can order
+  now first. **Customers never see order counts**, only the order of the lists and the ube
+  "Best seller" tag (`BestSellerTag` in `product-card.tsx`) on a store's top 3 (product cards
+  on Home/Browse, storefront menu rows). Vendor Insights (`/vendor/insights`, rules in
+  `src/lib/insights.ts`): Sales today / 7 / 30 days, "Sold outside Klows today" as its own line
+  with a note that it isn't in the sales numbers, orders per day (14 CSS bars, today darker),
+  top 5 items, busiest hours, repeat customers. No chart library.
 - **Product options (Step 10b)**: rules in `src/lib/product-options.ts` (pure; the same checks
   as `place_order()`, which decides and works out every price). Product page: radio buttons for
   'one', checkboxes for 'many', "Required"/"Optional", "+₱20", live total; a required 'one'
@@ -303,14 +342,16 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     and shared by `LocationProvider`. GPS is asked once on the first visit; a "Use my location"
     button (location sheet, Home/Browse note, map) asks again from a tap. GPS needs HTTPS.
   - Home, Browse and the map all load data through `fetchNearby()` (`src/lib/vendors.ts`), which
-    calls `nearby_vendors` via `useNearby(radiusM)`. Home uses `NEARBY_RADIUS_M` (10 km,
+    calls `nearby_vendors` via `useNearby(radiusM)`, plus (Step 12) `best_sellers` and
+    `popular_near_you` for the same radius (`bestSellers`, `popular`; empty if they fail). Home uses `NEARBY_RADIUS_M` (10 km,
     `src/lib/config.ts`); Browse and the map pass the chosen distance (Step 9). It also loads the
     stores' hours (for ready times) and refreshes quietly every 60 s and when the page is
     visible again (Step 10), so a store that fills up shows as full without a reload.
 - Browse filters (as built, Step 9): rules in `src/lib/browse-filters.ts` (pure; tested by
   `test:browse`), sheet in `src/components/customer/filter-sheet.tsx`.
   - Sort: Nearest, Lowest price, Top rated (Step 11: highest average, then more reviews; "New"
-    stores after every rated one, nearest first) (`SORTS`; add Most popular there in Step 12).
+    stores after every rated one, nearest first), Most popular (Step 12, `sort=popular`: stores
+    by `popular_rank`, food by `sales_rank`; unranked ones after, nearest first) (`SORTS`).
     Distance 1/3/5/10 km (default 10). "Spend up to" budget: ₱100/200/300/500, Any, or a
     custom whole amount. Open now. Offers delivery. "Can serve my time" (Step 10, on by
     default, `serve=0` in the URL when off): stores that can't serve the chosen time move to a
@@ -419,10 +460,13 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   (`lorna@klows.test`, `mika@klows.test`, ...). Password = `SEED_PASSWORD`.
   `customer3@` to `customer10@klows.test` (Step 11) are made-up regular customers who placed
   most of the past orders; they log in with the same password.
-- Past orders (Step 11, `createPastOrders()` in `scripts/seed.ts`): about 140 completed orders
+- Past orders (Step 11, `createPastOrders()` in `scripts/seed.ts`): about 170 completed orders
   over the last 30 days (never today, so daily limits are untouched), inside each store's
-  hours, with real menu items (options at their default), status history and ~100 reviews
+  hours, with real menu items (options at their default), status history and ~120 reviews
   (about half with a vendor reply). Each store has 2 regulars, so customers repeat (Step 12).
+  Step 12: Ate Lorna has 28 past orders (others 5–8) so her Insights aren't empty; a store's
+  `popular` food is picked about 3 times as often (so best sellers look real); order times
+  lean toward lunch, early dinner and late evening (so "Busiest hours" has a shape).
   `customer@`/`customer2@` have 3 past orders each, one of them not rated yet. Ate Lorna has
   2 reviews waiting for a reply. Oven ni Carmi, Mang Ben's and Mang Isko's stay "New" (< 3
   reviews). Fixed random seed, so every run makes the same data; dates count back from the
@@ -452,8 +496,8 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   and priced by `place_order()`; options in the cart and on orders; vendor editor; seed options.
 - **Step 11 — Ratings and reviews** (done): the customer rates a completed order; vendor
   replies; stars on the storefront and Browse; past demo orders with reviews in the seed.
-- **Step 12 — Recommendations and vendor analytics**: Best sellers, Most loved, Order again,
-  Popular near you on Home; vendor Insights screen.
+- **Step 12 — Recommendations and vendor analytics** (done): Order again, Best sellers, Most
+  loved, Popular near you on Home; "Best seller" badges; "Most popular" sort; vendor Insights.
 - **Step 13 — Vendor onboarding and account**: "Set up your store" for a vendor with no store
   (including the map pin picker, also in the Store tab); account editing and password change
   for both roles. Until then, a new vendor sees "No store yet" and stores are created by the seed

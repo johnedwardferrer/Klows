@@ -16,12 +16,34 @@ export function productBlock(product: Product, vendor: VendorState): string | nu
   return status === "open" ? null : STATUS_LABEL[status];
 }
 
-// Grid card (Home "Popular food", Browse "Food" tab).
-export function ProductCard({ product, vendor }: { product: Product; vendor: VendorState }) {
+// Step 12: one of the store's top 3 most ordered items (store_rank from best_sellers() or
+// store_best_sellers()). Ube, like other highlights; no count is shown.
+export function BestSellerTag({ className = "" }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap text-primary ${className}`}
+    >
+      <span aria-hidden="true">★</span>Best seller
+    </span>
+  );
+}
+
+// Grid card (Home "Best sellers" / "Order again", Browse "Food" tab).
+export function ProductCard({
+  product,
+  vendor,
+  bestSeller = false,
+  className = "",
+}: {
+  product: Product;
+  vendor: VendorState;
+  bestSeller?: boolean;
+  className?: string;
+}) {
   const block = productBlock(product, vendor);
   const tone = categoryOf(product.category)?.tone ?? "mint";
   return (
-    <div className="relative flex min-w-0 flex-col rounded-card bg-surface px-2 pt-2 pb-3 shadow-card">
+    <div className={`relative flex min-w-0 flex-col rounded-card bg-surface px-2 pt-2 pb-3 shadow-card ${className}`}>
       <Link
         href={`/product/${product.id}`}
         aria-label={product.name}
@@ -33,7 +55,8 @@ export function ProductCard({ product, vendor }: { product: Product; vendor: Ven
         </span>
       )}
       <FoodArt emoji={product.emoji} tone={tone} photoUrl={product.photo_url} dim={!!block} className="w-full" />
-      <div className="mx-1 mt-2.5 mb-0.5 line-clamp-2 text-[14.5px] leading-tight font-semibold">
+      {bestSeller && <BestSellerTag className="mx-1 mt-2.5 self-start" />}
+      <div className={`mx-1 ${bestSeller ? "mt-1.5" : "mt-2.5"} mb-0.5 line-clamp-2 text-[14.5px] leading-tight font-semibold`}>
         {product.name}
       </div>
       <div className="mx-1 truncate text-[12.5px] text-muted">{vendor.name}</div>
@@ -46,7 +69,15 @@ export function ProductCard({ product, vendor }: { product: Product; vendor: Ven
 }
 
 // List row on the storefront menu.
-export function ProductRow({ product, vendor }: { product: Product; vendor: VendorState }) {
+export function ProductRow({
+  product,
+  vendor,
+  bestSeller = false,
+}: {
+  product: Product;
+  vendor: VendorState;
+  bestSeller?: boolean;
+}) {
   const block = productBlock(product, vendor);
   const tone = categoryOf(product.category)?.tone ?? "mint";
   return (
@@ -58,6 +89,7 @@ export function ProductRow({ product, vendor }: { product: Product; vendor: Vend
       />
       <FoodArt emoji={product.emoji} tone={tone} photoUrl={product.photo_url} dim={!!block} className="w-[74px]" />
       <div className="min-w-0 flex-1">
+        {bestSeller && <BestSellerTag className="mb-1" />}
         <div className="text-[15.5px] leading-tight font-semibold">{product.name}</div>
         {product.description && (
           <div className="mt-0.5 line-clamp-2 text-[13px] text-muted">{product.description}</div>

@@ -10,6 +10,7 @@ import { VendorBanner } from "@/components/customer/vendor-card";
 import { Icon } from "@/components/icons";
 import { requireRole } from "@/lib/auth/require-role";
 import { loadStoreReviews, type Review } from "@/lib/reviews";
+import { bestSellerIds, type ProductRank } from "@/lib/recommendations";
 import { StoreReviews } from "@/components/customer/store-reviews";
 import { RatingBadge } from "@/components/ui/stars";
 import { CATEGORIES, toneFor } from "@/lib/categories";
@@ -35,14 +36,14 @@ export const metadata: Metadata = { title: "Store · Klows" };
 
 type Props = { params: Promise<{ id: string }> };
 
-// Storefront: store details, rating, hours, open/closed, the menu grouped by category, and
-// reviews (Step 11).
+// Storefront: store details, rating, hours, open/closed, the menu grouped by category
+// (Step 12: "Best seller" on the store's top 3), and reviews (Step 11).
 export default async function StorePage({ params }: Props) {
   const { supabase } = await requireRole("customer");
   const { id } = await params;
   if (!isUuid(id)) return <StoreNotFound />;
 
-  const [vendorRes, productsRes, hoursRes, reviewsRes] = await Promise.all([
+  const [vendorRes, productsRes, hoursRes, reviewsRes, bestRes] = await Promise.all([
     supabase.rpc("get_vendor", { p_vendor_id: id }),
     supabase.from("products").select(PRODUCT_COLUMNS).eq("vendor_id", id).order("name"),
     supabase.from("operating_hours").select("day_of_week, opens, closes").eq("vendor_id", id),
@@ -50,7 +51,11 @@ export default async function StorePage({ params }: Props) {
       (reviews) => ({ reviews, error: null }),
       (error: Error) => ({ reviews: [] as Review[], error }),
     ),
+    // Step 12: the store's top 3 food (ranks only). Optional: without it, no badges.
+    supabase.rpc("store_best_sellers", { p_vendor_id: id }),
   ]);
+  if (bestRes.error) console.error("Loading best sellers failed:", bestRes.error.message);
+  const bestSellers = bestSellerIds(bestRes.error ? [] : ((bestRes.data ?? []) as Pick<ProductRank, "product_id" | "store_rank">[]));
 
   if (vendorRes.error || productsRes.error || hoursRes.error || reviewsRes.error) {
     console.error(
@@ -188,7 +193,7 @@ export default async function StorePage({ params }: Props) {
             <h2 className="mt-8 mb-3 px-4 text-[17px] font-bold tracking-tight">{category.name}</h2>
             <div className="mx-4 divide-y divide-line rounded-card bg-surface shadow-card">
               {items.map((p) => (
-                <ProductRow key={p.id} product={p} vendor={vendor} />
+                <ProductRow key={p.id} product={p} vendor={vendor} bestSeller={bestSellers.has(p.id)} />
               ))}
             </div>
           </section>

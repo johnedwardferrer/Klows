@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useCustomerLocation } from "@/components/customer/location-provider";
 import { LocationNote } from "@/components/customer/location-note";
 import { ProductCard } from "@/components/customer/product-card";
+import { bestSellerIds, popularity } from "@/lib/recommendations";
 import { TopBar } from "@/components/ui/top-bar";
 import { emojisByVendor, useNearby } from "@/components/customer/use-nearby";
 import { VendorCard } from "@/components/customer/vendor-card";
@@ -126,8 +127,10 @@ export function BrowseClient() {
         filters,
         cat,
         serves,
+        popularity(data.bestSellers, data.popular),
       )
     : null;
+  const bestSellers = bestSellerIds(data?.bestSellers ?? []);
   const emojis = data ? emojisByVendor(data.products) : new Map<string, string[]>();
   const vendorById = new Map(data?.vendors.map((v) => [v.id, v]) ?? []);
   const summary = results ? resultsLine(results.vendors.length, filters) : "";
@@ -361,7 +364,7 @@ export function BrowseClient() {
           ) : (
             <div className="mt-4 grid grid-cols-2 gap-3.5 px-4">
               {results.products.map((p) => (
-                <ProductCard key={p.id} product={p} vendor={vendorById.get(p.vendor_id)!} />
+                <ProductCard key={p.id} product={p} vendor={vendorById.get(p.vendor_id)!} bestSeller={bestSellers.has(p.id)} />
               ))}
             </div>
           )}

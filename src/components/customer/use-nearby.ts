@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { NEARBY_RADIUS_M } from "@/lib/config";
 import { createClient } from "@/lib/supabase/client";
-import { fetchNearby, type NearbyVendor, type Product, type VendorHours } from "@/lib/vendors";
+import { fetchNearby, type NearbyData, type Product } from "@/lib/vendors";
 import { useCustomerLocation } from "./location-provider";
 
-export type NearbyData = { vendors: NearbyVendor[]; products: Product[]; hours: VendorHours[] };
+export type { NearbyData };
 
 type Result = { key: string; data?: NearbyData; error?: string };
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NEARBY_RADIUS_M } from "./config.ts";
 import { formatPrice, formatTime } from "./format.ts";
+import type { ProductRank, StoreRank } from "./recommendations.ts";
 
 // Shapes returned by nearby_vendors() / get_vendor() and the products table, plus the
 // rules for showing a vendor's status. Used on the server and in the browser.
@@ -99,36 +100,50 @@ export const STATUS_WHY: Record<VendorStatus, string> = {
   closed: "This store is closed and not taking orders right now.",
 };
 
+export type NearbyData = {
+  vendors: NearbyVendor[];
+  products: Product[];
+  hours: VendorHours[];
+  // Step 12: ranks only (best_sellers(), popular_near_you()); empty when they fail to load.
+  bestSellers: ProductRank[];
+  popular: StoreRank[];
+};
+
 // Vendors within radiusM of the customer (NEARBY_RADIUS_M by default; Browse passes the
 // chosen distance), nearest first, with their products and weekly hours (for "Ready by"
-// and "Can't serve at that time", serve-time.ts). Home, Browse (list) and the map all load
-// data through this one function.
+// and "Can't serve at that time", serve-time.ts), and (Step 12) the best-seller and
+// popular-store ranks in the same radius. Home, Browse (list) and the map all load data
+// through this one function.
 export async function fetchNearby(
   supabase: SupabaseClient,
   lat: number,
   lng: number,
   radiusM: number = NEARBY_RADIUS_M,
-): Promise<{ vendors: NearbyVendor[]; products: Product[]; hours: VendorHours[] }> {
-  const { data, error } = await supabase.rpc("nearby_vendors", {
-    lat,
-    lng,
-    radius_m: radiusM,
-  });
+): Promise<NearbyData> {
+  const area = { lat, lng, radius_m: radiusM };
+  const { data, error } = await supabase.rpc("nearby_vendors", area);
   if (error) throw new Error(error.message);
   const vendors = ((data ?? []) as NearbyVendor[]).map(numericVendor);
-  if (!vendors.length) return { vendors, products: [], hours: [] };
+  if (!vendors.length) return { vendors, products: [], hours: [], bestSellers: [], popular: [] };
 
   const ids = vendors.map((v) => v.id);
-  const [productsRes, hoursRes] = await Promise.all([
+  const [productsRes, hoursRes, bestRes, popularRes] = await Promise.all([
     supabase.from("products").select(PRODUCT_COLUMNS).in("vendor_id", ids).order("name"),
     supabase.from("operating_hours").select("vendor_id, day_of_week, opens, closes").in("vendor_id", ids),
+    supabase.rpc("best_sellers", area),
+    supabase.rpc("popular_near_you", area),
   ]);
   if (productsRes.error) throw new Error(productsRes.error.message);
   if (hoursRes.error) throw new Error(hoursRes.error.message);
+  // The ranks are extras: without them the lists still work, just unsorted by popularity.
+  if (bestRes.error) console.error("Loading best sellers failed:", bestRes.error.message);
+  if (popularRes.error) console.error("Loading popular stores failed:", popularRes.error.message);
   return {
     vendors,
     products: ((productsRes.data ?? []) as ProductRow[]).map(customerProduct),
     hours: (hoursRes.data ?? []) as VendorHours[],
+    bestSellers: bestRes.error ? [] : ((bestRes.data ?? []) as ProductRank[]),
+    popular: popularRes.error ? [] : ((popularRes.data ?? []) as StoreRank[]),
   };
 }
 
