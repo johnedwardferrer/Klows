@@ -303,6 +303,10 @@ async function main() {
     p_items: [{ product_id: rice, qty: 1 }],
     p_delivery_address: "Secret delivery address 9",
     p_note: "Extra sauce",
+    // Step 16: a real spot (a pin) inside the store's 3 km delivery area.
+    p_delivery_lat: 14.3904,
+    p_delivery_lng: 120.9289,
+    p_delivery_source: "pin",
   });
   check("a valid delivery order succeeds", !deliveryOrder.error, deliveryOrder.error?.message);
   const order2 = deliveryOrder.data as number;

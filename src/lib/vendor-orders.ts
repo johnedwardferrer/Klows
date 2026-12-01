@@ -25,6 +25,11 @@ export type VendorOrder = {
   customer_phone: string | null; // null until the vendor accepts
   delivery_address: string | null; // null until the vendor accepts
   items: OrderItem[];
+  // Step 16: the customer's delivery spot and its distance from the store (rounded to
+  // 100 m); null until the vendor accepts, and for pickup orders.
+  delivery_lat?: number | null;
+  delivery_lng?: number | null;
+  delivery_distance_m?: number | null;
 };
 
 // review (Step 11): the customer's review of this order (completed orders only), if any.
@@ -57,6 +62,7 @@ export type MyStore = {
   open_now: boolean;
   orders_today: number; // Klows orders + sales outside Klows today (what counts toward the limit)
   outside_today: number; // sales outside Klows today ("Sold outside Klows" counter)
+  delivery_radius_km: number; // Step 16: "I deliver within X km"
 };
 
 // --- Statuses and buttons ---
@@ -266,5 +272,6 @@ export async function loadMyStore(supabase: SupabaseClient): Promise<MyStore | n
     lng: Number(row.lng),
     orders_today: Number(row.orders_today),
     outside_today: Number(row.outside_today ?? 0),
+    delivery_radius_km: Number(row.delivery_radius_km ?? 3),
   };
 }

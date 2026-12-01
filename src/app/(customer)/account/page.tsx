@@ -38,6 +38,11 @@ export default async function AccountPage() {
 
         <section className={`${card} py-1`}>
           <LocationRow />
+          <Link href="/favorites" className="flex min-h-[52px] items-center gap-3 border-t border-line px-1 font-semibold">
+            <Icon name="heart" />
+            <span>Favorites</span>
+            <Icon name="chev" className="ml-auto h-5 w-5 text-muted" />
+          </Link>
           <Link href="/orders" className="flex min-h-[52px] items-center gap-3 border-t border-line px-1 font-semibold">
             <Icon name="receipt" />
             <span>Order history</span>

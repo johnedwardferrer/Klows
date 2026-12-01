@@ -7,6 +7,8 @@ import { readyText, reasonShort, type Serve } from "@/lib/serve-time";
 import { vendorStatus, type NearbyVendor } from "@/lib/vendors";
 import { StatusPill } from "@/components/ui/status-pill";
 import { RatingBadge } from "@/components/ui/stars";
+import { NO_DELIVERY_HERE_TEXT, PICKUP_ONLY_TEXT, deliveryHere } from "@/lib/delivery";
+import { HeartButton } from "./favorites-provider";
 
 // Banner with up to three of the vendor's food emojis on bilao trays (prototype .banner).
 export function VendorBanner({
@@ -37,10 +39,18 @@ export function VendorBanner({
 
 // `serve` (Step 10): "Ready by 6:45 PM" when the store can serve the customer's chosen time;
 // otherwise the prep time. Step 11: stars ("★ 4.6 (23)") or "New" first.
+// Step 16: "Pickup only for your location" when it delivers, but not to the customer.
 export function VendorMeta({ vendor, serve }: { vendor: NearbyVendor; serve?: Serve }) {
-  const delivery = vendor.offers_delivery
-    ? `Delivery ${vendor.delivery_fee > 0 ? formatPrice(vendor.delivery_fee) : "free"}`
-    : "Pickup only";
+  const here = deliveryHere(vendor);
+  const delivery =
+    here === "pickup_only"
+      ? PICKUP_ONLY_TEXT
+      : here === "no_delivery_here"
+        ? NO_DELIVERY_HERE_TEXT
+        : vendor.offers_delivery
+          ? `Delivery ${vendor.delivery_fee > 0 ? formatPrice(vendor.delivery_fee) : "free"}`
+          : "Pickup only";
+  const bike = vendor.offers_delivery && (here === null || here === "delivers");
   return (
     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] text-ink">
       <RatingBadge rating={vendor} />
@@ -60,10 +70,12 @@ export function VendorMeta({ vendor, serve }: { vendor: NearbyVendor; serve?: Se
       </span>
       <span className="inline-flex items-center gap-1.5">
         <Icon
-          name={vendor.offers_delivery ? "bike" : "store"}
+          name={bike ? "bike" : "store"}
           className="h-[15px] w-[15px] text-muted"
         />
-        {delivery}
+        <span data-testid="delivery-here" className={here === "pickup_only" || here === "no_delivery_here" ? "font-semibold" : ""}>
+          {delivery}
+        </span>
       </span>
     </div>
   );
@@ -92,7 +104,8 @@ export function ServeReason({
 }
 
 // Store card: banner with status pill, name, tagline, distance / ready time / delivery,
-// and why it can't serve the chosen time.
+// and why it can't serve the chosen time. Step 16: the heart (favorites) on the banner; it
+// sits next to the link, not inside it (no button inside a link).
 export function VendorCard({
   vendor,
   emojis,
@@ -108,9 +121,10 @@ export function VendorCard({
 }) {
   const status = vendorStatus(vendor);
   return (
+    <div className={`relative ${className}`} data-testid="vendor-card">
     <Link
       href={`/store/${vendor.id}`}
-      className={`block overflow-hidden rounded-card bg-surface shadow-card ${className}`}
+      className="block overflow-hidden rounded-card bg-surface shadow-card"
     >
       <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open" || serve?.ok === false}>
         <span className="absolute top-3 left-3">
@@ -126,5 +140,7 @@ export function VendorCard({
         <ServeReason vendor={vendor} serve={serve} when={when} className="mt-2" />
       </div>
     </Link>
+    <HeartButton vendorId={vendor.id} vendorName={vendor.name} onImage className="absolute top-2 right-2" />
+    </div>
   );
 }

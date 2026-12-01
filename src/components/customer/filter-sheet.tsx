@@ -160,8 +160,8 @@ export function FilterSheet({
           <SettingRow title="Open now" text="Only stores taking orders right now.">
             <Switch label="Open now" checked={draft.open} onChange={(open) => set({ open })} />
           </SettingRow>
-          <SettingRow title="Offers delivery" text="Only stores that can deliver to you.">
-            <Switch label="Offers delivery" checked={draft.delivery} onChange={(delivery) => set({ delivery })} />
+          <SettingRow title="Delivers to you" text="Only stores that deliver to your location.">
+            <Switch label="Delivers to you" checked={draft.delivery} onChange={(delivery) => set({ delivery })} />
           </SettingRow>
         </div>
       </div>

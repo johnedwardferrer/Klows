@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Stepper } from "@/components/ui/stepper";
+import { DeliveryRadiusField } from "@/components/vendor/delivery-radius";
 import { SettingRow, Switch } from "@/components/ui/switch";
 import { TextAreaField, TextField } from "@/components/ui/text-field";
 import { HoursEditor } from "@/components/vendor/hours-editor";
@@ -69,6 +70,7 @@ export function StoreSetup() {
     delivery_fee: "0",
     min_order: "0",
     prep_minutes: "30",
+    delivery_radius_km: 3,
   });
   const [capacity, setCapacity] = useState(10);
   const [hours, setHours] = useState<HoursRange[]>(STARTER_HOURS);
@@ -86,7 +88,7 @@ export function StoreSetup() {
     setValues((v) => ({ ...v, [key]: value }));
     clear(key);
   };
-  const field = (key: Exclude<keyof StoreInput, "offers_pickup" | "offers_delivery">) => ({
+  const field = (key: Exclude<keyof StoreInput, "offers_pickup" | "offers_delivery" | "delivery_radius_km">) => ({
     name: key,
     value: String(values[key]),
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(key, e.target.value),
@@ -205,6 +207,13 @@ export function StoreSetup() {
           {values.offers_delivery && <TextField label="Delivery fee (₱)" inputMode="decimal" {...field("delivery_fee")} />}
           <TextField label="Minimum order (₱)" inputMode="decimal" {...field("min_order")} />
         </div>
+        {values.offers_delivery && (
+          <DeliveryRadiusField
+            value={values.delivery_radius_km}
+            onChange={(km) => set("delivery_radius_km", km)}
+            error={errors.delivery_radius_km}
+          />
+        )}
       </section>
 
       <section className={`${card} grid grid-cols-1 gap-2`}>

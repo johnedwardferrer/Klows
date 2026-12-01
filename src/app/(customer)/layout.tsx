@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { ChatUnreadProvider } from "@/components/chat/unread-provider";
 import { CartBar } from "@/components/customer/cart-bar";
 import { CartProvider } from "@/components/customer/cart-provider";
+import { FavoritesProvider } from "@/components/customer/favorites-provider";
+import { loadFavoriteIds } from "@/lib/favorites";
 import { LocationProvider } from "@/components/customer/location-provider";
 import { TabBar } from "@/components/customer/tab-bar";
 import { WhenProvider } from "@/components/customer/when-provider";
@@ -18,14 +20,17 @@ export default async function CustomerLayout({ children }: { children: React.Rea
   const { supabase, userId } = await requireRole("customer");
   // Badges only: a failure starts at none, and the provider's refresh tries again.
   // Notifications (Step 15): a failure starts empty, and the provider loads them again.
-  const [unread, notifications] = await Promise.all([
+  // Favorites (Step 16): a failure starts as null, and the provider loads them again.
+  const [unread, notifications, favorites] = await Promise.all([
     loadUnread(supabase).catch(() => new Map<number, number>()),
     loadNotifications(supabase).catch(() => null),
+    loadFavoriteIds(supabase).catch(() => null),
   ]);
   return (
     <LocationProvider>
       <WhenProvider>
         <CartProvider userId={userId}>
+          <FavoritesProvider initial={favorites}>
           <ChatUnreadProvider initial={[...unread]}>
             <NotificationProvider role="customer" userId={userId} initial={notifications}>
               <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
@@ -37,6 +42,7 @@ export default async function CustomerLayout({ children }: { children: React.Rea
               <TabBar />
             </NotificationProvider>
           </ChatUnreadProvider>
+          </FavoritesProvider>
         </CartProvider>
       </WhenProvider>
     </LocationProvider>

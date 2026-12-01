@@ -60,6 +60,7 @@ type SeedVendor = {
   offers_pickup: boolean;
   offers_delivery: boolean;
   delivery_fee: number;
+  delivery_radius_km?: number; // Step 16: how far a delivering store delivers (default 3)
   min_order: number;
   prep_minutes: number;
   is_open: boolean;
@@ -596,6 +597,7 @@ async function main() {
           offers_pickup: v.offers_pickup,
           offers_delivery: v.offers_delivery,
           delivery_fee: v.delivery_fee,
+          delivery_radius_km: v.delivery_radius_km ?? 3,
           min_order: v.min_order,
           prep_minutes: v.prep_minutes,
           is_open: v.is_open,

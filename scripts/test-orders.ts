@@ -279,6 +279,10 @@ async function databaseTests() {
     p_items: orderItems(cart),
     p_delivery_address: "  7 Customer Road  ",
     p_note: "Less spicy please",
+    // Step 16: a real spot (a pin) inside the store's 3 km delivery area.
+    p_delivery_lat: 0.001,
+    p_delivery_lng: 0.001,
+    p_delivery_source: "pin",
   });
   check("place_order returns an order number", !placed.error && Number(placed.data) >= 1001, placed.error?.message);
   const orderId = Number(placed.data);

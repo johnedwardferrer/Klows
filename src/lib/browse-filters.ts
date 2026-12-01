@@ -168,7 +168,8 @@ export function applyFilters(
 
   const keepVendor = (v: NearbyVendor) => {
     if (f.open && !canOrder(v)) return false;
-    if (f.delivery && !v.offers_delivery) return false;
+    // Step 16: only stores that deliver to the customer's location (nearby_vendors() decides).
+    if (f.delivery && !v.delivers_here) return false;
     if (f.max !== null && (v.min_order > f.max || !cheapest.has(v.id))) return false;
     if (f.stars4 && !hasGoodRating(v)) return false;
     return true;

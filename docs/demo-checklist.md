@@ -12,6 +12,11 @@ All demo accounts use the password in `SEED_PASSWORD` (`.env.local`).
 - [ ] Check the time: Ate Lorna is open 10 AM–7 PM Manila time; widen her hours in the Store
       tab if needed.
 - [ ] Open the Vercel link once on each phone; use mobile data if the Wi-Fi is weak.
+- [ ] Delivery spot (Step 16): delivery needs a real spot (GPS or a pin), never the default
+      location, and Ate Lorna delivers within 3 km. On phone A, tap the Location chip, "Pick a
+      spot on the map", and pin a spot about 1 km from Ate Lorna's store (Malagasang I-C,
+      Imus). This works even if the demo room is outside Imus. Don't tap "Use my location"
+      during the demo after that, or the GPS spot replaces the pin.
 - [ ] Open the app at least once a week until the demo (Supabase pauses idle free projects
       after 7 days).
 
@@ -20,7 +25,8 @@ All demo accounts use the password in `SEED_PASSWORD` (`.env.local`).
 1. [ ] Phone A: `customer@klows.test`. Phone B: `lorna@klows.test`.
 2. [ ] A: allow location, see vendors nearest first on the list and the map.
 3. [ ] A: open Ate Lorna's store, add 2 items, check the cart total.
-4. [ ] A: check out with delivery and cash, get the order number.
+4. [ ] A: check out with delivery and cash, get the order number. (The pinned spot from
+        "Before the demo" shows as "Delivering to Pinned spot".)
 5. [ ] B: sees the new order within 10 seconds; customer address hidden.
 6. [ ] B: Accept; address appears. A shows "Accepted".
 7. [ ] B: Start preparing, Out for delivery, Completed; A shows each change.
@@ -102,3 +108,22 @@ allows the sound. Turn the phone's volume up. Store tab: "New order sound" is on
         shows 1, and Notifications shows one row "Juan D.: 2 new messages" with the latest
         text. Tap it: the chat opens; no toasts while you are in it.
 31. [ ] A: Notifications, "Mark all as read": the bell count goes away.
+
+## Favorites and delivery area (Step 16)
+
+A on `customer@klows.test` (pinned spot about 1 km from Ate Lorna), B on `lorna@klows.test`.
+
+32. [ ] A: tap the heart on Ate Lorna's store card. It turns solid ube and "Saved … to your
+        favorites" shows. Home now has "Your favorites" right after "Order again". Account,
+        Favorites lists the store; the heart is also on the storefront and the map preview.
+33. [ ] A: Location chip, "Pick a spot on the map", pin a spot about 5 km from Ate Lorna. Her
+        card and storefront say "Pickup only for your location"; at checkout, Delivery is greyed
+        out ("Doesn't deliver to your location (it delivers within 3 km)"). Pickup still works.
+34. [ ] A: Location chip, "Use default location", then checkout with Delivery: "Set your
+        delivery spot" with "Use my GPS" and "Pick on map"; Place order stays off until a spot
+        is set. Tap "Pick on map", tap the map about 1 km from Ate Lorna: checkout opens again
+        with "Delivering to Pinned spot". Place the order.
+35. [ ] B: the new order hides the address and the spot until Accept. After Accept: the
+        address and "1.0 km from your store · Open map" (opens OpenStreetMap at the pin).
+36. [ ] B: Store tab, "I deliver within 3 km": tap + to 6 km, Save store details. A (still
+        5 km away, refresh): Delivery is available again.

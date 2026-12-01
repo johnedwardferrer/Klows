@@ -12,7 +12,8 @@ export type Fulfillment = "pickup" | "delivery";
 // closed: store switched off. closed_now: outside its hours right now. full: today's limit
 // reached (Klows orders + sales outside Klows). outside_hours: not open at the chosen time
 // (for ASAP: it closes before the food would be ready). too_soon: earlier than its prep time.
-export type ServeReason = "closed" | "closed_now" | "full" | "outside_hours" | "too_soon";
+// no_delivery_here (Step 16): it only delivers, and not to the customer's location.
+export type ServeReason = "closed" | "closed_now" | "full" | "outside_hours" | "too_soon" | "no_delivery_here";
 
 export type Serve =
   | { ok: true; readyAt: Date }
@@ -24,6 +25,9 @@ export type ServeVendor = {
   full_today: boolean;
   prep_minutes: number;
   timezone: string;
+  // Step 16: from nearby_vendors() / my_favorites(). Unknown (undefined) on the storefront
+  // and at checkout, which check the delivery area themselves.
+  delivers_here?: boolean;
 };
 
 export const DELIVERY_EXTRA_MINUTES = 15;
@@ -104,6 +108,7 @@ export function canServe(
   if (!v.is_open) return no("closed");
   if (!v.open_now) return no("closed_now");
   if (v.full_today) return no("full");
+  if (fulfillment === "delivery" && v.delivers_here === false) return no("no_delivery_here");
   if (when === null) {
     return openAt(hours, v.timezone, earliest) ? { ok: true, readyAt: earliest } : no("outside_hours");
   }
@@ -196,6 +201,8 @@ export function reasonShort(s: Extract<Serve, { ok: false }>, when: Date | null,
       return when ? `Not open at ${clock(when, timeZone)}` : "Closes before it'd be ready";
     case "too_soon":
       return `Too soon · earliest ${clock(s.earliest, timeZone)}`;
+    case "no_delivery_here":
+      return "Doesn't deliver to you";
   }
 }
 
@@ -219,6 +226,8 @@ export function reasonText(
         : `${name} closes before your order would be ready (about ${clock(s.earliest, v.timezone)}).`;
     case "too_soon":
       return `${name} needs about ${formatMinutes(v.prep_minutes)} to prepare, so the earliest it can be ready is ${clock(s.earliest, v.timezone)}. Pick a later time or ASAP.`;
+    case "no_delivery_here":
+      return `${name} only delivers, and your location is outside its delivery area.`;
   }
 }
 
@@ -229,4 +238,5 @@ export const REASON_ORDER: Record<ServeReason, number> = {
   full: 2,
   closed_now: 3,
   closed: 4,
+  no_delivery_here: 5,
 };

@@ -9,6 +9,8 @@ import { LocationNote } from "@/components/customer/location-note";
 import { ProductCard } from "@/components/customer/product-card";
 import { emojisByVendor, useNearby, type NearbyData } from "@/components/customer/use-nearby";
 import { VendorCard } from "@/components/customer/vendor-card";
+import { useFavorites } from "@/components/customer/favorites-provider";
+import { favoriteNearby } from "@/lib/favorites";
 import { useServes } from "@/components/customer/use-serves";
 import { WhenChip, useWhen } from "@/components/customer/when-provider";
 import { Icon } from "@/components/icons";
@@ -168,8 +170,8 @@ export function HomeClient({ firstName, pastItems }: { firstName: string; pastIt
   );
 }
 
-// Step 12 order: Can serve you, Order again, Best sellers, Most loved, Popular near you,
-// Nearest to you. Each list hides when it has nothing to show. No order counts are shown.
+// Step 12 order: Can serve you, Order again, (Step 16) Your favorites, Best sellers, Most
+// loved, Popular near you, Nearest to you. Each list hides when it has nothing to show. No order counts are shown.
 function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[] }) {
   const { when, openPicker } = useWhen();
   const serves = useServes(data) ?? new Map<string, Serve>();
@@ -177,6 +179,8 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
   const canServe = data.vendors.filter((v) => serves.get(v.id)?.ok).slice(0, 6);
   const bestSellers = bestSellerIds(data.bestSellers);
   const again = homeOrderAgain(pastItems, data);
+  const { ids: favoriteIds } = useFavorites();
+  const favorites = favoriteNearby(data.vendors, favoriteIds);
   const sellers = homeBestSellers(data.bestSellers, data);
   const loved = mostLoved(data.vendors);
   const popular = popularNearYou(data.vendors, data.popular);
@@ -235,6 +239,17 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
         <section className="mt-8" data-testid="home-again">
           <SectionHead title="Order again" note="Food from your past orders." link={{ href: "/orders", label: "Your orders" }} />
           <FoodRow label="Order again" items={again} bestSellers={bestSellers} />
+        </section>
+      )}
+
+      {favorites.length > 0 && (
+        <section className="mt-8" data-testid="home-favorites">
+          <SectionHead
+            title="Your favorites"
+            note="Stores you saved with the heart."
+            link={{ href: "/favorites", label: "See all" }}
+          />
+          {storeRow("Your favorites", favorites)}
         </section>
       )}
 

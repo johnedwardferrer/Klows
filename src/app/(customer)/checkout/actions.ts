@@ -13,6 +13,10 @@ export type PlaceOrderInput = {
   note: string;
   // When the customer wants it (ISO time), or null for ASAP.
   readyAt: string | null;
+  // Step 16: the delivery spot (the customer's chosen location). Delivery needs GPS or a
+  // pin; place_order() refuses the default location (LOCATION_REQUIRED) and checks the
+  // store's delivery area (OUTSIDE_DELIVERY_AREA). Not sent for pickup.
+  deliverySpot?: { lat: number; lng: number; source: string } | null;
 };
 
 export type PlaceOrderResult =
@@ -53,6 +57,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     p_delivery_address: delivery ? String(input.deliveryAddress ?? "").slice(0, 500) : null,
     p_note: String(input.note ?? "").slice(0, 500) || null,
     p_ready_at: readyMs === null ? null : new Date(readyMs).toISOString(),
+    ...(delivery ? spotParams(input.deliverySpot) : {}),
   });
 
   if (error) {
@@ -61,4 +66,15 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     return { ok: false, code, option: parseOptionDetail(error.details) };
   }
   return { ok: true, orderId: Number(data) };
+}
+
+// Only numbers and the source label go to the database; place_order() decides.
+function spotParams(spot: PlaceOrderInput["deliverySpot"]) {
+  const lat = Number(spot?.lat);
+  const lng = Number(spot?.lng);
+  return {
+    p_delivery_lat: Number.isFinite(lat) ? lat : null,
+    p_delivery_lng: Number.isFinite(lng) ? lng : null,
+    p_delivery_source: typeof spot?.source === "string" ? spot.source.slice(0, 10) : null,
+  };
 }

@@ -170,7 +170,7 @@ function unitTests() {
   const mk = (id: string, extra: Partial<NearbyVendor> = {}): NearbyVendor => ({
     id, name: id, vendor_type: null, tagline: null, area: null, city: null, region: null, country_code: "PH",
     timezone: MNL, offers_pickup: true, offers_delivery: false, delivery_fee: 0, min_order: 0, prep_minutes: 30,
-    is_open: true, open_now: true, full_today: false, approx_lat: 0, approx_lng: 0, distance_m: 100, rating_avg: null, rating_count: 0, ...extra,
+    is_open: true, open_now: true, full_today: false, approx_lat: 0, approx_lng: 0, distance_m: 100, rating_avg: null, rating_count: 0, delivery_radius_km: 3, delivers_here: extra.offers_delivery ?? false, ...extra,
   });
   const vendors = [
     mk("fast"),
@@ -314,6 +314,8 @@ async function databaseTests() {
       p_delivery_address: fulfillment === "delivery" ? "1 Test Road" : null,
       p_note: null,
       p_ready_at: readyAt ? readyAt.toISOString() : null,
+      // Step 16: a real spot (a pin) inside the store's delivery area.
+      ...(fulfillment === "delivery" ? { p_delivery_lat: SPOT.lat + 0.001, p_delivery_lng: SPOT.lng, p_delivery_source: "pin" } : {}),
     });
 
   console.log("\nplace_order() with a requested time");

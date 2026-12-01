@@ -424,6 +424,8 @@ async function databaseTests() {
       p_fulfillment: fulfillment,
       p_items: [{ product_id: rice.id, qty: 2 }],
       p_delivery_address: fulfillment === "delivery" ? "7 Customer Road" : null,
+      // Step 16: a real spot (a pin) inside the store's 3 km delivery area.
+      ...(fulfillment === "delivery" ? { p_delivery_lat: 0.001, p_delivery_lng: 0.001, p_delivery_source: "pin" } : {}),
     });
     if (res.error) throw new Error(`place_order: ${res.error.message}`);
     return Number(res.data);

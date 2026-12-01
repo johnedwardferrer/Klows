@@ -2,6 +2,7 @@
 // Pure functions (no imports except categories), so scripts/test-vendor.ts can test them.
 // The browser checks first for quick feedback; the Server Actions check again; and the
 // database (constraints, RLS, set_my_hours()) is still the final word.
+import { DEFAULT_DELIVERY_KM, MAX_DELIVERY_KM, MIN_DELIVERY_KM, parseDeliveryKm } from "./delivery.ts";
 import { CATEGORIES } from "./categories.ts";
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>;
@@ -138,6 +139,8 @@ export type StoreInput = {
   delivery_fee: string | number;
   min_order: string | number;
   prep_minutes: string | number;
+  // Step 16: "I deliver within X km" (1-10). Missing = 3 (the database default).
+  delivery_radius_km?: string | number;
 };
 
 export type StoreValues = {
@@ -155,6 +158,7 @@ export type StoreValues = {
   delivery_fee: number;
   min_order: number;
   prep_minutes: number;
+  delivery_radius_km: number;
 };
 
 export type StoreField = keyof StoreInput;
@@ -196,6 +200,13 @@ export function checkStore(input: Partial<Record<StoreField, unknown>>): Checked
   if (min === null || min > MAX_PRICE) errors.min_order = "Enter a minimum order, or 0 for none.";
   const prep = parseWhole(input.prep_minutes);
   if (prep === null || prep > 1440) errors.prep_minutes = "Enter the minutes you need, from 0 to 1440.";
+  const radius =
+    input.delivery_radius_km === undefined || input.delivery_radius_km === null
+      ? DEFAULT_DELIVERY_KM
+      : parseDeliveryKm(input.delivery_radius_km);
+  if (radius === null) {
+    errors.delivery_radius_km = `Pick how far you deliver, from ${MIN_DELIVERY_KM} to ${MAX_DELIVERY_KM} km.`;
+  }
 
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
@@ -215,6 +226,7 @@ export function checkStore(input: Partial<Record<StoreField, unknown>>): Checked
       delivery_fee: fee!,
       min_order: min!,
       prep_minutes: prep!,
+      delivery_radius_km: radius!,
     },
   };
 }

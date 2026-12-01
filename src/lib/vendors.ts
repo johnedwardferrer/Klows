@@ -31,9 +31,15 @@ export type NearbyVendor = {
   // Fewer than 3 reviews = "New" (src/lib/reviews.ts).
   rating_avg: number | null;
   rating_count: number;
+  // Step 16: how far the store delivers, and whether it delivers to the customer's location
+  // (false when it doesn't deliver at all). src/lib/delivery.ts labels it.
+  delivery_radius_km: number;
+  delivers_here: boolean;
 };
 
-export type StoreVendor = Omit<NearbyVendor, "distance_m"> & {
+// get_vendor() has no customer location, so no distance or delivers_here (the storefront
+// and checkout ask delivery_check() from the browser).
+export type StoreVendor = Omit<NearbyVendor, "distance_m" | "delivers_here"> & {
   description: string | null;
   contact_phone: string | null;
 };

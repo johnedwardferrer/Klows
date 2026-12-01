@@ -19,6 +19,7 @@ import {
 import { LocationTag, useCustomerLocation } from "./location-provider";
 import { Pill, StatusPill } from "@/components/ui/status-pill";
 import { ServeReason, VendorMeta } from "./vendor-card";
+import { HeartButton } from "./favorites-provider";
 import type { Serve } from "@/lib/serve-time";
 
 type Props = {
@@ -33,6 +34,8 @@ type Props = {
   widerKm: number | null; // next bigger distance, suggested when nothing is found
   onWiden?: () => void;
   picking: boolean;
+  // What the "pick a spot" prompt says (default "Tap the map where you are").
+  pickPrompt?: string;
   focusId: string | null;
   onPick: (lat: number, lng: number) => void;
   onStartPick: () => void;
@@ -248,7 +251,7 @@ export default function MapPanel(props: Props) {
         {picking ? (
           <span className={inkChip}>
             <Icon name="pin" className="h-[15px] w-[15px]" />
-            <span>Tap the map where you are</span>
+            <span>{props.pickPrompt ?? "Tap the map where you are"}</span>
             <button
               type="button"
               onClick={props.onCancelPick}
@@ -384,14 +387,17 @@ function VendorPreview({
           <VendorMeta vendor={vendor} serve={serve} />
           <ServeReason vendor={vendor} serve={serve} when={when} className="mt-1.5" />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close preview"
-          className="-mt-2 -mr-2 grid h-11 w-11 flex-none place-items-center rounded-full"
-        >
-          <Icon name="x" />
-        </button>
+        <div className="-mt-2 -mr-2 flex flex-none flex-col items-center">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close preview"
+            className="grid h-11 w-11 flex-none place-items-center rounded-full"
+          >
+            <Icon name="x" />
+          </button>
+          <HeartButton vendorId={vendor.id} vendorName={vendor.name} />
+        </div>
       </div>
       {!ok && <p className="text-[13.5px] text-muted">{STATUS_WHY[status]}</p>}
       <Link

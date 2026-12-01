@@ -7,6 +7,7 @@ import { LogoutButton } from "@/components/logout-button";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Stepper } from "@/components/ui/stepper";
+import { DeliveryRadiusField } from "@/components/vendor/delivery-radius";
 import { SettingRow, Switch } from "@/components/ui/switch";
 import { TextAreaField, TextField } from "@/components/ui/text-field";
 import { HoursEditor } from "@/components/vendor/hours-editor";
@@ -185,6 +186,7 @@ function DetailsCard() {
     delivery_fee: String(store.delivery_fee),
     min_order: String(store.min_order),
     prep_minutes: String(store.prep_minutes),
+    delivery_radius_km: store.delivery_radius_km,
   });
   const [errors, setErrors] = useState<FieldErrors<StoreField>>({});
   const [saving, setSaving] = useState(false);
@@ -195,7 +197,7 @@ function DetailsCard() {
     setErrors((e) => ({ ...e, [key]: undefined }));
     setNote(null);
   };
-  const field = (key: Exclude<StoreField, "offers_pickup" | "offers_delivery">) => ({
+  const field = (key: Exclude<StoreField, "offers_pickup" | "offers_delivery" | "delivery_radius_km">) => ({
     name: key,
     value: String(values[key]),
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(key, e.target.value),
@@ -273,6 +275,13 @@ function DetailsCard() {
         <TextField label="Minimum order (₱)" inputMode="decimal" {...field("min_order")} />
         <TextField label="Prep time (minutes)" inputMode="numeric" {...field("prep_minutes")} />
       </div>
+      {values.offers_delivery && (
+        <DeliveryRadiusField
+          value={values.delivery_radius_km}
+          onChange={(km) => set("delivery_radius_km", km)}
+          error={errors.delivery_radius_km}
+        />
+      )}
 
       {note && (note.ok ? <Notice tone="info">{note.text}</Notice> : <Notice tone="error">{note.text}</Notice>)}
       <Button type="submit" block disabled={saving}>

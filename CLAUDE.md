@@ -111,6 +111,17 @@ Clean UI like a normal food ordering app; nothing fancy.
   event for a third user, on its own throwaway stores (`@klows-notiftest.test`), deleted
   afterwards even on failure. Run it after any change to notifications or to the orders,
   messages or reviews that trigger them.
+- `npm run test:delivery` — runs `scripts/test-delivery.ts`: unit tests for the delivery rules
+  (`src/lib/delivery.ts`), the favorites helpers (`src/lib/favorites.ts`), "Doesn't deliver to
+  you" in `canServe()`, the "Delivers to you" filter and the store form's radius, then the
+  favorites RLS and grants (own rows only, forged `customer_id`, vendors and logged-out users
+  read nothing, no favorite counts in any function), `my_favorites()`, `delivers_here`,
+  `delivery_check()`, `place_order()` with the delivery spot (LOCATION_REQUIRED for no spot
+  or the default location, OUTSIDE_DELIVERY_AREA, pickup needs none), the hidden
+  `delivery_location` (the vendor sees it only after accepting), changing the radius (owner
+  only, 1–10) and `create_my_store()` with a radius, on its own throwaway stores
+  (`@klows-deliverytest.test`), deleted afterwards even on failure. Run it after any change to
+  favorites, the delivery area, checkout's delivery spot or `place_order()`.
 
 ## Environment variables
 
@@ -142,7 +153,7 @@ Clean UI like a normal food ordering app; nothing fancy.
 - Customer screens live in `src/app/(customer)/`: `/home`, `/browse`
   (`?q=&cat=&tab=food&view=map` + filters `sort=price|rating|popular&km=3&max=200&open=1&del=1&stars=4`),
   `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
-  (tracking; `?placed=1` adds the confirmation), `/orders/[id]/chat` (Step 14), `/account`, `/notifications` (Step 15). The storefront is
+  (tracking; `?placed=1` adds the confirmation), `/orders/[id]/chat` (Step 14), `/account`, `/notifications` (Step 15), `/favorites` (Step 16, from Account). The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
 - Vendor screens live in `src/app/vendor/` (as built, Step 7): `/vendor` (dashboard),
   `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`,
@@ -162,7 +173,8 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `profiles` (id = auth user id, role, full_name, phone, address)
 - `vendors` (owner_id, name, vendor_type, tagline, description, area, city, region, country_code,
   timezone, location geography point, pickup_address, contact_phone, offers_pickup,
-  offers_delivery, delivery_fee, min_order, prep_minutes, is_open, daily_capacity)
+  offers_delivery, delivery_fee, min_order, prep_minutes, is_open, daily_capacity,
+  delivery_radius_km — Step 16: 1–10 km, default 3, how far the store delivers)
   - `area` = neighborhood or barangay label; `city`, `region` = free text; `country_code` =
     ISO 3166-1 alpha-2 (e.g. `PH`); `timezone` = IANA name (e.g. `Asia/Manila`), required.
 - `operating_hours` (vendor_id, day_of_week 0=Sunday..6=Saturday, opens, closes) — a vendor can
@@ -171,11 +183,17 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `orders` (customer_id, vendor_id, fulfillment pickup|delivery, delivery_address, subtotal,
   delivery_fee, total, payment_method = 'cash', status, note, created_at, requested_at)
   - `requested_at` (Step 10) = when the customer wants it; null = ASAP.
+  - `delivery_location` (Step 16) = the delivery spot (geography point; null for pickup).
+    Hidden (no column grant), like `delivery_address`; the vendor reads it through
+    `vendor_orders()` only after accepting.
   - `ended_at` (Step 14) = when it became completed, declined or cancelled. Set ONLY by
     `update_order_status()` (backfilled from the history); null while active. The chat's
     24-hour limit uses it, never `updated_at` (other updates must not reopen a chat).
 - `outside_sales` (vendor_id, sale_date = the vendor's local date, qty 0–999) (Step 10) —
   "Sold outside Klows". Owner can read; written only by `change_outside_sales()`.
+- `favorites` (Step 16) (customer_id, vendor_id, created_at; one row per pair). Only that
+  customer reads, adds (sends only `vendor_id`; `customer_id` = the caller) and removes their
+  own rows; vendors and everyone else read nothing. No function returns a favorite count.
 - `order_items` (order_id, product_id, name, price, qty, options) — name, price and options copied
   at order time. `price` = unit price (base + option extras); `options` (Step 10b) =
   `[{group, name, extra_price}]`, `[]` when none.
@@ -227,16 +245,28 @@ Clean UI like a normal food ordering app; nothing fancy.
   Read the hidden data only through these functions (all require login):
   - `nearby_vendors(lat, lng, radius_m)` and `get_vendor(p_vendor_id)` — public store info with
     `open_now`, `full_today`, `approx_lat`/`approx_lng` (rounded to ~100 m), and (Step 11)
-    `rating_avg` (1 decimal, null with no reviews) and `rating_count`
+    `rating_avg` (1 decimal, null with no reviews) and `rating_count`, and (Step 16)
+    `delivery_radius_km`; `nearby_vendors()` also returns `delivers_here` (the store delivers
+    and the given spot is inside its area; false when it doesn't deliver)
+  - `my_favorites(lat, lng)` (Step 16) — the caller's favorite stores at any distance, newest
+    first, same columns as `nearby_vendors()`
+  - `delivery_check(p_vendor_id, lat, lng)` (Step 16) — true/false, null for an unknown store
+    (storefront and checkout; only the browser knows the location). These, and
+    `place_order()`, use one rule: `private.delivers_to()`.
   - `get_my_vendor()` — the vendor's own store with exact `lat`/`lng`, `pickup_address`, `orders_today`
-  - `vendor_orders(p_order_id?)` — `customer_phone` and `delivery_address` are null until accepted
+  - `vendor_orders(p_order_id?)` — `customer_phone`, `delivery_address` and (Step 16)
+    `delivery_lat`/`delivery_lng`/`delivery_distance_m` (from the store, rounded to 100 m) are
+    null until accepted
   - `customer_orders(p_order_id?)` — `pickup_address` is null until accepted
-- `place_order(p_vendor_id, p_fulfillment, p_items [{product_id, qty}], p_delivery_address?, p_note?, p_ready_at?)`
-  returns the order id. `p_ready_at` (Step 10) = the requested time, null = ASAP. Each item may
+- `place_order(p_vendor_id, p_fulfillment, p_items [{product_id, qty}], p_delivery_address?, p_note?, p_ready_at?, p_delivery_lat?, p_delivery_lng?, p_delivery_source?)`
+  returns the order id. Delivery (Step 16) needs the customer's spot with source `gps` or
+  `pin` (never `default`: LOCATION_REQUIRED) inside the store's area (OUTSIDE_DELIVERY_AREA);
+  the spot is saved in `orders.delivery_location`. Pickup ignores the spot. `p_ready_at` (Step 10) = the requested time, null = ASAP. Each item may
   carry `options: [option ids]` (Step 10b); a missing or null `options` key = no options (so
   older browsers keep working). Lines are merged by product + set of options. Error codes in
   `error.message`: NOT_CUSTOMER, VENDOR_NOT_FOUND, STORE_CLOSED, OUTSIDE_HOURS,
   INVALID_FULFILLMENT, PICKUP_NOT_OFFERED, DELIVERY_NOT_OFFERED, ADDRESS_REQUIRED,
+  LOCATION_REQUIRED, OUTSIDE_DELIVERY_AREA,
   READY_OUTSIDE_HOURS (the time isn't today or isn't inside the hours; for ASAP: the store closes
   before the food would be ready), READY_TOO_SOON (earlier than now + prep time), EMPTY_CART,
   INVALID_ITEMS, INVALID_QTY (1–99), PRODUCT_NOT_FOUND, PRODUCT_UNAVAILABLE, OPTION_NOT_FOUND
@@ -454,6 +484,27 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     until the first tap: any tap turns it on; until then "Tap to turn on sound for new
     orders" shows above the tab bar (not on the chat screen). The bar handles `pointerdown`,
     and the page-wide unlock skips it (otherwise the bar vanishes before its own tap lands).
+- **Favorites (Step 16)**: rules in `src/lib/favorites.ts` (pure + loaders).
+  `FavoritesProvider` (customer layout, first ids loaded by the layout) holds the ids;
+  `HeartButton` (44 px, filled ube when saved, `aria-pressed`) on `VendorCard` (next to the
+  card's link, never inside it), the storefront banner and the map preview. A tap changes the
+  heart at once and saves straight to the database with the browser client (RLS decides, like
+  marking notifications read); on failure it goes back with "Couldn't save…". Home: "Your
+  favorites" after "Order again" (favorites in range, open first), hidden when empty.
+  Account > Favorites (`/favorites`, `my_favorites()`, any distance). Favorite counts are
+  never loaded or shown.
+- **Delivery area (Step 16)**: rules and words in `src/lib/delivery.ts`; the database decides.
+  Vendors set "I deliver within X km" (1–10, `DeliveryRadiusField`, shown only when delivery
+  is on) on setup and the Store tab. Store cards and the storefront say "Pickup only for your
+  location" when the store delivers but not to the customer's location; a store that only
+  delivers, and not there, can't serve (`no_delivery_here` in `canServe()`, "Doesn't deliver
+  to you"). The storefront and checkout ask `delivery_check()` (`useDeliveryCheck`).
+  Checkout: outside the area, Delivery is greyed out with the reason; with the default
+  location, Delivery shows "Set your delivery spot" ("Use my GPS", "Pick on map" = Browse's map
+  picker with `back=checkout`, which returns to checkout after the pin) and Place order stays
+  off; with GPS or a pin it shows "Delivering to …" with Change. Checkout sends the spot and
+  its source. The vendor's order page shows "2.4 km from your store · Open map"
+  (OpenStreetMap) after accepting.
 - One vendor per cart. Adding from another vendor asks to start a new cart.
   - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1–99 per item, money in centavos);
     saved in localStorage per user (`src/lib/cart-store.ts`, key `klows.cart.v1.<userId>`) and
@@ -507,7 +558,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     stores after every rated one, nearest first), Most popular (Step 12, `sort=popular`: stores
     by `popular_rank`, food by `sales_rank`; unranked ones after, nearest first) (`SORTS`).
     Distance 1/3/5/10 km (default 10). "Spend up to" budget: ₱100/200/300/500, Any, or a
-    custom whole amount. Open now. Offers delivery. "Can serve my time" (Step 10, on by
+    custom whole amount. Open now. "Delivers to you" (`del=1`; Step 16: only stores whose
+    delivery area includes the customer's location, `delivers_here`). "Can serve my time" (Step 10, on by
     default, `serve=0` in the URL when off): stores that can't serve the chosen time move to a
     "Can't serve at that time" list with the reason, and get a grey marker on the map.
     "4 stars and up" (Step 11, `stars=4`): only rated stores (3+ reviews) averaging 4.0 or
@@ -625,6 +677,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   night store has two ranges per day: evening–23:59 and 00:00–morning.
   All seed vendors are in Imus; the JSON has no city/country/timezone fields, so the seed script
   sets `city` Imus, `region` Cavite, `country_code` PH, `timezone` Asia/Manila for each one.
+  Each delivering vendor has `delivery_radius_km` (Step 16): home kitchens and bakers 2–3 km,
+  stalls and carinderias 3–5 km; Ate Lorna 3 km.
 - Logins: `customer@klows.test`, `customer2@klows.test`, and one per vendor
   (`lorna@klows.test`, `mika@klows.test`, ...). Password = `SEED_PASSWORD`.
   `customer3@` to `customer10@klows.test` (Step 11) are made-up regular customers who placed
@@ -676,8 +730,10 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
 - **Step 15 — Notifications** (done): in-app bell, Notifications screen, toasts, "(N)" tab
   title, new-order sound and vibration for vendors; created by database triggers; chat
   notifications grouped per order. Push optional (Step 15b, after Step 19).
-- **Step 16 — Favorites and delivery area**: customers save favorite stores; each vendor sets
-  how far they deliver, checked in `place_order()`.
+- **Step 16 — Favorites and delivery area** (done): heart on store cards, the storefront and
+  the map preview; "Your favorites" on Home and Account > Favorites; each vendor sets "I deliver
+  within X km"; orders save the delivery spot (GPS or a pin, never the default location),
+  checked in `place_order()`; "Pickup only for your location".
 - **Step 17 — Reports and a small admin area**: users report fake stores, reviews or orders; one
   admin account hides or suspends them. Not a full admin panel.
 - **Step 18 — Privacy notice, consent, delete account**: Data Privacy Act of 2012 (RA 10173).

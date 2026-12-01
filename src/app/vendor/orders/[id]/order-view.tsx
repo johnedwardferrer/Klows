@@ -11,6 +11,7 @@ import { useVendor } from "@/components/vendor/vendor-provider";
 import { formatClock, formatDateTime } from "@/lib/format";
 import { isActive, paymentText } from "@/lib/orders";
 import { requestedText } from "@/lib/serve-time";
+import { spotDistanceText, spotMapLink } from "@/lib/delivery";
 import { createClient } from "@/lib/supabase/client";
 import {
   VENDOR_STATUS_TITLE,
@@ -130,7 +131,22 @@ export function VendorOrderView({ initial, hasMessages }: { initial: VendorOrder
               {!delivery ? (
                 "Pickup at your store"
               ) : order.delivery_address ? (
-                <span data-testid="delivery-address">{order.delivery_address}</span>
+                <>
+                  <span data-testid="delivery-address">{order.delivery_address}</span>
+                  {order.delivery_lat != null && order.delivery_lng != null && (
+                    <span className="mt-0.5 block text-[13.5px] font-normal text-muted" data-testid="delivery-spot">
+                      {spotDistanceText(order.delivery_distance_m) ?? "Delivery pin"} ·{" "}
+                      <a
+                        href={spotMapLink(order.delivery_lat, order.delivery_lng)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="-my-3 inline-block py-3 font-semibold text-primary"
+                      >
+                        Open map
+                      </a>
+                    </span>
+                  )}
+                </>
               ) : order.status === "pending" ? (
                 hidden
               ) : (

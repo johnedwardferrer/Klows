@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DistanceFromMe } from "@/components/customer/distance-from-me";
-import { StoreServe } from "@/components/customer/store-serve";
+import { StoreDeliveryNote, StoreServe } from "@/components/customer/store-serve";
+import { HeartButton } from "@/components/customer/favorites-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProductRow } from "@/components/customer/product-card";
 import { Pill, StatusPill } from "@/components/ui/status-pill";
@@ -110,7 +111,9 @@ export default async function StorePage({ params }: Props) {
       <TopBar title={vendor.name} fallback="/browse" />
 
       <div className="overflow-hidden rounded-b-card bg-surface shadow-card">
-        <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open"} className="h-[136px]" />
+        <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open"} className="h-[136px]">
+          <HeartButton vendorId={vendor.id} vendorName={vendor.name} onImage className="absolute top-3 left-3" />
+        </VendorBanner>
         <div className="px-4 pt-4 pb-5">
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={status} />
@@ -151,7 +154,10 @@ export default async function StorePage({ params }: Props) {
             <Fact label="Minimum order">
               {vendor.min_order > 0 ? formatPrice(vendor.min_order) : "None"}
             </Fact>
-            <Fact label="Getting your order">{fulfillmentText(vendor)}</Fact>
+            <Fact label="Getting your order">
+              {fulfillmentText(vendor)}
+              <StoreDeliveryNote vendor={vendor} />
+            </Fact>
             <Fact label="Payment">Cash only</Fact>
           </dl>
 

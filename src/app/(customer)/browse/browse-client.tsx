@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { startTransition, useEffect, useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useCustomerLocation } from "@/components/customer/location-provider";
@@ -69,6 +69,10 @@ export function BrowseClient() {
   const tab = params.get("tab") === "food" ? "food" : "vendors";
   const filters = parseFilters(params);
   const picking = isMap && params.get("pick") === "1";
+  // Step 16: checkout's "Pick on map" (set the delivery spot) comes back to checkout after
+  // the pin is set or picking is cancelled. Only this one known page, never a URL from outside.
+  const backToCheckout = picking && params.get("back") === "checkout";
+  const router = useRouter();
   const focusId = params.get("focus");
 
   const { pinAt } = useCustomerLocation();
@@ -253,10 +257,12 @@ export function BrowseClient() {
             focusId={focusId && focusId !== "search" ? focusId : null}
             onPick={(lat, lng) => {
               pinAt(lat, lng);
-              setParams({ pick: null });
+              if (backToCheckout) router.back();
+              else setParams({ pick: null });
             }}
             onStartPick={() => setParams({ pick: "1" })}
-            onCancelPick={() => setParams({ pick: null })}
+            onCancelPick={() => (backToCheckout ? router.back() : setParams({ pick: null, back: null }))}
+            pickPrompt={backToCheckout ? "Tap where your order should go" : undefined}
             onClearSearch={clearAll}
           />
         </div>

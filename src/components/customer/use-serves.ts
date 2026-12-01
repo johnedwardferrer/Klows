@@ -8,7 +8,7 @@ import { useWhen } from "./when-provider";
 
 // For each nearby store: can it have the order ready by the customer's chosen time (ASAP or
 // later today), and when? Recomputed when the choice changes and as the clock moves.
-// `deliveryFilter`: Browse's "Offers delivery" filter is on, so use delivery timing.
+// `deliveryFilter`: Browse's "Delivers to you" filter is on, so use delivery timing.
 export function useServes(data: NearbyData | undefined, deliveryFilter = false): Map<string, Serve> | undefined {
   const { when, now } = useWhen();
   return useMemo(

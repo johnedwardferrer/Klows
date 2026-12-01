@@ -214,6 +214,8 @@ export const PLACE_ORDER_CODES = [
   "PICKUP_NOT_OFFERED",
   "DELIVERY_NOT_OFFERED",
   "ADDRESS_REQUIRED",
+  "LOCATION_REQUIRED",
+  "OUTSIDE_DELIVERY_AREA",
   "READY_TOO_SOON",
   "READY_OUTSIDE_HOURS",
   "EMPTY_CART",
@@ -305,6 +307,10 @@ export function placeOrderMessage(
       return "Enter the address where the vendor should deliver your order.";
     case "DELIVERY_NOT_OFFERED":
       return `${v} doesn't deliver. Choose pickup instead.`;
+    case "LOCATION_REQUIRED":
+      return "Set your delivery spot with your GPS or a pin on the map, so the vendor knows where to bring your order.";
+    case "OUTSIDE_DELIVERY_AREA":
+      return `${v} doesn't deliver to your location. Choose pickup, or set another delivery spot.`;
     case "PICKUP_NOT_OFFERED":
       return `${v} doesn't offer pickup. Choose delivery instead.`;
     case "INVALID_FULFILLMENT":

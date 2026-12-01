@@ -4,18 +4,23 @@ import { Icon } from "@/components/icons";
 import { canServe, clock, listFulfillment, reasonText, type Fulfillment } from "@/lib/serve-time";
 import { vendorStatus, type Hours, type StoreVendor } from "@/lib/vendors";
 import { WhenChip, useWhen } from "./when-provider";
+import { NO_DELIVERY_HERE_TEXT, PICKUP_ONLY_TEXT, deliveryAreaText, deliveryHere } from "@/lib/delivery";
+import { useDeliveryCheck } from "./use-delivery-check";
 
 // Storefront (Step 10): when this store can have the order ready for the customer's chosen
 // time ("Ready by 6:45 PM"), or why it can't. Closed and full stores already explain
 // themselves above, so this shows only while the store is taking orders.
+// Step 16: a store that only delivers, and not to the customer's location, can't serve.
 export function StoreServe({ vendor, hours }: { vendor: StoreVendor; hours: Hours[] }) {
   const { when, now, ready, openPicker } = useWhen();
+  const dc = useDeliveryCheck(vendor.id, vendor.offers_delivery);
   if (!ready || vendorStatus(vendor) !== "open") return null;
 
-  const main = listFulfillment(vendor);
-  const serve = canServe(vendor, hours, when, main, now);
-  const other: Fulfillment | null = main === "pickup" && vendor.offers_delivery ? "delivery" : null;
-  const otherServe = other ? canServe(vendor, hours, when, other, now) : null;
+  const v = { ...vendor, delivers_here: dc.state === "ready" ? dc.delivers : undefined };
+  const main = listFulfillment(v);
+  const serve = canServe(v, hours, when, main, now);
+  const other: Fulfillment | null = main === "pickup" && v.offers_delivery ? "delivery" : null;
+  const otherServe = other ? canServe(v, hours, when, other, now) : null;
 
   return (
     <div className="mt-4 grid gap-2.5" data-testid="store-serve">
@@ -54,5 +59,21 @@ export function StoreServe({ vendor, hours }: { vendor: StoreVendor; hours: Hour
         </div>
       )}
     </div>
+  );
+}
+
+// Storefront "Getting your order" (Step 16): "Delivers within 3 km", then whether that
+// includes the customer's location ("Pickup only for your location").
+export function StoreDeliveryNote({ vendor }: { vendor: StoreVendor }) {
+  const dc = useDeliveryCheck(vendor.id, vendor.offers_delivery);
+  if (!vendor.offers_delivery) return null;
+  const here = dc.state === "ready" ? deliveryHere({ ...vendor, delivers_here: dc.delivers }) : null;
+  return (
+    <span className="block text-[13px] font-medium text-muted" data-testid="store-delivery">
+      {deliveryAreaText(vendor.delivery_radius_km)}
+      {here === "pickup_only" && <span className="block font-semibold text-busy-ink">{PICKUP_ONLY_TEXT}</span>}
+      {here === "no_delivery_here" && <span className="block font-semibold text-busy-ink">{NO_DELIVERY_HERE_TEXT}</span>}
+      {here === "delivers" && <span className="block">Delivers to your location</span>}
+    </span>
   );
 }
