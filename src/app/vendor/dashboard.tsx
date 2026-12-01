@@ -14,7 +14,7 @@ import { RatingBadge } from "@/components/ui/stars";
 
 export type ReviewStats = { rating_avg: number | null; rating_count: number; need_reply: number };
 
-export function Dashboard({ reviews }: { reviews: ReviewStats | null }) {
+export function Dashboard({ reviews, welcome = false }: { reviews: ReviewStats | null; welcome?: boolean }) {
   const { store, orders } = useVendor();
   const counts = dashboardCounts(orders, store.timezone);
   const used = Math.min(store.orders_today, store.daily_capacity);
@@ -26,6 +26,7 @@ export function Dashboard({ reviews }: { reviews: ReviewStats | null }) {
     <main>
       <VendorHeader title="Dashboard" />
       <div className="grid grid-cols-1 gap-4 px-4 pt-4">
+        {welcome && <WelcomeCard />}
         <OpenSwitchCard />
 
         <section aria-label="Today" className="grid grid-cols-2 gap-2.5">
@@ -292,5 +293,23 @@ function InsightsCard() {
       </div>
       <Icon name="chev" className="h-5 w-5 text-muted" />
     </Link>
+  );
+}
+
+// Shown once, right after "Set up your store" (Step 13). A store with no food doesn't show
+// to customers (nearby_vendors() leaves it out), so food comes first.
+function WelcomeCard() {
+  return (
+    <section className="rounded-card bg-primary-soft p-4" data-testid="welcome-card">
+      <h2 className="text-[17px] font-bold text-primary-dark">Your store is ready</h2>
+      <ol className="mt-2 grid list-decimal gap-1 pl-5 text-[14px] text-ink">
+        <li>Add your food in Products. Customers nearby see your store once it has food.</li>
+        <li>Turn on &quot;Taking orders&quot; below when you&apos;re ready.</li>
+      </ol>
+      <Link href="/vendor/products/new" className="mt-3 flex min-h-11 items-center gap-1.5 font-semibold text-primary">
+        <Icon name="plus" className="h-4 w-4" />
+        Add your first product
+      </Link>
+    </section>
   );
 }

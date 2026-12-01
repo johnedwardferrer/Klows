@@ -20,7 +20,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   let groups: OptionGroup[] = [];
   try {
     const store = await getMyStore(supabase);
-    if (!store) return null; // the layout shows "No store yet"
+    if (!store) return null; // the layout shows "Set up your store"
     // Only this store's products (anyone can read products, so filter by store).
     const { data, error } = await supabase
       .from("products")

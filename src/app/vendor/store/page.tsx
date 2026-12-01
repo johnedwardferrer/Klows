@@ -16,7 +16,7 @@ export default async function VendorStorePage() {
   let hours: HoursRange[];
   try {
     const store = await getMyStore(supabase);
-    if (!store) return null; // the layout shows "No store yet"
+    if (!store) return null; // the layout shows "Set up your store"
     const { data, error } = await supabase
       .from("operating_hours")
       .select("day_of_week, opens, closes")

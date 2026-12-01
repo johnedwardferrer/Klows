@@ -16,7 +16,7 @@ export default async function VendorProductsPage() {
   let products: Product[];
   try {
     const store = await getMyStore(supabase);
-    if (!store) return null; // the layout shows "No store yet"
+    if (!store) return null; // the layout shows "Set up your store"
     const { data, error } = await supabase
       .from("products")
       .select(PRODUCT_COLUMNS)

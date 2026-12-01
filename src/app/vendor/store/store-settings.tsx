@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
@@ -8,12 +9,13 @@ import { Notice } from "@/components/ui/notice";
 import { Stepper } from "@/components/ui/stepper";
 import { SettingRow, Switch } from "@/components/ui/switch";
 import { TextAreaField, TextField } from "@/components/ui/text-field";
+import { HoursEditor } from "@/components/vendor/hours-editor";
+import { PinPickerSheet } from "@/components/vendor/pin-picker";
+import { PlaceLine, type Place } from "@/components/vendor/place-picker";
 import { VendorHeader } from "@/components/vendor/vendor-parts";
 import { useVendor } from "@/components/vendor/vendor-provider";
-import { DAY_NAMES } from "@/lib/vendors";
 import {
   MAX_CAPACITY,
-  MAX_RANGES_PER_DAY,
   checkStore,
   hoursMessage,
   hoursProblems,
@@ -23,7 +25,7 @@ import {
   type StoreInput,
 } from "@/lib/vendor-store";
 import { OpenSwitchCard } from "../dashboard";
-import { saveHours, saveStoreDetails, setDailyCapacity } from "../actions";
+import { saveHours, saveLocation, saveStoreDetails, setDailyCapacity } from "../actions";
 
 const card = "rounded-card bg-surface p-4 shadow-card";
 
@@ -37,6 +39,7 @@ export function StoreSettings({ initialHours }: { initialHours: HoursRange[] }) 
         <HoursCard initial={initialHours} />
         <DetailsCard />
         <LocationCard />
+        <AccountLink />
         <LogoutButton />
       </div>
     </main>
@@ -123,9 +126,6 @@ function HoursCard({ initial }: { initial: HoursRange[] }) {
     setSaving(false);
   }
 
-  // Monday first, Sunday last (day_of_week stays 0 = Sunday).
-  const days = [1, 2, 3, 4, 5, 6, 0];
-
   return (
     <section className={card}>
       <h2 className="text-[17px] font-bold">Opening hours</h2>
@@ -133,61 +133,7 @@ function HoursCard({ initial }: { initial: HoursRange[] }) {
         Customers can order only during these hours, and only while &quot;Taking orders&quot; is on. Times are in
         your store&apos;s time zone ({store.timezone}).
       </p>
-      <ul>
-        {days.map((day) => {
-          const list = ranges.map((r, i) => ({ r, i })).filter(({ r }) => r.day_of_week === day);
-          const problem = problems[day];
-          return (
-            <li key={day} className="border-t border-line py-3 first:border-t-0" data-testid={`hours-day-${day}`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{DAY_NAMES[day]}</span>
-                {list.length === 0 && <span className="text-[14px] text-muted">Closed</span>}
-              </div>
-              {list.map(({ r, i }) => (
-                <div key={i} className="mt-2 flex items-center gap-2">
-                  <TimeInput
-                    label={`${DAY_NAMES[day]} opens`}
-                    value={r.opens}
-                    onChange={(v) => update(ranges.map((x, j) => (j === i ? { ...x, opens: v } : x)))}
-                  />
-                  <span className="text-muted" aria-hidden="true">
-                    –
-                  </span>
-                  <TimeInput
-                    label={`${DAY_NAMES[day]} closes`}
-                    value={r.closes}
-                    onChange={(v) => update(ranges.map((x, j) => (j === i ? { ...x, closes: v } : x)))}
-                  />
-                  <button
-                    type="button"
-                    aria-label={`Remove ${DAY_NAMES[day]} ${r.opens} to ${r.closes}`}
-                    onClick={() => update(ranges.filter((_, j) => j !== i))}
-                    className="grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
-                  >
-                    <Icon name="x" />
-                  </button>
-                </div>
-              ))}
-              {problem && <p className="mt-1.5 text-[12.5px] font-semibold text-error-ink">{hoursMessage(problem)}</p>}
-              {list.length < MAX_RANGES_PER_DAY && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const last = list.at(-1)?.r;
-                    const opens = last ? last.closes : "08:00";
-                    const closes = last ? (last.closes < "21:00" ? "21:00" : "23:59") : "17:00";
-                    update([...ranges, { day_of_week: day, opens, closes }]);
-                  }}
-                  className="mt-1 flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-primary"
-                >
-                  <Icon name="plus" className="h-4 w-4" />
-                  {list.length ? "Add more hours" : "Add hours"}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <HoursEditor ranges={ranges} onChange={update} />
       {changed && (
         <Button block onClick={save} disabled={saving || Object.keys(problems).length > 0} className="mt-2">
           {saving ? "Saving…" : "Save hours"}
@@ -199,19 +145,6 @@ function HoursCard({ initial }: { initial: HoursRange[] }) {
         </p>
       )}
     </section>
-  );
-}
-
-function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <input
-      type="time"
-      aria-label={label}
-      value={value}
-      required
-      onChange={(e) => onChange(e.target.value)}
-      className="min-h-11 w-full min-w-0 flex-1 rounded-btn border-[1.5px] border-line bg-bg px-2 text-[15px] outline-none focus:border-primary focus:ring-4 focus:ring-primary-soft"
-    />
   );
 }
 
@@ -331,27 +264,105 @@ function DetailsCard() {
   );
 }
 
-// --- Location (read-only in Milestone 1) ---
+// --- Location (Step 13: map pin, country and time zone) ---
 
 function LocationCard() {
-  const { store } = useVendor();
-  const place = [store.area, store.city, store.region].filter(Boolean).join(", ");
+  const { store, patchStore, refresh } = useVendor();
+  const [pin, setPin] = useState({ lat: store.lat, lng: store.lng });
+  const [place, setPlace] = useState<Place>({ timezone: store.timezone, country_code: store.country_code });
+  const [picking, setPicking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const area = [store.area, store.city, store.region].filter(Boolean).join(", ");
+  const changed =
+    pin.lat !== store.lat ||
+    pin.lng !== store.lng ||
+    place.timezone !== store.timezone ||
+    place.country_code !== store.country_code;
+
+  async function save() {
+    setSaving(true);
+    setNote(null);
+    try {
+      const res = await saveLocation({ ...pin, ...place });
+      if (res.ok) {
+        patchStore({ ...pin, ...place });
+        setNote({ ok: true, text: "Location saved." });
+      } else setNote({ ok: false, text: res.message });
+    } catch {
+      setNote({ ok: false, text: "We couldn't save that. Check your connection and try again." });
+    }
+    await refresh(); // a new time zone can change open_now and "today"
+    setSaving(false);
+  }
+
   return (
-    <section className={card}>
-      <h2 className="mb-3 text-[17px] font-bold">Location</h2>
+    <section className={card} data-testid="location-card">
+      <h2 className="mb-1 text-[17px] font-bold">Location</h2>
       <dl className="grid gap-2.5 text-[15px]">
-        <Row label="Area">{place || "Not set"}</Row>
+        <Row label="Area">{area || "Not set"}</Row>
         <Row label="Map pin">
-          {store.lat.toFixed(5)}, {store.lng.toFixed(5)}
+          <span data-testid="pin-coords">
+            {pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}
+          </span>
         </Row>
-        <Row label="Time zone">{store.timezone}</Row>
-        <Row label="Country">{store.country_code}</Row>
       </dl>
-      <p className="mt-3 text-[13px] text-muted">
-        Customers see your spot on the map rounded to about 100 m. Moving your map pin from the app is coming in a
-        later version.
+      <Button type="button" variant="secondary" block className="mt-3" onClick={() => setPicking(true)}>
+        <Icon name="pin" className="h-[18px] w-[18px]" />
+        Change location
+      </Button>
+      <div className="mt-3 border-t border-line pt-1">
+        <PlaceLine
+          value={place}
+          onChange={(p) => {
+            setPlace(p);
+            setNote(null);
+          }}
+        />
+      </div>
+      <p className="mt-1 text-[13px] text-muted">
+        Customers see your spot on the map rounded to about 100 m. Your opening hours follow this time zone.
       </p>
+      {changed && (
+        <Button block onClick={save} disabled={saving} className="mt-3">
+          {saving ? "Saving…" : "Save location"}
+        </Button>
+      )}
+      {note && (
+        <p className={`mt-2 text-[13px] font-semibold ${note.ok ? "text-open-ink" : "text-error-ink"}`} role="status">
+          {note.text}
+        </p>
+      )}
+      <PinPickerSheet
+        open={picking}
+        initial={pin}
+        onClose={() => setPicking(false)}
+        onDone={(p) => {
+          setPin({ lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 });
+          setPicking(false);
+          setNote(null);
+        }}
+      />
     </section>
+  );
+}
+
+// --- Your account (Step 13) ---
+
+function AccountLink() {
+  return (
+    <Link
+      href="/vendor/account"
+      className={`${card} flex min-h-[60px] items-center gap-3 py-3 font-semibold`}
+      data-testid="account-link"
+    >
+      <Icon name="user" />
+      <span className="min-w-0 flex-1">
+        Your account
+        <span className="block text-[13px] font-normal text-muted">Name, phone, address and password</span>
+      </span>
+      <Icon name="chev" className="h-5 w-5 text-muted" />
+    </Link>
   );
 }
 

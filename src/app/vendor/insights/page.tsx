@@ -28,7 +28,7 @@ export default async function VendorInsightsPage() {
   const { supabase } = await requireRole("vendor");
   const { data, error } = await supabase.rpc("vendor_insights");
 
-  // The layout already shows "No store yet" for an account without a store.
+  // The layout already shows "Set up your store" for an account without a store.
   if (error?.message.includes("STORE_NOT_FOUND")) return null;
   if (error) {
     console.error("Loading insights failed:", error.message);

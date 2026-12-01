@@ -195,6 +195,11 @@ body {
 .mk--off {
   --c: var(--color-muted);
 }
+/* The vendor's own store pin in the map pin picker (Step 13). */
+.mk.is-pin {
+  --c: var(--color-primary);
+  cursor: grab;
+}
 .mk.is-sel {
   transform: scale(1.22);
   box-shadow:

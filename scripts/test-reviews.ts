@@ -190,6 +190,11 @@ async function makeStore(owner: TestUser, name: string, spot: { lat: number; lng
     `insert ${name}`,
   );
   testStoreIds.push(store.id);
+  // nearby_vendors() leaves out stores with no products (Step 13).
+  must(
+    await admin.from("products").insert({ vendor_id: store.id, name: "Test meal", price: 100, category: "rice", emoji: "🍛" }),
+    `insert ${name} product`,
+  );
   return store.id as string;
 }
 

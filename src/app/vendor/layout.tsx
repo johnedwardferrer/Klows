@@ -8,6 +8,7 @@ import { VendorProvider } from "@/components/vendor/vendor-provider";
 import { requireRole } from "@/lib/auth/require-role";
 import { loadVendorOrders, type MyStore, type VendorOrder } from "@/lib/vendor-orders";
 import { getMyStore } from "./my-store";
+import { StoreSetup } from "./store-setup";
 
 // Shell for every vendor screen: the store and its orders (kept live by VendorProvider),
 // and the bottom tab bar. Each page also calls requireRole("vendor") itself.
@@ -41,14 +42,14 @@ export default async function VendorLayout({ children }: { children: React.React
     );
   }
 
-  // Creating a store from the app is planned for Milestone 2 (CLAUDE.md).
+  // Step 13: a vendor account with no store sets one up here (no tabs until it exists).
   if (!store) {
     return (
       <Plain>
-        <EmptyState emoji="🏪" tone="lilac" title="No store yet" actions={<LogoutButton />}>
-          This vendor account doesn&apos;t have a store on Klows yet. Setting up a store from the app is
-          coming in a later version.
-        </EmptyState>
+        <StoreSetup />
+        <div className="px-4 pb-8">
+          <LogoutButton />
+        </div>
       </Plain>
     );
   }

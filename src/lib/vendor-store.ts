@@ -282,3 +282,110 @@ export function hoursMessage(code: string | undefined): string {
       return "We couldn't save your hours. Check your connection and try again.";
   }
 }
+
+// --- New store (Step 13, "Set up your store") ---
+// The Store tab's details + orders per day + map pin + time zone + country + hours.
+// create_my_store() checks all of it again and decides.
+
+export type NewStoreInput = StoreInput & {
+  daily_capacity: string | number;
+  lat: number | null;
+  lng: number | null;
+  timezone: string;
+  country_code: string;
+  hours: HoursRange[];
+};
+
+export type NewStoreField = StoreField | "daily_capacity" | "location" | "place" | "hours";
+
+export type NewStoreValues = StoreValues & {
+  daily_capacity: number;
+  lat: number;
+  lng: number;
+  timezone: string;
+  country_code: string;
+};
+
+// Shape only; the database (is_valid_timezone) knows the real list.
+const TIMEZONE_SHAPE = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+){0,3}$/;
+
+export function checkPlace(timezone: unknown, country: unknown): string | null {
+  if (typeof timezone !== "string" || timezone.length > 64 || !TIMEZONE_SHAPE.test(timezone)) {
+    return "Pick your store's time zone.";
+  }
+  if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) return "Pick your store's country.";
+  return null;
+}
+
+export function checkLocation(lat: unknown, lng: unknown): { lat: number; lng: number } | null {
+  if (typeof lat !== "number" || typeof lng !== "number") return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  const r = (n: number) => Math.round(n * 1e6) / 1e6;
+  return { lat: r(lat), lng: r(lng) };
+}
+
+export function checkNewStore(
+  input: Partial<Record<keyof NewStoreInput, unknown>>,
+): Checked<NewStoreValues & { hours: HoursRange[] }, NewStoreField> {
+  const store = checkStore(input as Partial<Record<StoreField, unknown>>);
+  const errors: FieldErrors<NewStoreField> = store.ok ? {} : { ...store.errors };
+
+  const capacity = capacityProblem(input.daily_capacity);
+  if (capacity) errors.daily_capacity = capacity;
+
+  const pin = checkLocation(input.lat, input.lng);
+  if (!pin) errors.location = "Set your store's spot on the map.";
+
+  const place = checkPlace(input.timezone, input.country_code);
+  if (place) errors.place = place;
+
+  const hours = Array.isArray(input.hours) ? (input.hours as HoursRange[]) : null;
+  if (!hours || hours.length === 0) errors.hours = "Add at least one opening time, so customers can order.";
+  else if (Object.keys(hoursProblems(hours)).length) errors.hours = "Fix the opening hours marked in red.";
+
+  if (Object.keys(errors).length || !store.ok) return { ok: false, errors };
+  return {
+    ok: true,
+    value: {
+      ...store.value,
+      daily_capacity: parseWhole(input.daily_capacity)!,
+      lat: pin!.lat,
+      lng: pin!.lng,
+      timezone: input.timezone as string,
+      country_code: input.country_code as string,
+      hours: hours!.map((h) => ({ day_of_week: h.day_of_week, opens: shortTime(h.opens), closes: shortTime(h.closes) })),
+    },
+  };
+}
+
+// The starting hours on the setup form: Monday to Saturday, 9:00 AM to 5:00 PM.
+export const STARTER_HOURS: HoursRange[] = [1, 2, 3, 4, 5, 6].map((day) => ({
+  day_of_week: day,
+  opens: "09:00",
+  closes: "17:00",
+}));
+
+// create_my_store() / location error codes as plain messages.
+export function storeSetupMessage(code: string | undefined): string {
+  switch (code) {
+    case "NOT_VENDOR":
+      return "Only vendor accounts can set up a store.";
+    case "STORE_EXISTS":
+      return "This account already has a store.";
+    case "INVALID_STORE":
+      return "Check the fields marked in red.";
+    case "INVALID_LOCATION":
+      return "Set your store's spot on the map.";
+    case "INVALID_TIMEZONE":
+      return "That time zone isn't available. Pick another one.";
+    case "INVALID_COUNTRY":
+      return "Pick your store's country.";
+    case "HOURS_REQUIRED":
+      return "Add at least one opening time, so customers can order.";
+    case "INVALID_HOURS":
+    case "OVERLAPPING_HOURS":
+      return hoursMessage(code);
+    default:
+      return "We couldn't create your store. Check your connection and try again.";
+  }
+}

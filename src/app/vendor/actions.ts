@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/require-role";
 import type { OrderStatus } from "@/lib/orders";
@@ -7,9 +8,13 @@ import { checkGroups } from "@/lib/product-options";
 import { isUuid } from "@/lib/vendors";
 import { REASONS, loadMyStore, statusUpdateMessage } from "@/lib/vendor-orders";
 import { checkReviewText, reviewMessage } from "@/lib/reviews";
+import { changePasswordWith, passwordCheckClient, saveProfile } from "@/lib/account-server";
 import {
   PHOTO_BUCKET,
   capacityProblem,
+  checkLocation,
+  checkNewStore,
+  checkPlace,
   checkProduct,
   checkStore,
   hoursMessage,
@@ -17,7 +22,9 @@ import {
   ownPhotoPath,
   parseWhole,
   type FieldErrors,
+  storeSetupMessage,
   type HoursRange,
+  type NewStoreField,
   type ProductField,
   type StoreField,
 } from "@/lib/vendor-store";
@@ -129,6 +136,73 @@ export async function saveHours(ranges: HoursRange[]): Promise<Result> {
     }
     return { ok: false, message: hoursMessage(error.message) };
   }
+  return { ok: true };
+}
+
+// --- Store setup and location (Step 13) ---
+
+const SETUP_CODES = [
+  "NOT_VENDOR",
+  "STORE_EXISTS",
+  "INVALID_STORE",
+  "INVALID_LOCATION",
+  "INVALID_TIMEZONE",
+  "INVALID_COUNTRY",
+  "HOURS_REQUIRED",
+  "INVALID_HOURS",
+  "OVERLAPPING_HOURS",
+];
+
+// "Set up your store": create_my_store() makes the store (owner = this account, "Taking
+// orders" off) and its hours in one transaction.
+export async function createStore(input: unknown): Promise<FormResult<NewStoreField>> {
+  const { supabase } = await requireRole("vendor");
+  const checked = checkNewStore((input ?? {}) as Record<string, unknown>);
+  if (!checked.ok) return { ok: false, message: "Check the fields marked in red.", errors: checked.errors };
+  const { hours, ...store } = checked.value;
+  const { data, error } = await supabase.rpc("create_my_store", { p_store: store, p_hours: hours });
+  if (error) {
+    if (!SETUP_CODES.includes(error.message)) console.error("Creating the store failed:", error.message);
+    const errors: Partial<Record<NewStoreField, string>> = {};
+    if (error.message === "INVALID_LOCATION") errors.location = storeSetupMessage(error.message);
+    if (error.message === "INVALID_TIMEZONE" || error.message === "INVALID_COUNTRY") errors.place = storeSetupMessage(error.message);
+    if (["HOURS_REQUIRED", "INVALID_HOURS", "OVERLAPPING_HOURS"].includes(error.message)) {
+      errors.hours = storeSetupMessage(error.message);
+    }
+    return { ok: false, message: storeSetupMessage(error.message), errors };
+  }
+  revalidatePath("/vendor", "layout"); // the layout now has a store: tabs instead of the setup form
+  return { ok: true, id: String(data) };
+}
+
+// Store tab: move the map pin, and change the time zone and country.
+export async function saveLocation(input: {
+  lat: number;
+  lng: number;
+  timezone: string;
+  country_code: string;
+}): Promise<Result> {
+  const pin = checkLocation(input?.lat, input?.lng);
+  if (!pin) return { ok: false, message: storeSetupMessage("INVALID_LOCATION") };
+  const place = checkPlace(input?.timezone, input?.country_code);
+  if (place) return { ok: false, message: place };
+  const { supabase, userId } = await requireRole("vendor");
+  const { data, error } = await supabase
+    .from("vendors")
+    .update({
+      location: `SRID=4326;POINT(${pin.lng} ${pin.lat})`, // WKT order is longitude, latitude
+      timezone: input.timezone,
+      country_code: input.country_code,
+    })
+    .eq("owner_id", userId)
+    .select("id");
+  if (error) {
+    // 23514 = a CHECK failed: the time zone isn't one the database knows.
+    if (error.code === "23514") return { ok: false, message: storeSetupMessage("INVALID_TIMEZONE") };
+    console.error("Saving the store location failed:", error.message);
+    return { ok: false, message: NETWORK };
+  }
+  if (!data?.length) return { ok: false, message: NO_STORE };
   return { ok: true };
 }
 
@@ -294,4 +368,20 @@ export async function replyToReview(reviewId: number, reply: string): Promise<Re
     return { ok: false, message: reviewMessage(error.message) };
   }
   return { ok: true };
+}
+
+// --- Account (Step 13; the customer side is in src/app/(customer)/account/actions.ts) ---
+
+export async function saveAccount(input: unknown) {
+  const { supabase, userId } = await requireRole("vendor");
+  return saveProfile(supabase, userId, input);
+}
+
+export async function changePassword(input: unknown) {
+  const { supabase } = await requireRole("vendor");
+  return changePasswordWith(
+    supabase,
+    () => passwordCheckClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!),
+    input,
+  );
 }

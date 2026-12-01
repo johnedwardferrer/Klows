@@ -7,8 +7,13 @@ import { getMyStore } from "./my-store";
 export const metadata: Metadata = { title: "Dashboard · Klows" };
 
 // Vendor dashboard: open switch, today's numbers, reviews, and new / active / completed orders.
-export default async function VendorDashboardPage() {
+export default async function VendorDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { supabase } = await requireRole("vendor");
+  const welcome = (await searchParams).welcome === "1"; // just set up the store (Step 13)
 
   // Step 11: the Reviews card (average, count, how many need a reply). If this fails the
   // card still links to the Reviews screen, just without numbers.
@@ -29,5 +34,5 @@ export default async function VendorDashboardPage() {
     console.error("Loading the review numbers failed:", err);
   }
 
-  return <Dashboard reviews={stats} />;
+  return <Dashboard reviews={stats} welcome={welcome} />;
 }

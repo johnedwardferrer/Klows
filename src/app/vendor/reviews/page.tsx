@@ -41,7 +41,7 @@ export default async function VendorReviewsPage() {
       </main>
     );
   }
-  // The layout already shows "No store yet" for an account without a store.
+  // The layout already shows "Set up your store" for an account without a store.
   if (!store) return null;
 
   return (

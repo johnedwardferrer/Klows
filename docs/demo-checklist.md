@@ -54,3 +54,19 @@ Continue right after step 9 (B logged back in as `lorna@klows.test`).
         step 7; the 7- and 30-day numbers, the 14 day bars, top items, busiest hours and repeat
         customers are filled in from the seeded past orders. Tap + on "Sold outside Klows" on the
         Dashboard and check that Insights shows the new count on its own line.
+
+## New vendor sets up a store (Step 13, optional)
+
+Use a new email each time (any address; e.g. `demo-store-1@example.com`). This makes a real
+store in the database: delete that user in Supabase (Authentication → Users) after the demo.
+
+19. [ ] B: Log out, Sign up as a vendor. The app opens "Set up your store" (no tabs yet).
+20. [ ] B: Fill in the name and pickup address, tap "Set your spot on the map", "Use my GPS"
+        (or tap the map), "Use this spot". The Location card says "Philippines · Manila time"
+        (tap Change to see the pickers). Create my store: the Dashboard opens with "Your store
+        is ready", "Taking orders" off.
+21. [ ] A (near B): Browse doesn't list the new store yet (no food). B: Products, add one item.
+        A: the store now shows in Browse and on the map (Closed until B turns on "Taking
+        orders").
+22. [ ] B: Store tab, "Your account": change the phone number, Save details. Change password
+        works with the right current password; a wrong one says "Your current password is wrong."

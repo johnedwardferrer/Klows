@@ -75,6 +75,16 @@ Clean UI like a normal food ordering app; nothing fancy.
   every Insights number in a non-Manila time zone, own store only, logged-out refused) on its
   own throwaway stores (`@klows-insighttest.test`), deleted afterwards even on failure. Run it
   after any change to recommendations, Insights, or the orders those functions count.
+- `npm run test:onboarding` — runs `scripts/test-onboarding.ts`: unit tests for the place
+  helpers (`src/lib/place.ts`), `checkNewStore()` and the account checks (`src/lib/account.ts`),
+  then `create_my_store()` (exact pin, hours, "Taking orders" off, one store per account,
+  customers/logged-out refused, every bad input refused with no half-made store, forged
+  `owner_id` ignored), `nearby_vendors()` leaving out a store with no products, moving the pin
+  (own store only), profile editing (own row, role locked) and password change
+  (`changePasswordWith`: wrong current refused, new works, old doesn't, the session stays
+  logged in) on its own throwaway users and stores (`@klows-onboardtest.test`), deleted
+  afterwards even on failure. Run it after any change to store setup, the Store tab's
+  location, account editing or `nearby_vendors()`.
 
 ## Environment variables
 
@@ -110,10 +120,13 @@ Clean UI like a normal food ordering app; nothing fancy.
 - Vendor screens live in `src/app/vendor/` (as built, Step 7): `/vendor` (dashboard),
   `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`, `/vendor/products`,
   `/vendor/products/new`, `/vendor/products/[id]`, `/vendor/store`, `/vendor/reviews` (Step 11,
-  reached from the Dashboard's Reviews card) and `/vendor/insights` (Step 12, from the
-  Dashboard's Insights card); the 4 tabs stay. All writes are Server Actions in
+  reached from the Dashboard's Reviews card), `/vendor/insights` (Step 12, from the
+  Dashboard's Insights card) and `/vendor/account` (Step 13, from the Store tab's "Your
+  account" row); the 4 tabs stay. All writes are Server Actions in
   `src/app/vendor/actions.ts` (each calls `requireRole('vendor')`, then runs with the vendor's
-  session so RLS applies). A vendor account with no store sees "No store yet" (no tab bar).
+  session so RLS applies). A vendor account with no store sees "Set up your store" (Step 13,
+  `src/app/vendor/store-setup.tsx`, rendered by the vendor layout, no tab bar) on every
+  `/vendor/*` URL; after it, `/vendor?welcome=1` shows the "Your store is ready" card.
 
 ## Data model (Supabase, all tables have RLS ON)
 
@@ -197,6 +210,19 @@ Clean UI like a normal food ordering app; nothing fancy.
   `security invoker` (RLS decides); messages in `reviewMessage()` (`src/lib/reviews.ts`). Server
   Actions: `submitReview` (`src/app/(customer)/orders/actions.ts`), `replyToReview`
   (`src/app/vendor/actions.ts`).
+- `create_my_store(p_store jsonb, p_hours jsonb)` (Step 13) returns the new store id.
+  `security invoker` (the existing "Vendor accounts create their own store" policy decides);
+  `owner_id` is always the caller (one sent in is ignored); the store starts with `is_open`
+  false; the hours go through `set_my_hours()` in the same transaction (bad hours leave no
+  store). `p_store` = the Store tab's fields + `daily_capacity`, `lat`, `lng`, `timezone`,
+  `country_code`. Error codes NOT_VENDOR, STORE_EXISTS, INVALID_STORE, INVALID_LOCATION,
+  INVALID_TIMEZONE, INVALID_COUNTRY, HOURS_REQUIRED (no ranges), INVALID_HOURS,
+  OVERLAPPING_HOURS; messages in `storeSetupMessage()` (`src/lib/vendor-store.ts`). Server
+  Action `createStore`. The Store tab moves the pin / changes time zone and country with a
+  direct update (`saveLocation`, owner RLS; an unknown zone fails the CHECK, code 23514).
+- `nearby_vendors()` (Step 13) leaves out stores with no products (any product row, available
+  or not), so a brand-new empty store isn't on the customer map or lists. `get_vendor()`
+  still returns it (a storefront link keeps working).
 - `update_order_status(p_order_id, p_new_status, p_reason?)` error codes: ORDER_NOT_FOUND (also
   for someone else's order), INVALID_TRANSITION, REASON_REQUIRED, INVALID_REASON.
 - Realtime: subscribe to `orders`; RLS limits events to your own orders and hidden columns are
@@ -302,6 +328,28 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   `customerProduct()`; vendor screens use `numericProduct()` and show a warning instead).
   Budget filter and "Lowest price" use the base price. Vendor product editor: "Options" card
   (`options-editor.tsx`), groups edited in a sheet, ↑/↓ to reorder, saved with the product.
+- **Vendor onboarding (Step 13)**: "Set up your store" asks for name, type, description,
+  contact phone, area, city, the map pin, country + time zone, pickup/delivery, pickup
+  address, delivery fee, minimum order, prep time, orders per day and opening hours
+  (starts at Mon–Sat 9:00–17:00, at least one range). Checks: `checkNewStore()`
+  (`src/lib/vendor-store.ts`, pure), again in `create_my_store()`. The pin is required (never
+  the default spot by accident) and set in `PinPickerSheet` (`src/components/vendor/
+  pin-picker.tsx` + `pin-map.tsx`): a full-screen Leaflet map (tap or drag the pin, "Use my
+  GPS"), full screen so the map never fights with scrolling the form; the same picker is in
+  the Store tab's Location card. Country and time zone show as one line "Philippines ·
+  Manila time" with a "Change" link to two pickers (`PlaceLine`,
+  `src/components/vendor/place-picker.tsx`; rules in `src/lib/place.ts`). They start from the
+  phone (its time zone; the region of its first language with one, e.g. `en-PH`) only when
+  that is a valid option, otherwise Asia/Manila and the Philippines. These are form starting
+  values only; every rule uses the store's saved time zone.
+- **Account editing (Step 13)**: both roles edit name, mobile number and address and change
+  their password (`AccountForms`, `src/components/account/account-forms.tsx`; checks in
+  `src/lib/account.ts`; writes in `src/lib/account-server.ts`, called by `saveAccount` /
+  `changePassword` in `src/app/(customer)/account/actions.ts` and `src/app/vendor/actions.ts`).
+  Email is read-only. Password change: the current password is checked on a separate
+  session-less client (`passwordCheckClient`), then the new one is set on the user's own
+  session, so this phone stays logged in (if Supabase asks for a recent login, the own
+  session logs in again with the checked password first).
 - One vendor per cart. Adding from another vendor asks to start a new cart.
   - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1–99 per item, money in centavos);
     saved in localStorage per user (`src/lib/cart-store.ts`, key `klows.cart.v1.<userId>`) and
@@ -325,6 +373,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   appear only in seed data, the default-location fallback, and marketing copy.
 - Every vendor has coordinates (PostGIS `geography`). "Nearby" always means a distance query from
   the customer's coordinates, never a match on city or area names.
+- The setup form's starting country/time zone (Asia/Manila, PH; Step 13) is a UI default like
+  the default location, not business logic.
 - Addresses are free text. No Philippines-specific validation (barangay lists, postal codes,
   `+63`/`09` phone formats). Store phone numbers as entered.
 - The map centers on the customer's location, not on a fixed city.
@@ -498,10 +548,10 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   replies; stars on the storefront and Browse; past demo orders with reviews in the seed.
 - **Step 12 — Recommendations and vendor analytics** (done): Order again, Best sellers, Most
   loved, Popular near you on Home; "Best seller" badges; "Most popular" sort; vendor Insights.
-- **Step 13 — Vendor onboarding and account**: "Set up your store" for a vendor with no store
-  (including the map pin picker, also in the Store tab); account editing and password change
-  for both roles. Until then, a new vendor sees "No store yet" and stores are created by the seed
-  script or by hand, and the store location, time zone and country are shown read-only.
+- **Step 13 — Vendor onboarding and account** (done): "Set up your store" for a vendor with no
+  store (map pin picker, also in the Store tab, with country and time zone); new stores start
+  with "Taking orders" off and stay off the customer map/lists until they have a product;
+  account editing and password change for both roles.
 - **Step 14 — Order chat**: text chat inside an order between its customer and vendor.
 - **Step 15 — Notifications**: in-app first (bell, toasts, new-order sound for vendors);
   push optional (Step 15b, after Step 16).

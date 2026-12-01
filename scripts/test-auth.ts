@@ -251,11 +251,11 @@ async function submitForm(
   pagePath: string,
   jar: Jar,
   fields: Record<string, string>,
-  formIndex = 0,
+  formIndex: number | string = 0, // a number, or text the form contains (e.g. "Log out")
 ): Promise<Result> {
   const page = await request(pagePath, jar);
   const forms = page.body.match(/<form[\s\S]*?<\/form>/g) ?? [];
-  const form = forms[formIndex];
+  const form = typeof formIndex === "number" ? forms[formIndex] : forms.find((f) => f.includes(formIndex));
   if (!form) throw new Error(`No form #${formIndex} on ${pagePath} (status ${page.status})`);
 
   const body = new FormData();
@@ -426,7 +426,8 @@ async function integrationTests() {
 
     console.log("\nlogout");
     {
-      const out = await submitForm("/account", c.jar, {});
+      // Step 13: /account also has the details and password forms, so find Log out by its text.
+      const out = await submitForm("/account", c.jar, {}, "Log out");
       check("Log out -> /login", out.status === 303 && out.location === "/login", `${out.status} ${out.location}`);
       check("Log out clears the auth cookie", c.jar.authCookieNames().length === 0, c.jar.authCookieNames());
       await expectRedirect("after logout", "/home", c.jar, "/login");
@@ -471,7 +472,7 @@ async function integrationTests() {
       await expectRedirect(`new ${role}`, home, jar, null);
       if (role === "vendor") {
         const page = await request("/vendor", jar);
-        check("new vendor sees 'No store yet'", text(page).includes("No store yet"));
+        check("new vendor sees 'Set up your store' (Step 13)", text(page).includes("Set up your store") && !text(page).includes("No store yet"));
       }
     }
   } finally {

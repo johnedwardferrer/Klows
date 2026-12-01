@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AccountForms } from "@/components/account/account-forms";
 import { LocationRow } from "@/components/customer/location-row";
 import { TopBar } from "@/components/ui/top-bar";
 import { Icon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { Notice } from "@/components/ui/notice";
 import { requireRole } from "@/lib/auth/require-role";
+import { changePassword, saveAccount } from "./actions";
 
 export const metadata: Metadata = { title: "Account · Klows" };
 
-const card =
-  "rounded-card bg-surface p-4 shadow-card";
+const card = "rounded-card bg-surface p-4 shadow-card";
 
 export default async function AccountPage() {
   const { supabase, userId } = await requireRole("customer");
@@ -24,16 +25,16 @@ export default async function AccountPage() {
     <main>
       <TopBar title="Account" />
       <div className="grid grid-cols-1 gap-5 px-4 pt-5">
-        {error && <Notice tone="error">We couldn&apos;t load your details. Please refresh the page.</Notice>}
-        <section className={card}>
-          <h2 className="mb-3.5 text-[17px] font-bold tracking-tight">Your details</h2>
-          <dl className="grid gap-2.5 text-[15px]">
-            <Row label="Name" value={profile?.full_name} />
-            <Row label="Mobile number" value={profile?.phone} />
-            <Row label="Email" value={email} />
-            <Row label="Address" value={profile?.address} />
-          </dl>
-        </section>
+        {(error || !profile) && <Notice tone="error">We couldn&apos;t load your details. Please refresh the page.</Notice>}
+        {!error && profile && (
+          <AccountForms
+            initial={{ full_name: profile.full_name ?? "", phone: profile.phone ?? "", address: profile.address ?? "" }}
+            email={email}
+            addressHint="Filled in for you when you order for delivery."
+            saveAccount={saveAccount}
+            changePassword={changePassword}
+          />
+        )}
 
         <section className={`${card} py-1`}>
           <LocationRow />
@@ -47,16 +48,5 @@ export default async function AccountPage() {
         <LogoutButton />
       </div>
     </main>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <div className="grid grid-cols-[112px_1fr] gap-2.5">
-      <dt className="pt-px text-[13.5px] font-medium text-muted">{label}</dt>
-      <dd className="min-w-0 font-semibold [overflow-wrap:anywhere]">
-        {value || <span className="font-normal text-muted">Not set</span>}
-      </dd>
-    </div>
   );
 }
