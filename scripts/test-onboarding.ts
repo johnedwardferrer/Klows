@@ -202,7 +202,8 @@ const KM_PER_DEG_LAT = 110.9;
 function storeFor(patch: Record<string, unknown> = {}) {
   const checked = checkNewStore(GOOD_STORE);
   if (!checked.ok) throw new Error("GOOD_STORE should pass");
-  const { hours: _hours, ...store } = checked.value;
+  const store: Record<string, unknown> = { ...checked.value };
+  delete store.hours;
   return { ...store, lat: HOME.lat + 1 / KM_PER_DEG_LAT, lng: HOME.lng, ...patch };
 }
 
