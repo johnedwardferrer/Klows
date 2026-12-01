@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { OrderStatusPill } from "@/components/ui/order-parts";
 import { Icon } from "@/components/icons";
 import { Notice } from "@/components/ui/notice";
+import { StarIcon, Stars } from "@/components/ui/stars";
 import { useLiveOrders } from "@/components/use-live-orders";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { requestedText } from "@/lib/serve-time";
@@ -51,7 +52,7 @@ function Group({ title, orders }: { title: string; orders: CustomerOrder[] }) {
       <ul className="grid gap-3">
         {orders.map((o) => (
           <li key={o.id}>
-            <Link href={`/orders/${o.id}`} className="block rounded-card bg-surface p-4 shadow-card active:scale-[.99]">
+            <Link href={o.status === "completed" && !o.review ? `/orders/${o.id}#rate` : `/orders/${o.id}`} className="block rounded-card bg-surface p-4 shadow-card active:scale-[.99]">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="truncate font-bold">{o.vendor_name}</div>
@@ -69,10 +70,35 @@ function Group({ title, orders }: { title: string; orders: CustomerOrder[] }) {
                   <Icon name="chev" className="h-4 w-4" />
                 </span>
               </div>
+              {o.status === "completed" && <RateStrip order={o} />}
             </Link>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+// Step 11: on a completed order, "How was it?" with empty stars (opens the rating card), or
+// the stars the customer gave.
+function RateStrip({ order }: { order: CustomerOrder }) {
+  if (order.review) {
+    return (
+      <div className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-[13.5px] text-muted" data-testid="rated">
+        You rated
+        <Stars value={order.review.rating} className="h-[15px] w-[15px]" />
+        {order.review.vendor_reply && <span className="font-semibold text-ink">· Store replied</span>}
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 flex items-center justify-between gap-3 rounded-btn bg-primary-soft px-3 py-2.5" data-testid="rate-strip">
+      <span className="text-[14px] font-semibold text-primary-dark">How was it? Rate your order</span>
+      <span className="flex gap-0.5" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <StarIcon key={n} filled={false} className="h-[18px] w-[18px]" />
+        ))}
+      </span>
+    </div>
   );
 }

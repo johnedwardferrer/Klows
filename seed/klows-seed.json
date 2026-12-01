@@ -66,6 +66,54 @@
       "full_name": "Jessa Ramos",
       "phone": "0900 123 4611",
       "address": "14 Acacia St., Malagasang I-C, Imus, Cavite"
+    },
+    {
+      "login_email": "customer3@klows.test",
+      "full_name": "Maria Santos",
+      "phone": "0900 123 4612",
+      "address": "22 Rosal St., Malagasang I-B, Imus, Cavite"
+    },
+    {
+      "login_email": "customer4@klows.test",
+      "full_name": "Paolo Reyes",
+      "phone": "0900 123 4613",
+      "address": "Blk 2 Lot 9, Ilang-Ilang St., Malagasang I-C, Imus, Cavite"
+    },
+    {
+      "login_email": "customer5@klows.test",
+      "full_name": "Kristine Bautista",
+      "phone": "0900 123 4614",
+      "address": "5 Mabini St., Malagasang II-A, Imus, Cavite"
+    },
+    {
+      "login_email": "customer6@klows.test",
+      "full_name": "Mark Anthony Villanueva",
+      "phone": "0900 123 4615",
+      "address": "Blk 11 Lot 4, Camia St., Malagasang I-D, Imus, Cavite"
+    },
+    {
+      "login_email": "customer7@klows.test",
+      "full_name": "Liza Mendoza",
+      "phone": "0900 123 4616",
+      "address": "38 Rizal Ave., Malagasang I-A, Imus, Cavite"
+    },
+    {
+      "login_email": "customer8@klows.test",
+      "full_name": "Rommel Garcia",
+      "phone": "0900 123 4617",
+      "address": "9 Narra St., Malagasang II-B, Imus, Cavite"
+    },
+    {
+      "login_email": "customer9@klows.test",
+      "full_name": "Angelica Dela Rosa",
+      "phone": "0900 123 4618",
+      "address": "Blk 6 Lot 15, Waling-Waling St., Malagasang I-C, Imus, Cavite"
+    },
+    {
+      "login_email": "customer10@klows.test",
+      "full_name": "Jerome Castillo",
+      "phone": "0900 123 4619",
+      "address": "17 Bonifacio St., Malagasang I-B, Imus, Cavite"
     }
   ],
   "vendors": [

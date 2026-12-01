@@ -60,6 +60,13 @@ Clean UI like a normal food ordering app; nothing fancy.
   choice, an option from another product, too many choices, unavailable options, the right total,
   items with no `options` key) on its own throwaway stores (`@klows-optiontest.test`), deleted
   afterwards even on failure. Run it after any change to options, the cart or place_order.
+- `npm run test:reviews` — runs `scripts/test-reviews.ts`: unit tests for the review rules
+  (`src/lib/reviews.ts`) and a scan for `select('*')` / `returning *` on reviews, then
+  `submit_review()`, `reply_to_review()`, the reviews RLS, column grants and triggers (who may
+  review/reply, once each, forged ids refused, `customer_id` unreadable while the app's own
+  lookups still work, "Juan D." names) and `rating_avg`/`rating_count` in `get_vendor()` /
+  `nearby_vendors()`, on its own throwaway stores (`@klows-reviewtest.test`), deleted afterwards
+  even on failure. Run it after any change to reviews, ratings or those two functions.
 
 ## Environment variables
 
@@ -88,13 +95,14 @@ Clean UI like a normal food ordering app; nothing fancy.
   `requireRole('customer' | 'vendor')` first; RLS stays the data security boundary.
   (`requireRole` is wrapped in React `cache()`, so a layout and its page share one lookup.)
 - Customer screens live in `src/app/(customer)/`: `/home`, `/browse`
-  (`?q=&cat=&tab=food&view=map` + filters `sort=price&km=3&max=200&open=1&del=1`),
+  (`?q=&cat=&tab=food&view=map` + filters `sort=price&km=3&max=200&open=1&del=1&stars=4`),
   `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
   (tracking; `?placed=1` adds the confirmation), `/account`. The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
 - Vendor screens live in `src/app/vendor/` (as built, Step 7): `/vendor` (dashboard),
   `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`, `/vendor/products`,
-  `/vendor/products/new`, `/vendor/products/[id]`, `/vendor/store`. All writes are Server Actions in
+  `/vendor/products/new`, `/vendor/products/[id]`, `/vendor/store`, `/vendor/reviews` (Step 11,
+  reached from the Dashboard's Reviews card; the 4 tabs stay). All writes are Server Actions in
   `src/app/vendor/actions.ts` (each calls `requireRole('vendor')`, then runs with the vendor's
   session so RLS applies). A vendor account with no store sees "No store yet" (no tab bar).
 
@@ -122,6 +130,17 @@ Clean UI like a normal food ordering app; nothing fancy.
   Any signed-in user reads them; only the product's vendor changes them (RLS). Deleting a product
   deletes its groups and options.
 - `order_status_history` (order_id, status, reason, changed_by, created_at)
+- `reviews` (Step 11) (order_id unique, customer_id, vendor_id, rating 1–5, comment ≤ 500 or null,
+  reviewer_name, created_at, vendor_reply ≤ 500, replied_at). One per completed order, by that
+  order's customer; the store's owner adds one reply. Both are final (no edit, no delete).
+  Any signed-in user reads them. `customer_id` is hidden (column grants): **never
+  `select('*')` on reviews** — use `REVIEW_COLUMNS` (`src/lib/reviews.ts`); the customer finds
+  their own reviews by `order_id` (`loadOrderReviews`). Customers may insert only `order_id`,
+  `rating`, `comment`; a BEFORE trigger sets `customer_id` = the caller, `vendor_id` from the
+  order, `reviewer_name` ("Juan D.": first name + surname initial, surname particles like
+  de/dela/van kept with the surname) and the times. Vendors may update only `vendor_reply`,
+  once (trigger: ALREADY_REPLIED). Scripts with the secret key (no `auth.uid()`, e.g. the seed)
+  may set every column; the name is still filled in.
 - Storage bucket `product-photos`: public read; a vendor writes only to their own folder
   (`<auth user id>/<file>`). Max 5 MB; jpeg, png, webp.
 
@@ -130,10 +149,12 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `orders.id` is a bigint starting at 1001 and is the order number shown to people.
 - One store per vendor account (`vendors.owner_id` is unique). No overnight hours (opens < closes).
 - Hidden columns (column grants): `vendors.location`, `vendors.pickup_address`,
-  `orders.delivery_address`. **Never `select('*')` on `vendors` or `orders`** — list columns.
+  `orders.delivery_address`, `reviews.customer_id`. **Never `select('*')` on `vendors`,
+  `orders` or `reviews`** — list columns.
   Read the hidden data only through these functions (all require login):
   - `nearby_vendors(lat, lng, radius_m)` and `get_vendor(p_vendor_id)` — public store info with
-    `open_now`, `full_today`, and `approx_lat`/`approx_lng` (rounded to ~100 m)
+    `open_now`, `full_today`, `approx_lat`/`approx_lng` (rounded to ~100 m), and (Step 11)
+    `rating_avg` (1 decimal, null with no reviews) and `rating_count`
   - `get_my_vendor()` — the vendor's own store with exact `lat`/`lng`, `pickup_address`, `orders_today`
   - `vendor_orders(p_order_id?)` — `customer_phone` and `delivery_address` are null until accepted
   - `customer_orders(p_order_id?)` — `pickup_address` is null until accepted
@@ -160,6 +181,13 @@ Clean UI like a normal food ordering app; nothing fancy.
   Error codes STORE_NOT_FOUND, INVALID_DELTA. `get_my_vendor()` returns `orders_today` (Klows
   orders + outside sales) and `outside_today`; `vendor_orders()` / `customer_orders()` return
   `requested_at`.
+- `submit_review(p_order_id, p_rating, p_comment?)` (Step 11) returns the review id; error codes
+  ORDER_NOT_FOUND (also someone else's order), ORDER_NOT_COMPLETED, ALREADY_REVIEWED,
+  INVALID_RATING, COMMENT_TOO_LONG. `reply_to_review(p_review_id, p_reply)`: REVIEW_NOT_FOUND
+  (also another store's review), ALREADY_REPLIED, REPLY_REQUIRED, REPLY_TOO_LONG. Both are
+  `security invoker` (RLS decides); messages in `reviewMessage()` (`src/lib/reviews.ts`). Server
+  Actions: `submitReview` (`src/app/(customer)/orders/actions.ts`), `replyToReview`
+  (`src/app/vendor/actions.ts`).
 - `update_order_status(p_order_id, p_new_status, p_reason?)` error codes: ORDER_NOT_FOUND (also
   for someone else's order), INVALID_TRANSITION, REASON_REQUIRED, INVALID_REASON.
 - Realtime: subscribe to `orders`; RLS limits events to your own orders and hidden columns are
@@ -214,6 +242,17 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   the "Offers delivery" filter is on); checkout uses the customer's choice. Orders show
   "For 3:00 PM" or "ASAP" (`WantedPill`) to the vendor (cards and order page) and on the
   customer's tracking page and Orders list.
+- **Ratings and reviews (Step 11)**: rules in `src/lib/reviews.ts` (pure + loaders). A store
+  with fewer than 3 reviews shows "New" instead of its average; otherwise "★ 4.6 (23)"
+  (`RatingBadge`). Customer: "How was it? Rate your order" on completed orders in the Orders
+  list (links to `#rate`), and a "Rate your order" card on the order page (`rate-card.tsx`:
+  5 stars of 44 px, optional comment, "Send review"), which then shows "Your review" and the
+  store's reply (picked up by the 10-second refresh). Storefront: rating next to the status
+  pill (links to `#reviews`), and a Reviews section after the menu (average, 5-to-1 bars, the
+  5 newest, then "Show all reviews"). Vendor: Dashboard Reviews card (rating, "n need a
+  reply") → `/vendor/reviews` ("Needs reply" / "All" chips, Reply sheet), and the review with
+  Reply on the vendor's completed order page. Shared parts: `src/components/ui/stars.tsx`,
+  `review-parts.tsx`, `src/components/vendor/review-reply.tsx`.
 - **Product options (Step 10b)**: rules in `src/lib/product-options.ts` (pure; the same checks
   as `place_order()`, which decides and works out every price). Product page: radio buttons for
   'one', checkboxes for 'many', "Required"/"Optional", "+₱20", live total; a required 'one'
@@ -270,11 +309,14 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     visible again (Step 10), so a store that fills up shows as full without a reload.
 - Browse filters (as built, Step 9): rules in `src/lib/browse-filters.ts` (pure; tested by
   `test:browse`), sheet in `src/components/customer/filter-sheet.tsx`.
-  - Sort: Nearest, Lowest price (`SORTS`; add Top rated / Most popular there in Steps 11–12).
+  - Sort: Nearest, Lowest price, Top rated (Step 11: highest average, then more reviews; "New"
+    stores after every rated one, nearest first) (`SORTS`; add Most popular there in Step 12).
     Distance 1/3/5/10 km (default 10). "Spend up to" budget: ₱100/200/300/500, Any, or a
     custom whole amount. Open now. Offers delivery. "Can serve my time" (Step 10, on by
     default, `serve=0` in the URL when off): stores that can't serve the chosen time move to a
     "Can't serve at that time" list with the reason, and get a grey marker on the map.
+    "4 stars and up" (Step 11, `stars=4`): only rated stores (3+ reviews) averaging 4.0 or
+    more; "New" stores are left out. Shown as a removable chip like the budget.
     Apply and Reset add a history entry.
   - Budget = how much the customer wants to spend: show only food at or under it; hide stores
     whose minimum order is above it or that have no available food within it. The storefront
@@ -328,6 +370,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   - `bg` `#F7F7F8`, `surface` `#FFFFFF`, `line` (borders, grey fills) `#EEF0F2`
   - `ink` (text) `#111827`, `muted` (secondary text) `#6B7280`
   - `me` `#2563EB` — ONLY for the customer's own location dot on the map
+  - `star` `#F59E0B` — ONLY for rating stars and the rating bars (Step 11)
   - Status only: `open` `#16A34A`, `busy` (full) `#D97706`, `error` `#DC2626`, each with
     `-soft` (pill background) and `-ink` (text) shades. Closed = neutral grey (`neutral` pill,
     grey map marker), never red. Red is for errors only.
@@ -361,7 +404,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 - The live two-phone demo steps are in `docs/demo-checklist.md` (it must pass twice in a row).
 
-- `seed/klows-seed.json`: 24 vendors, 126 products, 2 customers, categories, default location.
+- `seed/klows-seed.json`: 24 vendors, 126 products, 10 customers, categories, default location.
   All made up. One vendor is closed (Oven ni Carmi) and one product is unavailable.
   12 products have `options` (Step 10b): Ate Lorna's rice meals and JM's silogs (Rice, Add-ons:
   Extra rice, Extra egg), Ate Joy's drinks, the Pares and night Tapsilog, the night Iced Barako
@@ -374,6 +417,17 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   sets `city` Imus, `region` Cavite, `country_code` PH, `timezone` Asia/Manila for each one.
 - Logins: `customer@klows.test`, `customer2@klows.test`, and one per vendor
   (`lorna@klows.test`, `mika@klows.test`, ...). Password = `SEED_PASSWORD`.
+  `customer3@` to `customer10@klows.test` (Step 11) are made-up regular customers who placed
+  most of the past orders; they log in with the same password.
+- Past orders (Step 11, `createPastOrders()` in `scripts/seed.ts`): about 140 completed orders
+  over the last 30 days (never today, so daily limits are untouched), inside each store's
+  hours, with real menu items (options at their default), status history and ~100 reviews
+  (about half with a vendor reply). Each store has 2 regulars, so customers repeat (Step 12).
+  `customer@`/`customer2@` have 3 past orders each, one of them not rated yet. Ate Lorna has
+  2 reviews waiting for a reply. Oven ni Carmi, Mang Ben's and Mang Isko's stay "New" (< 3
+  reviews). Fixed random seed, so every run makes the same data; dates count back from the
+  day it runs, so seed the day before a demo. Inserted with the secret key (history, not new
+  orders: new orders still only come from `place_order()`).
 - `scripts/seed.ts` creates users with the admin API (email already confirmed), deletes old demo
   data first, and prints all logins at the end.
   - Cleanup deletes only the exact login emails listed in the seed JSON (not every `@klows.test`
@@ -396,8 +450,8 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   vendors that can have the order ready by then; "Sold outside Klows" counter for the vendor.
 - **Step 10b — Product options** (done): size, sugar level, add-ons on the product page, checked
   and priced by `place_order()`; options in the cart and on orders; vendor editor; seed options.
-- **Step 11 — Ratings and reviews**: the customer rates a completed order; vendor replies;
-  stars on the storefront and Browse; past demo orders with reviews in the seed.
+- **Step 11 — Ratings and reviews** (done): the customer rates a completed order; vendor
+  replies; stars on the storefront and Browse; past demo orders with reviews in the seed.
 - **Step 12 — Recommendations and vendor analytics**: Best sellers, Most loved, Order again,
   Popular near you on Home; vendor Insights screen.
 - **Step 13 — Vendor onboarding and account**: "Set up your store" for a vendor with no store

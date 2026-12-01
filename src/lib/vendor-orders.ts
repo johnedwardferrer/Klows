@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 // ".ts" so scripts/test-vendor.ts can import this file directly with Node.
 import { numericItems, type Fulfillment, type HistoryEntry, type OrderItem, type OrderStatus } from "./orders.ts";
+import { loadOrderReviews, type Review } from "./reviews.ts";
 
 // Orders as the vendor sees them: shapes from vendor_orders(), the next button for each
 // status, the dashboard groups and counts, and messages for update_order_status() errors.
@@ -25,7 +26,8 @@ export type VendorOrder = {
   items: OrderItem[];
 };
 
-export type VendorOrderDetail = VendorOrder & { history: HistoryEntry[] };
+// review (Step 11): the customer's review of this order (completed orders only), if any.
+export type VendorOrderDetail = VendorOrder & { history: HistoryEntry[]; review: Review | null };
 
 // The vendor's own store, from get_my_vendor().
 export type MyStore = {
@@ -245,7 +247,8 @@ export async function loadVendorOrder(supabase: SupabaseClient, orderId: number)
   if (historyRes.error) throw new Error(historyRes.error.message);
   const row = ((orderRes.data ?? []) as OrderRow[])[0];
   if (!row) return null;
-  return { ...numericOrder(row), history: (historyRes.data ?? []) as HistoryEntry[] };
+  const reviews = row.status === "completed" ? await loadOrderReviews(supabase, [orderId]) : new Map<number, Review>();
+  return { ...numericOrder(row), history: (historyRes.data ?? []) as HistoryEntry[], review: reviews.get(orderId) ?? null };
 }
 
 // The vendor's own store, or null when this account has no store yet.

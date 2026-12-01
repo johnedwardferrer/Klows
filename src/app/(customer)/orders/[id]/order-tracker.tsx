@@ -14,6 +14,7 @@ import { requestedText } from "@/lib/serve-time";
 import { isActive, loadMyOrder, orderHeadline, paymentText, timeline, type TrackedOrder } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/client";
 import { cancelOrder } from "../actions";
+import { RateCard } from "./rate-card";
 
 const card = "rounded-card bg-surface p-4 shadow-card";
 
@@ -110,6 +111,8 @@ export function OrderTracker({
             </Button>
           )}
         </section>
+
+        <RateCard order={order} onSent={refetch} />
 
         <section className={card}>
           <div className="mb-3 flex items-center justify-between gap-3">

@@ -1,5 +1,9 @@
 // Demo data loader. Run with: npm run seed
 // Resets and reloads the demo accounts from seed/klows-seed.json. Safe to run again.
+// Step 11: also creates past completed orders over the last 30 days (never today, so the
+// daily order limits are untouched) with reviews and vendor replies, spread over all seeded
+// customers. The same orders come back on every run (fixed random seed; dates count back
+// from today). Step 12 reuses them.
 //
 // Cleanup is limited to the exact login emails listed in the seed file (all @klows.test).
 // Deleting those auth users removes their profile, store, hours, products and orders through
@@ -28,6 +32,10 @@ const DEMO_DOMAIN = "@klows.test";
 const BUCKET = "product-photos";
 // The seed file has no city/region/country/time zone; every seed vendor is in Imus.
 const SEED_PLACE = { city: "Imus", region: "Cavite", country_code: "PH", timezone: "Asia/Manila" };
+// UTC offset of SEED_PLACE.timezone (Manila has no daylight saving), for past order times.
+const SEED_UTC_OFFSET = "+08:00";
+// The first two customers are the demo logins; the others place most of the past orders.
+const DEMO_CUSTOMERS = 2;
 
 const admin = createClient(url, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -205,6 +213,310 @@ async function createUser(
   return data.user.id;
 }
 
+// ---------------------------------------------------------------------------
+// Past orders and reviews (Step 11; Step 12 reuses them)
+// ---------------------------------------------------------------------------
+
+// Small fixed-seed random numbers (mulberry32), so every run makes the same orders.
+function makeRandom(seedValue: number) {
+  let a = seedValue;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = makeRandom(11);
+const between = (lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 1));
+function pick<T>(list: readonly T[]): T {
+  return list[Math.floor(rand() * list.length)];
+}
+function shuffled<T>(list: readonly T[]): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+const MIN_MS = 60_000;
+
+// One past order. rating null = not rated (yet).
+type PastPlan = {
+  vendor: string; // vendor key
+  customer: string; // email
+  daysAgo: number;
+  rating: number | null;
+  comment?: string | null;
+  reply?: boolean;
+};
+
+// The two demo customers' history: short and believable. Each has one unrated past order,
+// so "Rate your order" shows in their Orders list.
+const DEMO_PLANS: PastPlan[] = [
+  { vendor: "v1", customer: "customer@klows.test", daysAgo: 12, rating: 5, comment: "Tasted just like home cooking. Still warm when I picked it up.", reply: true },
+  { vendor: "v6", customer: "customer@klows.test", daysAgo: 6, rating: 4, comment: null, reply: false },
+  { vendor: "n2", customer: "customer@klows.test", daysAgo: 3, rating: null },
+  { vendor: "v3", customer: "customer2@klows.test", daysAgo: 20, rating: 5, comment: "Soft and not too sweet. Will order again for my mom's birthday.", reply: true },
+  { vendor: "v11", customer: "customer2@klows.test", daysAgo: 9, rating: 4, comment: "Good snacks, but the drink was a bit sweet for me.", reply: false },
+  { vendor: "n1", customer: "customer2@klows.test", daysAgo: 2, rating: null },
+];
+
+// Stores that stay "New" (fewer than 3 reviews): [orders, reviews].
+const NEW_STORES: Record<string, [number, number]> = { v7: [1, 1], v9: [2, 2], n4: [2, 1] };
+
+const RATING_MIX = {
+  great: [5, 5, 5, 5, 4, 4],
+  good: [5, 5, 4, 4, 4, 3],
+  mixed: [5, 4, 4, 3, 3, 2],
+} as const;
+type Mix = keyof typeof RATING_MIX;
+// How some stores tend to be rated; the others are picked at random.
+const STORE_MIX: Record<string, Mix> = { v1: "great", v3: "great", n2: "great", v12: "mixed" };
+
+const COMMENTS: Record<number, string[]> = {
+  5: [
+    "Masarap! Will order again.",
+    "Tasted just like home cooking.",
+    "Generous servings and still hot when I got it.",
+    "Super sulit for the price.",
+    "Fast and friendly. Thank you po!",
+    "My kids loved it.",
+    "The best in our area, promise.",
+    "Ready right on time. Very good.",
+  ],
+  4: [
+    "Good food, a little late but worth the wait.",
+    "Tasty. Could use a bit more sauce.",
+    "Sulit and filling. Will try the other items next time.",
+    "Nice and fresh. The packaging could be better.",
+    "Good overall, slightly salty for me.",
+  ],
+  3: [
+    "Okay lang. A bit cold when I picked it up.",
+    "The portion was smaller than I expected.",
+    "Taste was fine but I waited 20 minutes more.",
+  ],
+  2: ["Too oily for me this time.", "My order was missing the sauce. Hope it's better next time."],
+  1: ["Not what I ordered."],
+};
+const THANKS = [
+  "Thank you po! See you again.",
+  "Salamat po sa order! We're happy you liked it.",
+  "Thank you for the kind words!",
+  "Thank you! Tell your friends about us.",
+];
+const SORRY = [
+  "Sorry about that po. We'll do better next time.",
+  "Thank you for telling us. Next time we'll make sure it's right.",
+];
+
+type Customer = { email: string; id: string; address: string };
+type DraftPlan = PastPlan & { createdAt: Date };
+
+// "YYYY-MM-DD", n days before today in the seed stores' time zone.
+function localDateDaysAgo(daysAgo: number): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: SEED_PLACE.timezone }).format(new Date());
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - daysAgo);
+  return d.toISOString().slice(0, 10);
+}
+
+// A time inside the store's hours on that day, leaving room to make the food. Never the
+// same instant twice (orders are matched back by store, customer and time).
+function orderTime(v: SeedVendor, date: string, used: Set<number>): Date {
+  const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
+  const ranges = v.operating_hours.filter((h) => h.day_of_week === dow);
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const range = pick(ranges.length ? ranges : v.operating_hours);
+  const start = toMin(range.opens) + 10;
+  const end = Math.max(start, toMin(range.closes) - Math.min(v.prep_minutes, 60) - 15);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  for (;;) {
+    const m = between(start, end);
+    const at = new Date(`${date}T${pad(Math.floor(m / 60))}:${pad(m % 60)}:${pad(between(0, 59))}${SEED_UTC_OFFSET}`);
+    if (!used.has(at.getTime())) {
+      used.add(at.getTime());
+      return at;
+    }
+  }
+}
+
+async function createPastOrders(
+  customers: Customer[],
+  vendorIdByKey: Map<string, string>,
+  ownerIdByKey: Map<string, string>,
+  productRows: { id: string; vendor_id: string; name: string }[],
+) {
+  const byEmail = new Map(customers.map((c) => [c.email, c]));
+  const others = customers.slice(DEMO_CUSTOMERS);
+  const used = new Set<number>();
+  const vendorOf = (key: string) => seed.vendors.find((x) => x.key === key)!;
+
+  // 1. Who ordered where and when, and how they rated it.
+  const plans: DraftPlan[] = [];
+  for (const plan of DEMO_PLANS) {
+    if (!vendorIdByKey.has(plan.vendor) || !byEmail.has(plan.customer)) continue;
+    plans.push({ ...plan, createdAt: orderTime(vendorOf(plan.vendor), localDateDaysAgo(plan.daysAgo), used) });
+  }
+  for (const v of seed.vendors) {
+    const fixed = NEW_STORES[v.key];
+    const count = fixed ? fixed[0] : between(5, 8);
+    const mix = RATING_MIX[STORE_MIX[v.key] ?? pick<Mix>(["great", "good", "good", "mixed"])];
+    // Two regulars per store, so some customers order from the same store more than once.
+    const regulars = shuffled(others).slice(0, 2);
+    const mine: DraftPlan[] = [];
+    for (let i = 0; i < count; i++) {
+      const c = rand() < 0.55 ? pick(regulars) : pick(others);
+      const daysAgo = between(1, 30);
+      mine.push({
+        vendor: v.key,
+        customer: c.email,
+        daysAgo,
+        rating: rand() < 0.72 ? pick(mix) : null,
+        createdAt: orderTime(v, localDateDaysAgo(daysAgo), used),
+      });
+    }
+    if (fixed) {
+      mine.forEach((o, i) => (o.rating = i < fixed[1] ? pick(mix) : null));
+    } else {
+      // A rated store needs at least 3 reviews (counting the demo customers' ones).
+      const demoReviews = plans.filter((p) => p.vendor === v.key && p.rating !== null).length;
+      for (const o of mine) {
+        if (mine.filter((x) => x.rating !== null).length + demoReviews >= 3) break;
+        if (o.rating === null) o.rating = pick(mix);
+      }
+    }
+    for (const o of mine) {
+      if (o.rating === null) continue;
+      o.comment = rand() < 0.75 ? pick(COMMENTS[o.rating]) : null;
+      o.reply = rand() < 0.5;
+    }
+    if (v.key === "v1") {
+      // Ate Lorna (the demo vendor) has replied to all but her two newest reviews.
+      const rated = mine.filter((o) => o.rating !== null).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      rated.forEach((o, i) => (o.reply = i >= 2));
+    }
+    plans.push(...mine);
+  }
+  plans.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+
+  // 2. The rows. Inserted directly with the secret key: these are history, not new orders
+  // (new orders only ever go through place_order()).
+  const menuOf = (key: string) => {
+    const vendorId = vendorIdByKey.get(key)!;
+    return seed.products
+      .filter((p) => p.vendor_key === key && p.is_available)
+      .map((p) => {
+        // Required single choices take their first available option (e.g. "Regular").
+        const options = (p.options ?? [])
+          .filter((g) => g.kind === "one" && g.required)
+          .map((g) => {
+            const o = g.options.find((x) => x.is_available !== false)!;
+            return { group: g.name, name: o.name, extra_price: o.extra_price };
+          });
+        const row = productRows.find((r) => r.vendor_id === vendorId && r.name === p.name)!;
+        return { id: row.id, name: p.name, unit: p.price + options.reduce((n, o) => n + o.extra_price, 0), options };
+      });
+  };
+  const now = Date.now();
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const drafts = plans.map((plan) => {
+    const v = vendorOf(plan.vendor);
+    const customer = byEmail.get(plan.customer)!;
+    const owner = ownerIdByKey.get(v.key)!;
+    const lines = shuffled(menuOf(v.key))
+      .slice(0, pick([1, 1, 2, 2, 3]))
+      .map((p) => ({ ...p, qty: pick([1, 1, 1, 1, 2, 2, 3]) }));
+    const subtotalOf = () => lines.reduce((n, l) => n + l.unit * l.qty, 0);
+    while (subtotalOf() < v.min_order) lines[0].qty++;
+    const delivery = v.offers_delivery && (!v.offers_pickup || rand() < 0.4);
+    const subtotal = Math.round(subtotalOf() * 100) / 100;
+    const fee = delivery ? v.delivery_fee : 0;
+
+    const t0 = plan.createdAt.getTime();
+    const accepted = t0 + between(1, 5) * MIN_MS;
+    const preparing = accepted + between(2, 8) * MIN_MS;
+    const ready = Math.max(preparing + 5 * MIN_MS, t0 + v.prep_minutes * MIN_MS);
+    const completed = ready + between(5, 25) * MIN_MS;
+    const reviewed = Math.min(now - 10 * MIN_MS, completed + between(30, 36 * 60) * MIN_MS);
+    const replied = Math.min(now - 5 * MIN_MS, reviewed + between(60, 20 * 60) * MIN_MS);
+
+    return {
+      order: {
+        customer_id: customer.id,
+        vendor_id: vendorIdByKey.get(v.key)!,
+        fulfillment: delivery ? "delivery" : "pickup",
+        delivery_address: delivery ? customer.address : null,
+        subtotal,
+        delivery_fee: fee,
+        total: subtotal + fee,
+        payment_method: "cash",
+        status: "completed",
+        note: null,
+        created_at: iso(t0),
+        updated_at: iso(completed),
+        requested_at: null,
+      },
+      items: lines.map((l) => ({ product_id: l.id, name: l.name, price: l.unit, qty: l.qty, options: l.options })),
+      history: [
+        { status: "pending", changed_by: customer.id, created_at: iso(t0) },
+        { status: "accepted", changed_by: owner, created_at: iso(accepted) },
+        { status: "preparing", changed_by: owner, created_at: iso(preparing) },
+        { status: delivery ? "out_for_delivery" : "ready_for_pickup", changed_by: owner, created_at: iso(ready) },
+        { status: "completed", changed_by: owner, created_at: iso(completed) },
+      ],
+      review:
+        plan.rating === null
+          ? null
+          : {
+              customer_id: customer.id,
+              vendor_id: vendorIdByKey.get(v.key)!,
+              rating: plan.rating,
+              comment: plan.comment ?? null,
+              created_at: iso(reviewed),
+              vendor_reply: plan.reply ? pick(plan.rating >= 4 ? THANKS : SORRY) : null,
+              replied_at: plan.reply ? iso(replied) : null,
+            },
+    };
+  });
+
+  const inserted = must(
+    await admin
+      .from("orders")
+      .insert(drafts.map((d) => d.order))
+      .select("id, vendor_id, customer_id, created_at"),
+    "insert past orders",
+  );
+  const keyOf = (vendorId: string, customerId: string, at: string) => `${vendorId}|${customerId}|${Date.parse(at)}`;
+  const idByKey = new Map(inserted.map((o) => [keyOf(o.vendor_id, o.customer_id, o.created_at), o.id as number]));
+  const idOf = (d: (typeof drafts)[number]) => {
+    const id = idByKey.get(keyOf(d.order.vendor_id, d.order.customer_id, d.order.created_at));
+    if (!id) throw new Error("A past order was not saved");
+    return id;
+  };
+
+  const items = drafts.flatMap((d) => d.items.map((i) => ({ ...i, order_id: idOf(d) })));
+  const history = drafts.flatMap((d) => d.history.map((h) => ({ ...h, order_id: idOf(d) })));
+  const reviews = drafts.flatMap((d) => (d.review ? [{ ...d.review, order_id: idOf(d) }] : []));
+  must(await admin.from("order_items").insert(items), "insert past order items");
+  must(await admin.from("order_status_history").insert(history), "insert past order history");
+  // reviewer_name ("Juan D.") is filled in by the reviews trigger.
+  must(await admin.from("reviews").insert(reviews), "insert reviews");
+
+  const reviewCount = (key: string) => reviews.filter((r) => r.vendor_id === vendorIdByKey.get(key)).length;
+  return {
+    orders: drafts.length,
+    items: items.length,
+    history: history.length,
+    reviews: reviews.length,
+    replies: reviews.filter((r) => r.vendor_reply).length,
+    newStores: seed.vendors.filter((v) => reviewCount(v.key) < 3).map((v) => v.name),
+  };
+}
+
 async function main() {
   const demoEmails = validateSeed(seed);
 
@@ -333,6 +645,11 @@ async function main() {
     }
   }
 
+  console.log("Creating past orders and reviews...");
+  const customers = seed.customers.map((c, i) => ({ email: normalizeEmail(c.login_email), id: customerIds[i], address: c.address }));
+  const ownerIdByKey = new Map(seed.vendors.map((v, i) => [v.key, ownerIds[i]]));
+  const past = await createPastOrders(customers, vendorIdByKey, ownerIdByKey, productRows);
+
   // Check what landed, counting only rows that belong to the demo accounts.
   const vendorIds = [...vendorIdByKey.values()];
   const counts = {
@@ -344,6 +661,11 @@ async function main() {
     unavailable: (await admin.from("products").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds).eq("is_available", false)).count,
     groups: (await admin.from("option_groups").select("id", { count: "exact", head: true }).in("product_id", productRows.map((r) => r.id))).count,
     options: (await admin.from("options").select("id, option_groups!inner(product_id)", { count: "exact", head: true }).in("option_groups.product_id", productRows.map((r) => r.id))).count,
+    orders: (await admin.from("orders").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
+    order_items: (await admin.from("order_items").select("id, orders!inner(vendor_id)", { count: "exact", head: true }).in("orders.vendor_id", vendorIds)).count,
+    history: (await admin.from("order_status_history").select("id, orders!inner(vendor_id)", { count: "exact", head: true }).in("orders.vendor_id", vendorIds)).count,
+    reviews: (await admin.from("reviews").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
+    replies: (await admin.from("reviews").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds).not("vendor_reply", "is", null)).count,
   };
   const expected = {
     profiles: seed.customers.length + seed.vendors.length,
@@ -354,6 +676,11 @@ async function main() {
     unavailable: seed.products.filter((p) => !p.is_available).length,
     groups: seed.products.reduce((n, p) => n + (p.options?.length ?? 0), 0),
     options: seed.products.reduce((n, p) => n + (p.options ?? []).reduce((m, g) => m + g.options.length, 0), 0),
+    orders: past.orders,
+    order_items: past.items,
+    history: past.history,
+    reviews: past.reviews,
+    replies: past.replies,
   };
   console.log("\nLoaded:");
   let ok = true;
@@ -364,9 +691,18 @@ async function main() {
   }
   if (!ok) throw new Error("Counts do not match the seed file");
 
+  console.log(
+    `\nPast orders: ${past.orders} completed over the last 30 days, ${past.reviews} reviews ` +
+      `(${past.replies} with a vendor reply). "New" stores (fewer than 3 reviews): ${past.newStores.join(", ")}.`,
+  );
+
   console.log("\nDemo logins (password = SEED_PASSWORD from .env.local):");
-  for (const c of seed.customers) {
+  for (const c of seed.customers.slice(0, DEMO_CUSTOMERS)) {
     console.log(`  customer  ${normalizeEmail(c.login_email).padEnd(24)} ${c.full_name}`);
+  }
+  const more = seed.customers.slice(DEMO_CUSTOMERS).map((c) => normalizeEmail(c.login_email));
+  if (more.length) {
+    console.log(`  + ${more.length} more customers (past orders and reviews, same password): ${more[0]} to ${more[more.length - 1]}`);
   }
   for (const v of seed.vendors) {
     const status = v.is_open ? "" : "  (closed)";

@@ -21,6 +21,10 @@
   /* The customer's own location on the map ("you are here" blue dot). */
   --color-me: #2563eb;
 
+  /* Rating stars only (Step 11). Not mango (that is for "+" and View cart) and not busy
+     (status only). */
+  --color-star: #f59e0b;
+
   /* Status colors (status only). "-soft" = pill/note background, "-ink" = readable text
      on that background. Closed is neutral grey (muted), not red. */
   --color-open: #16a34a;

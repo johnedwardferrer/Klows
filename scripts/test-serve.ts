@@ -170,7 +170,7 @@ function unitTests() {
   const mk = (id: string, extra: Partial<NearbyVendor> = {}): NearbyVendor => ({
     id, name: id, vendor_type: null, tagline: null, area: null, city: null, region: null, country_code: "PH",
     timezone: MNL, offers_pickup: true, offers_delivery: false, delivery_fee: 0, min_order: 0, prep_minutes: 30,
-    is_open: true, open_now: true, full_today: false, approx_lat: 0, approx_lng: 0, distance_m: 100, ...extra,
+    is_open: true, open_now: true, full_today: false, approx_lat: 0, approx_lng: 0, distance_m: 100, rating_avg: null, rating_count: 0, ...extra,
   });
   const vendors = [
     mk("fast"),

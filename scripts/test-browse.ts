@@ -2,7 +2,8 @@
 //
 // Part 1 (unit): the filter rules in src/lib/browse-filters.ts (URL in and out, the active
 //   filter count, budget, open now, delivery, sorting, the next bigger distance, the
-//   "over your budget" note), together with the search in src/lib/search.ts.
+//   "over your budget" note, and (Step 11) Top rated and 4 stars and up), together with
+//   the search in src/lib/search.ts.
 // Part 2 (database): nearby_vendors() with each distance (1, 3, 5, 10 km), through the same
 //   fetchNearby() the app uses, then the budget rules on that real data. Uses ONLY its own
 //   throwaway users and stores (@klows-browsetest.test), placed around a point in the
@@ -90,6 +91,8 @@ function vendor(id: string, over: Partial<NearbyVendor> = {}): NearbyVendor {
     approx_lat: 0,
     approx_lng: 0,
     distance_m: 0,
+    rating_avg: null,
+    rating_count: 0,
     ...over,
   };
 }
@@ -121,7 +124,7 @@ function unitTests() {
   check(
     "all params are read",
     JSON.stringify(p("sort=price&km=3&max=200&open=1&del=1")) ===
-      JSON.stringify({ sort: "price", km: 3, max: 200, open: true, delivery: true, serve: true }),
+      JSON.stringify({ sort: "price", km: 3, max: 200, open: true, delivery: true, serve: true, stars4: false }),
     p("sort=price&km=3&max=200&open=1&del=1"),
   );
   check("Home's /browse?open=1 link still works", p("open=1").open === true);
@@ -231,6 +234,40 @@ function unitTests() {
   check("Lowest price: same price stays nearest first", names(tie.vendors) === "a,b");
   const cheap100 = run(f({ sort: "price", max: 100 }));
   check("Lowest price with a budget only counts food within the budget", names(cheap100.vendors) === "near,shut,full,mid", names(cheap100.vendors));
+
+  // Step 11: Top rated and 4 stars and up.
+  console.log("\nTop rated and 4 stars and up");
+  const rated = [
+    vendor("newbie", { distance_m: 100, rating_avg: 5, rating_count: 2 }),
+    vendor("ok", { distance_m: 200, rating_avg: 3.9, rating_count: 40 }),
+    vendor("none", { distance_m: 300 }),
+    vendor("star", { distance_m: 400, rating_avg: 4.8, rating_count: 3 }),
+    vendor("star-many", { distance_m: 500, rating_avg: 4.8, rating_count: 30 }),
+    vendor("four", { distance_m: 600, rating_avg: 4, rating_count: 5 }),
+  ];
+  const ratedMenu = rated.map((v) => product(`${v.id}-food`, v.id, 100));
+  const runRated = (filters: BrowseFilters) => applyFilters({ vendors: rated, products: ratedMenu }, ratedMenu, filters);
+  check("stars=4 in the URL turns on 4 stars and up", p("stars=4").stars4 && !p("stars=5").stars4 && !p("").stars4);
+  check(
+    "4 stars and up goes into the URL as stars=4 and counts as a filter",
+    filtersToParams(f({ stars4: true })).stars === "4" && activeFilterCount(f({ stars4: true })) === 1,
+  );
+  check("sort=rating is Top rated", p("sort=rating").sort === "rating" && filtersToParams(f({ sort: "rating" })).sort === "rating");
+  const top = runRated(f({ sort: "rating" }));
+  check(
+    "Top rated: highest average first, more reviews first on a tie, New stores last (nearest first)",
+    names(top.vendors) === "star-many,star,four,ok,newbie,none",
+    names(top.vendors),
+  );
+  check(
+    "Top rated: food follows its store's order",
+    top.products.map((x) => x.vendor_id).join(",") === names(top.vendors),
+    top.products.map((x) => x.vendor_id),
+  );
+  const good = runRated(f({ stars4: true }));
+  check("4 stars and up: only rated stores at 4.0 or more, still nearest first", names(good.vendors) === "star,star-many,four", names(good.vendors));
+  check("4 stars and up: a New store with 5.0 from 2 reviews is left out", !good.vendors.some((v) => v.id === "newbie"));
+  check("4 stars and up: their food only", good.products.every((x) => ["star", "star-many", "four"].includes(x.vendor_id)));
 }
 
 function clean(o: Record<string, string | null>): Record<string, string> {

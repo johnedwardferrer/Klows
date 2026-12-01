@@ -6,6 +6,7 @@ import type { OrderStatus } from "@/lib/orders";
 import { checkGroups } from "@/lib/product-options";
 import { isUuid } from "@/lib/vendors";
 import { REASONS, loadMyStore, statusUpdateMessage } from "@/lib/vendor-orders";
+import { checkReviewText, reviewMessage } from "@/lib/reviews";
 import {
   PHOTO_BUCKET,
   capacityProblem,
@@ -274,4 +275,23 @@ export async function discardUploadedPhoto(photoUrl: string): Promise<void> {
   const { data } = await supabase.from("products").select("id").eq("photo_url", photoUrl).limit(1);
   if (data?.length) return;
   await removePhoto(supabase, photoUrl, userId);
+}
+
+// --- Reviews (Step 11) ---
+
+// The vendor replies once to a review of their store. reply_to_review() (RLS + the update
+// trigger) decides; a second reply or another store's review is refused.
+export async function replyToReview(reviewId: number, reply: string): Promise<Result> {
+  const { supabase } = await requireRole("vendor");
+  if (!Number.isSafeInteger(reviewId) || reviewId <= 0) return { ok: false, message: reviewMessage("REVIEW_NOT_FOUND") };
+  const problem = checkReviewText(String(reply ?? ""), "reply");
+  if (problem) return { ok: false, message: problem };
+  const { error } = await supabase.rpc("reply_to_review", { p_review_id: reviewId, p_reply: String(reply).trim() });
+  if (error) {
+    if (!["ALREADY_REPLIED", "REVIEW_NOT_FOUND"].includes(error.message)) {
+      console.error("Sending the reply failed:", error.message);
+    }
+    return { ok: false, message: reviewMessage(error.message) };
+  }
+  return { ok: true };
 }

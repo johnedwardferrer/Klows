@@ -148,7 +148,7 @@ function unitTests() {
   const base: TrackedOrder = {
     id: 1, vendor_id: "v", vendor_name: "Store A", vendor_phone: null, pickup_address: null,
     status: "preparing", fulfillment: "pickup", delivery_address: null, subtotal: 100, delivery_fee: 0,
-    total: 100, payment_method: "cash", note: null, created_at: at, updated_at: at, requested_at: null, items: [], timezone: TZ,
+    total: 100, payment_method: "cash", note: null, created_at: at, updated_at: at, requested_at: null, items: [], timezone: TZ, review: null,
     history: [
       { status: "pending", reason: null, changed_by: "me", created_at: at },
       { status: "accepted", reason: null, changed_by: "vendor", created_at: at },

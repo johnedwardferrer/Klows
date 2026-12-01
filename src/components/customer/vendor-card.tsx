@@ -6,6 +6,7 @@ import { formatDistance, formatMinutes, formatPrice } from "@/lib/format";
 import { readyText, reasonShort, type Serve } from "@/lib/serve-time";
 import { vendorStatus, type NearbyVendor } from "@/lib/vendors";
 import { StatusPill } from "@/components/ui/status-pill";
+import { RatingBadge } from "@/components/ui/stars";
 
 // Banner with up to three of the vendor's food emojis on bilao trays (prototype .banner).
 export function VendorBanner({
@@ -35,13 +36,14 @@ export function VendorBanner({
 }
 
 // `serve` (Step 10): "Ready by 6:45 PM" when the store can serve the customer's chosen time;
-// otherwise the prep time.
+// otherwise the prep time. Step 11: stars ("★ 4.6 (23)") or "New" first.
 export function VendorMeta({ vendor, serve }: { vendor: NearbyVendor; serve?: Serve }) {
   const delivery = vendor.offers_delivery
     ? `Delivery ${vendor.delivery_fee > 0 ? formatPrice(vendor.delivery_fee) : "free"}`
     : "Pickup only";
   return (
-    <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-ink">
+    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] text-ink">
+      <RatingBadge rating={vendor} />
       <span className="inline-flex items-center gap-1.5">
         <Icon name="pin" className="h-[15px] w-[15px] text-muted" />
         {formatDistance(vendor.distance_m)}

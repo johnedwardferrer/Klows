@@ -1,17 +1,23 @@
-// Browse filters (Step 9): sort, distance, budget, open now, delivery, and (Step 10) "Can
-// serve my time". Pure functions only, so the list, the map and the tests all use the same
-// rules. The filters live in the URL (/browse?sort=price&km=3&max=200&open=1&del=1&serve=0);
+// Browse filters (Step 9): sort, distance, budget, open now, delivery, (Step 10) "Can
+// serve my time" and (Step 11) "Top rated" + "4 stars and up". Pure functions only, so the
+// list, the map and the tests all use the same rules. The filters live in the URL
+// (/browse?sort=price&km=3&max=200&open=1&del=1&serve=0&stars=4);
 // radius and budget are also remembered in the browser (browse-prefs.ts).
 
 import { formatPrice } from "./format.ts";
+import { isNewStore } from "./reviews.ts";
 import { REASON_ORDER, type Serve } from "./serve-time.ts";
 import { canOrder, type NearbyVendor, type Product } from "./vendors.ts";
 
-// Room for "Top rated" (Step 11) and "Most popular" (Step 12): add them here.
+// Room for "Most popular" (Step 12): add it here.
 export const SORTS = [
   { id: "nearest", label: "Nearest" },
   { id: "price", label: "Lowest price" },
+  { id: "rating", label: "Top rated" },
 ] as const;
+
+// "4 stars and up" keeps stores with at least this average (and at least 3 reviews).
+export const GOOD_RATING = 4;
 export type SortId = (typeof SORTS)[number]["id"];
 
 export const RADII_KM = [1, 3, 5, 10] as const;
@@ -29,6 +35,9 @@ export type BrowseFilters = {
   // "Can serve my time" (on by default): stores that can't have the order ready by the
   // chosen time move to a separate "Can't serve at that time" list.
   serve: boolean;
+  // "4 stars and up": only rated stores (3+ reviews) with an average of 4.0 or more.
+  // "New" stores have no rating yet, so they are left out.
+  stars4: boolean;
 };
 
 export const DEFAULT_FILTERS: BrowseFilters = {
@@ -38,6 +47,7 @@ export const DEFAULT_FILTERS: BrowseFilters = {
   open: false,
   delivery: false,
   serve: true,
+  stars4: false,
 };
 
 type Params = { get(name: string): string | null };
@@ -74,6 +84,7 @@ export function parseFilters(params: Params): BrowseFilters {
     open: params.get("open") === "1",
     delivery: params.get("del") === "1",
     serve: params.get("serve") !== "0",
+    stars4: params.get("stars") === "4",
   };
 }
 
@@ -86,6 +97,7 @@ export function filtersToParams(f: BrowseFilters): Record<string, string | null>
     open: f.open ? "1" : null,
     del: f.delivery ? "1" : null,
     serve: f.serve ? null : "0",
+    stars: f.stars4 ? "4" : null,
   };
 }
 
@@ -97,7 +109,8 @@ export function activeFilterCount(f: BrowseFilters): number {
     Number(f.max !== null) +
     Number(f.open) +
     Number(f.delivery) +
-    Number(!f.serve)
+    Number(!f.serve) +
+    Number(f.stars4)
   );
 }
 
@@ -153,6 +166,7 @@ export function applyFilters(
     if (f.open && !canOrder(v)) return false;
     if (f.delivery && !v.offers_delivery) return false;
     if (f.max !== null && (v.min_order > f.max || !cheapest.has(v.id))) return false;
+    if (f.stars4 && !hasGoodRating(v)) return false;
     return true;
   };
 
@@ -174,6 +188,28 @@ export function applyFilters(
       (a, b) => (cheapest.get(a.id) ?? Infinity) - (cheapest.get(b.id) ?? Infinity),
     );
     products.sort((a, b) => a.price - b.price);
+  } else if (f.sort === "rating") {
+    vendors.sort(byRating);
+    const order = new Map(vendors.map((v, i) => [v.id, i]));
+    products.sort((a, b) => (order.get(a.vendor_id) ?? 0) - (order.get(b.vendor_id) ?? 0));
   }
   return { vendors, products, cantServe };
+}
+
+// "4 stars and up": a rated store (3+ reviews) with an average of 4.0 or more.
+export function hasGoodRating(v: Pick<NearbyVendor, "rating_avg" | "rating_count">): boolean {
+  return !isNewStore(v) && (v.rating_avg ?? 0) >= GOOD_RATING;
+}
+
+// "Top rated": highest average first, then more reviews. "New" stores (fewer than 3
+// reviews) come after every rated store. Use with a stable sort, so ties stay nearest first.
+export function byRating(
+  a: Pick<NearbyVendor, "rating_avg" | "rating_count">,
+  b: Pick<NearbyVendor, "rating_avg" | "rating_count">,
+): number {
+  const an = isNewStore(a);
+  const bn = isNewStore(b);
+  if (an !== bn) return an ? 1 : -1;
+  if (an) return 0;
+  return (b.rating_avg ?? 0) - (a.rating_avg ?? 0) || b.rating_count - a.rating_count;
 }

@@ -10,8 +10,11 @@ import { formatPrice } from "@/lib/format";
 import { completedToday, dashboardCounts, ordersIn } from "@/lib/vendor-orders";
 import { changeOutsideSales, setStoreOpen } from "./actions";
 import { Icon } from "@/components/icons";
+import { RatingBadge } from "@/components/ui/stars";
 
-export function Dashboard() {
+export type ReviewStats = { rating_avg: number | null; rating_count: number; need_reply: number };
+
+export function Dashboard({ reviews }: { reviews: ReviewStats | null }) {
   const { store, orders } = useVendor();
   const counts = dashboardCounts(orders, store.timezone);
   const used = Math.min(store.orders_today, store.daily_capacity);
@@ -62,6 +65,10 @@ export function Dashboard() {
 
       <div className="mt-4 px-4">
         <OutsideSalesCard />
+      </div>
+
+      <div className="mt-4 px-4">
+        <ReviewsCard stats={reviews} />
       </div>
 
       <Section title="New orders" testId="section-new">
@@ -238,5 +245,33 @@ function Section({ title, children, testId }: { title: string; children: React.R
       <h2 className="mb-3 text-[17px] font-bold tracking-tight">{title}</h2>
       {children}
     </section>
+  );
+}
+
+// Step 11: link to the Reviews screen with the rating and how many reviews need a reply.
+function ReviewsCard({ stats }: { stats: ReviewStats | null }) {
+  return (
+    <Link
+      href="/vendor/reviews"
+      className="flex min-h-11 items-center gap-3 rounded-card bg-surface p-4 shadow-card active:scale-[.99]"
+      data-testid="reviews-card"
+    >
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[17px] font-bold">Reviews</h2>
+        {stats ? (
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
+            {stats.rating_count ? <RatingBadge rating={stats} className="text-ink" /> : "No reviews yet"}
+            {stats.need_reply > 0 && (
+              <span className="font-semibold text-primary">
+                · {stats.need_reply} {stats.need_reply === 1 ? "needs" : "need"} a reply
+              </span>
+            )}
+          </p>
+        ) : (
+          <p className="mt-0.5 text-[14px] text-muted">See what customers say and reply.</p>
+        )}
+      </div>
+      <Icon name="chev" className="h-5 w-5 text-muted" />
+    </Link>
   );
 }

@@ -5,7 +5,10 @@ All demo accounts use the password in `SEED_PASSWORD` (`.env.local`).
 
 ## Before the demo
 
-- [ ] Run `npm run seed`, THEN log in on both phones (seeding logs everyone out).
+- [ ] Run `npm run seed` the day before the demo, so the past orders and reviews (last 30
+      days, counted back from the day you seed) are fresh and none of them fall on demo day.
+- [ ] On demo day, run `npm run seed` again only if the data needs a reset, THEN log in on
+      both phones (seeding logs everyone out).
 - [ ] Check the time: Ate Lorna is open 10 AM–7 PM Manila time; widen her hours in the Store
       tab if needed.
 - [ ] Open the Vercel link once on each phone; use mobile data if the Wi-Fi is weak.
@@ -24,3 +27,18 @@ All demo accounts use the password in `SEED_PASSWORD` (`.env.local`).
 8. [ ] B: switch the store to Closed; A cannot order and sees why. Switch it back.
 9. [ ] A: order history shows the completed order.
 10. [ ] B: log in as another vendor; Lorna's order is not visible.
+
+## Rate and reply (Step 11)
+
+Continue right after step 9 (B logged back in as `lorna@klows.test`).
+
+11. [ ] A: Orders shows "How was it? Rate your order" on the completed order. Open it, tap 5
+        stars, write a short comment, Send review. The card turns into "Your review".
+12. [ ] B: Dashboard, the Reviews card's "need a reply" number is one higher (the seed leaves
+        2). Open it, tap Reply on A's review, write a reply, Send reply. The reply shows under
+        the review and the Reply button is gone.
+13. [ ] A: open Ate Lorna's store, scroll to Reviews: the 5 stars, the comment ("Juan D.")
+        and Lorna's reply are there, and the review count next to the status went up by 1.
+        The order page shows the reply too (within 10 seconds).
+14. [ ] A: Browse, Filters: Sort by "Top rated" and turn on "4 stars and up". Stores show
+        their stars; "New" stores (fewer than 3 reviews) are left out.

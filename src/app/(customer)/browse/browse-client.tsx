@@ -281,6 +281,17 @@ export function BrowseClient() {
                 <Icon name="x" className="h-4 w-4" />
               </button>
             )}
+            {filters.stars4 && (
+              <button
+                type="button"
+                onClick={() => changeFilters({ ...filters, stars4: false })}
+                aria-label="4 stars and up. Remove this filter"
+                className="-my-1 inline-flex min-h-11 items-center gap-1 rounded-full bg-primary-soft py-1 pr-1.5 pl-3 text-[13px] font-semibold whitespace-nowrap text-primary"
+              >
+                4 stars and up
+                <Icon name="x" className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <div className="mt-2.5 flex gap-2 px-4" role="group" aria-label="Results">
             <Chip on={tab === "vendors"} check={false} onClick={() => setParams({ tab: null })}>

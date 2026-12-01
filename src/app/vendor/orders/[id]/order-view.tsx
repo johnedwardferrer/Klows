@@ -22,6 +22,8 @@ import {
   type VendorOrderDetail,
 } from "@/lib/vendor-orders";
 
+import { VendorReview } from "@/components/vendor/review-reply";
+
 const card = "rounded-card bg-surface p-4 shadow-card";
 
 export function VendorOrderView({ initial }: { initial: VendorOrderDetail }) {
@@ -140,6 +142,13 @@ export function VendorOrderView({ initial }: { initial: VendorOrderDetail }) {
             <Detail label="Placed">{formatDateTime(order.created_at, tz)}</Detail>
           </dl>
         </section>
+
+        {order.review && (
+          <section className={`${card} pb-1`} data-testid="order-review">
+            <h2 className="text-[17px] font-bold">Customer&apos;s review</h2>
+            <VendorReview review={order.review} timeZone={tz} storeName={store.name} onReplied={refetch} />
+          </section>
+        )}
 
         <section className={card}>
           <h2 className="mb-3 text-[17px] font-bold">Items</h2>

@@ -9,6 +9,9 @@ import { TopBar } from "@/components/ui/top-bar";
 import { VendorBanner } from "@/components/customer/vendor-card";
 import { Icon } from "@/components/icons";
 import { requireRole } from "@/lib/auth/require-role";
+import { loadStoreReviews, type Review } from "@/lib/reviews";
+import { StoreReviews } from "@/components/customer/store-reviews";
+import { RatingBadge } from "@/components/ui/stars";
 import { CATEGORIES, toneFor } from "@/lib/categories";
 import { formatMinutes, formatPrice } from "@/lib/format";
 import { buttonClass } from "@/components/ui/button";
@@ -32,22 +35,27 @@ export const metadata: Metadata = { title: "Store · Klows" };
 
 type Props = { params: Promise<{ id: string }> };
 
-// Storefront: store details, hours, open/closed, and the menu grouped by category.
+// Storefront: store details, rating, hours, open/closed, the menu grouped by category, and
+// reviews (Step 11).
 export default async function StorePage({ params }: Props) {
   const { supabase } = await requireRole("customer");
   const { id } = await params;
   if (!isUuid(id)) return <StoreNotFound />;
 
-  const [vendorRes, productsRes, hoursRes] = await Promise.all([
+  const [vendorRes, productsRes, hoursRes, reviewsRes] = await Promise.all([
     supabase.rpc("get_vendor", { p_vendor_id: id }),
     supabase.from("products").select(PRODUCT_COLUMNS).eq("vendor_id", id).order("name"),
     supabase.from("operating_hours").select("day_of_week, opens, closes").eq("vendor_id", id),
+    loadStoreReviews(supabase, id).then(
+      (reviews) => ({ reviews, error: null }),
+      (error: Error) => ({ reviews: [] as Review[], error }),
+    ),
   ]);
 
-  if (vendorRes.error || productsRes.error || hoursRes.error) {
+  if (vendorRes.error || productsRes.error || hoursRes.error || reviewsRes.error) {
     console.error(
       "Loading store failed:",
-      vendorRes.error?.message ?? productsRes.error?.message ?? hoursRes.error?.message,
+      vendorRes.error?.message ?? productsRes.error?.message ?? hoursRes.error?.message ?? reviewsRes.error?.message,
     );
     return (
       <main>
@@ -99,9 +107,12 @@ export default async function StorePage({ params }: Props) {
       <div className="overflow-hidden rounded-b-card bg-surface shadow-card">
         <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open"} className="h-[136px]" />
         <div className="px-4 pt-4 pb-5">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={status} />
             {vendor.vendor_type && <Pill tone="neutral">{vendor.vendor_type}</Pill>}
+            <a href="#reviews" className="-my-2 inline-flex min-h-11 items-center px-1 text-[14px]">
+              <RatingBadge rating={vendor} />
+            </a>
           </div>
           <h1 className="mt-2.5 mb-1 text-2xl font-bold tracking-tight">{vendor.name}</h1>
           {(vendor.description || vendor.tagline) && (
@@ -187,6 +198,8 @@ export default async function StorePage({ params }: Props) {
           This vendor hasn&apos;t added anything to the menu.
         </EmptyState>
       )}
+
+      <StoreReviews reviews={reviewsRes.reviews} timeZone={vendor.timezone} storeName={vendor.name} />
     </main>
   );
 }

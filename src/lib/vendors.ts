@@ -26,6 +26,10 @@ export type NearbyVendor = {
   approx_lat: number;
   approx_lng: number;
   distance_m: number;
+  // Step 11: average stars (1 decimal; null with no reviews) and number of reviews.
+  // Fewer than 3 reviews = "New" (src/lib/reviews.ts).
+  rating_avg: number | null;
+  rating_count: number;
 };
 
 export type StoreVendor = Omit<NearbyVendor, "distance_m"> & {
@@ -141,7 +145,14 @@ export function hoursByVendor(hours: VendorHours[]): Map<string, Hours[]> {
 
 // Postgres numeric columns can arrive as strings; make them numbers.
 export function numericVendor<T extends Pick<NearbyVendor, "delivery_fee" | "min_order">>(v: T): T {
-  return { ...v, delivery_fee: Number(v.delivery_fee), min_order: Number(v.min_order) };
+  const r = v as T & Partial<Pick<NearbyVendor, "rating_avg" | "rating_count">>;
+  return {
+    ...v,
+    delivery_fee: Number(v.delivery_fee),
+    min_order: Number(v.min_order),
+    rating_avg: r.rating_avg == null ? null : Number(r.rating_avg),
+    rating_count: Number(r.rating_count ?? 0),
+  };
 }
 // Also turns the embedded option groups into has_options / options_blocked.
 export function numericProduct(row: ProductRow): Product {

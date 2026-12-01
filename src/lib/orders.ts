@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // ".ts" so scripts/test-orders.ts can import this file directly with Node.
 import { formatPrice } from "./format.ts";
 import { chooseText } from "./product-options.ts";
+import { loadOrderReviews, type Review } from "./reviews.ts";
 
 // Orders as the customer sees them: shapes from customer_orders(), status labels, the
 // timeline, and plain messages for place_order() / update_order_status() error codes.
@@ -56,6 +57,7 @@ export type CustomerOrder = {
   requested_at: string | null; // when the customer wants it; null = ASAP
   items: OrderItem[];
   timezone: string; // the vendor's, for showing times
+  review: Review | null; // Step 11: the customer's review of this order, if any
 };
 
 export type TrackedOrder = CustomerOrder & { history: HistoryEntry[] };
@@ -335,9 +337,9 @@ export function cancelOrderMessage(code: string | undefined): string {
 
 // --- Loading (works with the server client and the browser client) ---
 
-type OrderRow = Omit<CustomerOrder, "timezone">;
+type OrderRow = Omit<CustomerOrder, "timezone" | "review">;
 
-function numericOrder(row: OrderRow, timezone: string): CustomerOrder {
+function numericOrder(row: OrderRow, timezone: string, review: Review | null): CustomerOrder {
   return {
     ...row,
     id: Number(row.id),
@@ -346,8 +348,12 @@ function numericOrder(row: OrderRow, timezone: string): CustomerOrder {
     total: Number(row.total),
     items: numericItems(row.items),
     timezone,
+    review,
   };
 }
+
+// Only completed orders can have a review.
+const completedIds = (rows: OrderRow[]) => rows.filter((r) => r.status === "completed").map((r) => Number(r.id));
 
 async function timezones(supabase: SupabaseClient, vendorIds: string[]): Promise<Map<string, string>> {
   if (!vendorIds.length) return new Map();
@@ -362,8 +368,11 @@ export async function loadMyOrders(supabase: SupabaseClient): Promise<CustomerOr
   const { data, error } = await supabase.rpc("customer_orders");
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as OrderRow[];
-  const tz = await timezones(supabase, [...new Set(rows.map((r) => r.vendor_id))]);
-  return rows.map((r) => numericOrder(r, tz.get(r.vendor_id) ?? "UTC"));
+  const [tz, reviews] = await Promise.all([
+    timezones(supabase, [...new Set(rows.map((r) => r.vendor_id))]),
+    loadOrderReviews(supabase, completedIds(rows)),
+  ]);
+  return rows.map((r) => numericOrder(r, tz.get(r.vendor_id) ?? "UTC", reviews.get(Number(r.id)) ?? null));
 }
 
 // One order with its status history, or null when it isn't the customer's.
@@ -380,9 +389,12 @@ export async function loadMyOrder(supabase: SupabaseClient, orderId: number): Pr
   if (historyRes.error) throw new Error(historyRes.error.message);
   const row = ((orderRes.data ?? []) as OrderRow[])[0];
   if (!row) return null;
-  const tz = await timezones(supabase, [row.vendor_id]);
+  const [tz, reviews] = await Promise.all([
+    timezones(supabase, [row.vendor_id]),
+    loadOrderReviews(supabase, completedIds([row])),
+  ]);
   return {
-    ...numericOrder(row, tz.get(row.vendor_id) ?? "UTC"),
+    ...numericOrder(row, tz.get(row.vendor_id) ?? "UTC", reviews.get(Number(row.id)) ?? null),
     history: (historyRes.data ?? []) as HistoryEntry[],
   };
 }

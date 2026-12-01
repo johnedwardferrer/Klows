@@ -154,6 +154,9 @@ export function FilterSheet({
           >
             <Switch label="Can serve my time" checked={draft.serve} onChange={(serve) => set({ serve })} />
           </SettingRow>
+          <SettingRow title="4 stars and up" text="Only stores rated 4.0 or more. New stores aren't rated yet.">
+            <Switch label="4 stars and up" checked={draft.stars4} onChange={(stars4) => set({ stars4 })} />
+          </SettingRow>
           <SettingRow title="Open now" text="Only stores taking orders right now.">
             <Switch label="Open now" checked={draft.open} onChange={(open) => set({ open })} />
           </SettingRow>
