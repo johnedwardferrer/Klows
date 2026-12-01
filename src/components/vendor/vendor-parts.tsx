@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { updateOrderStatus } from "@/app/vendor/actions";
+import { ACTION_TIMEOUT_MS, SAVE_TIMEOUT_MESSAGE, TimeoutError, withTimeout } from "@/lib/timeout";
 import { useChatUnread } from "@/components/chat/unread-provider";
 import { UnreadPill } from "@/components/chat/unread-pill";
 import { Icon } from "@/components/icons";
@@ -122,7 +123,8 @@ export function VendorStatusPill({ status }: { status: OrderStatus }) {
 
 // --- Changing an order's status ---
 
-// Runs update_order_status() through the Server Action and then refreshes.
+// Runs update_order_status() through the Server Action and then refreshes. Stops waiting
+// after 15 s ("Couldn't save…") instead of staying on "Saving…" (src/lib/timeout.ts).
 export function useOrderAction(afterChange?: () => unknown) {
   const { refresh } = useVendor();
   const [busy, setBusy] = useState(false);
@@ -132,14 +134,19 @@ export function useOrderAction(afterChange?: () => unknown) {
     setBusy(true);
     setError("");
     let ok = false;
+    let timedOut = false;
     try {
-      const res = await updateOrderStatus(orderId, status, reason);
+      const res = await withTimeout(updateOrderStatus(orderId, status, reason), ACTION_TIMEOUT_MS);
       ok = res.ok;
       if (!res.ok) setError(res.message);
-    } catch {
-      setError("We couldn't update the order. Check your connection and try again.");
+    } catch (err) {
+      timedOut = err instanceof TimeoutError;
+      setError(timedOut ? SAVE_TIMEOUT_MESSAGE : "We couldn't update the order. Check your connection and try again.");
     }
-    await Promise.all([refresh(), afterChange?.()]);
+    const refreshing = Promise.all([refresh(), afterChange?.()]).catch(() => {});
+    // After a timeout the connection is in doubt: don't wait for the refresh too (it shows
+    // the order as it really is once it answers).
+    if (!timedOut) await refreshing;
     setBusy(false);
     return ok;
   }

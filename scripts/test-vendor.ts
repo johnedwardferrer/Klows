@@ -12,6 +12,8 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { STATUS_TEXT, loadMyOrder, type OrderStatus } from "../src/lib/orders.ts";
+import { ACTION_TIMEOUT_MS, SAVE_TIMEOUT_MESSAGE, SUPABASE_TIMEOUT_MS, TimeoutError, fetchWithTimeout, isTimeoutError, withTimeout } from "../src/lib/timeout.ts";
+import { createServer } from "node:http";
 import {
   REASONS,
   canCancel,
@@ -658,8 +660,71 @@ async function databaseTests() {
   check("the seeded stores are all still there", (await admin.from("vendors").select("id", { count: "exact", head: true }).in("id", seededIds)).count === seededIds.length);
 }
 
+// A request that never gets an answer must not wait forever (fixes before Step 16: a stalled
+// request to Supabase once held the vendor's Accept on "Saving…").
+async function timeoutTests() {
+  console.log("\nTime limits (src/lib/timeout.ts)");
+  check("limits: Supabase requests 10 s, order buttons 15 s", SUPABASE_TIMEOUT_MS === 10_000 && ACTION_TIMEOUT_MS === 15_000);
+  check("the message", SAVE_TIMEOUT_MESSAGE === "Couldn't save. Check your connection and try again.");
+  check("withTimeout passes a quick answer through", (await withTimeout(Promise.resolve(7), 200)) === 7);
+  let err: unknown = null;
+  const t0 = Date.now();
+  try {
+    await withTimeout(new Promise(() => {}), 200);
+  } catch (e) {
+    err = e;
+  }
+  check("withTimeout gives up on a promise that never settles (TimeoutError, ~200 ms)", err instanceof TimeoutError && Date.now() - t0 < 1500, err);
+  let failedOwn: unknown = null;
+  try {
+    await withTimeout(Promise.reject(new Error("own")), 200);
+  } catch (e) {
+    failedOwn = e;
+  }
+  check("withTimeout keeps the promise's own error", failedOwn instanceof Error && (failedOwn as Error).message === "own");
+
+  // A local server that accepts the request and never answers, like the stalled request.
+  const silent = createServer(() => {});
+  await new Promise<void>((r) => silent.listen(0, "127.0.0.1", () => r()));
+  const port = (silent.address() as { port: number }).port;
+  const t1 = Date.now();
+  let fetchErr: unknown = null;
+  try {
+    await fetchWithTimeout(300)(`http://127.0.0.1:${port}/`);
+  } catch (e) {
+    fetchErr = e;
+  }
+  const took = Date.now() - t1;
+  check(`fetchWithTimeout aborts a request with no answer (${took} ms)`, fetchErr !== null && took < 2000, fetchErr);
+  const quick = createServer((_, res) => res.end("ok"));
+  await new Promise<void>((r) => quick.listen(0, "127.0.0.1", () => r()));
+  const qport = (quick.address() as { port: number }).port;
+  const res = await fetchWithTimeout(300)(`http://127.0.0.1:${qport}/`);
+  check("fetchWithTimeout returns a normal answer", (await res.text()) === "ok");
+  const viaSupabase = createClient(`http://127.0.0.1:${port}`, "test-key", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchWithTimeout(300) },
+  });
+  const t2 = Date.now();
+  const rpc = await viaSupabase.rpc("update_order_status", { p_order_id: 1, p_new_status: "accepted" });
+  const took2 = Date.now() - t2;
+  check(
+    `supabase-js with it: a stalled call comes back as { error } after the limit (${took2} ms), not a hang`,
+    !!rpc.error && took2 >= 250 && took2 < 2000 && isTimeoutError(rpc.error.message),
+    rpc.error,
+  );
+  check(
+    "isTimeoutError: the time limit yes, an error code or other network failure no",
+    !isTimeoutError("INVALID_TRANSITION") && !isTimeoutError("TypeError: fetch failed") && !isTimeoutError(undefined),
+  );
+  silent.closeAllConnections();
+  silent.close();
+  quick.close();
+}
+
 async function main() {
   unitTests();
+  await timeoutTests();
   await databaseTests();
 }
 

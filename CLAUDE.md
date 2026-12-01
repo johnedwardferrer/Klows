@@ -534,6 +534,16 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 
 - Supabase Realtime on `orders` for status changes and new orders, PLUS a 10-second refresh and a
   refresh when the page becomes visible again, as a backup (phones sleep).
+- **Time limits (fixes before Step 16, `src/lib/timeout.ts`)**: every Supabase request from
+  our server (`src/lib/supabase/server.ts` and `proxy.ts`, `global.fetch = fetchWithTimeout()`)
+  gives up after 10 s and comes back as `{ error }`. Cause: Node's fetch has no overall time
+  limit (it waits up to 300 s for an answer); on 2026-12-01 a request from our server to
+  Supabase stalled on the network and never arrived, and since Next runs a page's Server
+  Actions one at a time, the vendor's Accept waited behind it on "Savingâ€¦". The vendor's
+  order buttons (`useOrderAction`) also stop waiting after 15 s and show "Couldn't save.
+  Check your connection and try again." (also shown when the server's call timed out).
+  A stalled session or role check still fails closed (`/login` or `/login?error=account`),
+  as any network failure there already did.
   - As built (Step 6): `useLiveOrders(refetch, orderId?)` in `src/components/use-live-orders.ts`
     does all three; every event just calls `refetch`. Reuse it for the vendor screens.
   - Fixed in Step 7: it calls `supabase.realtime.setAuth()` BEFORE joining. On a fresh page load

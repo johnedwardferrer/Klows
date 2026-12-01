@@ -10,6 +10,7 @@ import { REASONS, loadMyStore, statusUpdateMessage } from "@/lib/vendor-orders";
 import { checkReviewText, reviewMessage } from "@/lib/reviews";
 import { changePasswordWith, passwordCheckClient, saveProfile } from "@/lib/account-server";
 import { markChatReadWith, sendMessageWith, type SendResult } from "@/lib/chat-server";
+import { SAVE_TIMEOUT_MESSAGE, isTimeoutError } from "@/lib/timeout";
 import {
   PHOTO_BUCKET,
   capacityProblem,
@@ -68,6 +69,8 @@ export async function updateOrderStatus(orderId: number, status: OrderStatus, re
     if (!["INVALID_TRANSITION", "ORDER_NOT_FOUND", "REASON_REQUIRED", "INVALID_REASON"].includes(error.message)) {
       console.error("Updating the order status failed:", error.message);
     }
+    // No answer from Supabase within the time limit (src/lib/timeout.ts).
+    if (isTimeoutError(error.message)) return { ok: false, message: SAVE_TIMEOUT_MESSAGE };
     return { ok: false, message: statusUpdateMessage(error.message) };
   }
   return { ok: true };

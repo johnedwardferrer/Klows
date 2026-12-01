@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { redirectFor } from "@/lib/auth/roles";
 import { getViewer } from "@/lib/auth/viewer";
+import { fetchWithTimeout } from "@/lib/timeout";
 
 // Refreshes the Supabase auth session on every request (called from src/proxy.ts) and
 // sends people to the right pages for their role. This is navigation only: pages and
@@ -13,6 +14,8 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      // Gives up after 10 s instead of holding the request (src/lib/timeout.ts).
+      global: { fetch: fetchWithTimeout() },
       cookies: {
         getAll() {
           return request.cookies.getAll();
