@@ -288,7 +288,7 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
 
       <section className="mt-8">
         <SectionHead title="Nearest to you" link={{ href: "/browse?view=map", label: "Open map" }} />
-        <div className="grid gap-4 px-4 lg:grid-cols-2">
+        <div className="grid gap-4 px-4 lg:grid-cols-2 xl:grid-cols-3">
           {data.vendors.slice(0, 6).map((v) => (
             <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} serve={serves.get(v.id)} when={when} />
           ))}
@@ -309,7 +309,7 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
 
 function HomeSkeleton() {
   return (
-    <div className="mt-8 grid gap-4 px-4 lg:grid-cols-2" aria-busy="true">
+    <div className="mt-8 grid gap-4 px-4 lg:grid-cols-2 xl:grid-cols-3" aria-busy="true">
       <p className="text-sm text-muted">Finding vendors near you…</p>
       {[0, 1, 2].map((i) => (
         <div key={i} className={`${card} h-[210px] animate-pulse`} />

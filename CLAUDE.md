@@ -829,10 +829,10 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   unexpected crashes show `src/app/error.tsx` (Next 16 passes `retry`, not `reset`).
 - Touch targets at least 44 px. No horizontal scrolling on phones.
 - Desktop (cheap, no separate layouts): the app is a centered column `--app-w` wide
-  (`max-w-(--app-w)`; 36rem, or 48rem from 1024 px on the customer/vendor areas marked
-  `.app-wide`), with a `desk` backdrop on both sides (body gradient in `globals.css`). Fixed
-  bars (tab bar, action bar, cart bar, chat) use the same width. At `lg:` store lists show 2
-  per row and food grids 3. `ScrollRow` shows ‹ › buttons with a mouse (`pointer-fine:`);
+  (`max-w-(--app-w)`; 36rem, or on the customer/vendor areas marked `.app-wide` 48rem
+  from 1024 px and 60rem from 1280 px), with a `desk` backdrop on both sides (body gradient in `globals.css`). Fixed
+  bars (tab bar, action bar, cart bar, chat) use the same width. Store lists show 2 per row at
+  `lg:` and 3 at `xl:`; food grids 3 and 4. `ScrollRow` shows ‹ › buttons with a mouse (`pointer-fine:`);
   use `ScrollRow` for every sideways row so mouse users can scroll it.
 
 ## Demo data

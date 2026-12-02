@@ -76,7 +76,7 @@ body {
 
 /* Desktop: the app is a column in the middle, --app-w wide (phone width; on big screens
    the customer and vendor app areas, marked .app-wide, get 48rem so lists show 2 cards per
-   row, lg:grid-cols-2). Paint the sides as a backdrop with a thin line at the column's
+   row, lg:grid-cols-2; 60rem from 1280 px, 3 per row, xl:grid-cols-3). Paint the sides as a backdrop with a thin line at the column's
    edges, so it looks deliberate. Body backgrounds paint the whole canvas and repeat down
    the page, so this covers every page with no layout changes. The fixed bars (tab bar,
    action bar, cart bar, chat) use the same width. */
@@ -86,6 +86,11 @@ body {
 @media (min-width: 64rem) {
   :root:has(.app-wide) {
     --app-w: 48rem;
+  }
+}
+@media (min-width: 80rem) {
+  :root:has(.app-wide) {
+    --app-w: 60rem;
   }
 }
 @media (min-width: 40rem) {
