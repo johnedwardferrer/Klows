@@ -138,12 +138,31 @@ Clean UI like a normal food ordering app; nothing fancy.
   (`@klows-admintest.test`), deleted afterwards (with the test admin's log) even on failure.
   Run it after any change to reports, the admin area, suspensions, hidden reviews, or the
   functions they touch.
+- `npm run test:privacy` — runs `scripts/test-privacy.ts`: unit tests for `src/lib/privacy.ts`
+  (consent version, checkbox value, which phone storage keys are cleared, messages), then
+  consent at sign-up (saved with the version, none without or for a made-up version, not
+  writable by users, `accept_privacy_notice()`), `delete_account()` (refused for every
+  browser caller; wrong password and ACTIVE_ORDERS for both roles change nothing), the
+  "Done when" flow (a signed-up customer completes real orders, reviews, chats, favorites,
+  deletes the account through `deleteAccountWith()`; the vendor still sees the orders from
+  "Deleted user" with no phone/address/spot/note; stars kept, comment gone; "Message
+  removed"; names gone from the vendor's notifications; login gone; the leftover token
+  can't order, message, report or edit; no notifications to it), a vendor deleting (store off
+  every list, place_order refused, food/hours/favorites/photos gone, pin/phone/pickup address
+  cleared, name kept on the customer's order, replies and messages removed), admins can't be
+  deleted, a second run is harmless, and a script deleting a normal login still removes
+  everything. Own throwaway users and stores (`@klows-privacytest.test`), deleted afterwards
+  (the "Deleted user" profiles and photos too) even on failure. Run it after any change to
+  consent, account deletion, `delete_account()` or the tables it touches.
 
 ## Environment variables
 
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — safe for the browser
 - `SUPABASE_SECRET_KEY` — bypasses all Row Level Security. Use ONLY in `scripts/` and server-only
   code. Never import it into client components, never prefix it with `NEXT_PUBLIC_`.
+  Step 18: the app server needs it too (Vercel, "Secret" type) for "Delete my account":
+  `src/lib/supabase/admin.ts` (`import "server-only"`), used only by
+  `src/lib/account-delete-action.ts` and the login action's "finish a half-done deletion".
 - `SEED_PASSWORD` — password for all demo accounts (seed script only)
 - `NEXT_PUBLIC_DEFAULT_LAT`, `NEXT_PUBLIC_DEFAULT_LNG`, `NEXT_PUBLIC_DEFAULT_LOCATION_LABEL` —
   optional default customer location. When empty, the app uses the Imus demo location
@@ -162,9 +181,15 @@ Clean UI like a normal food ordering app; nothing fancy.
   customer pages for customers only. Public pages: `/`, `/login`, `/signup` (logged-in users
   are sent to their home). A suspended account (Step 17, `profiles.suspended_at`) is sent to
   `/suspended` ("Your account is suspended", Log out) from every page, and `requireRole()`
-  sends it there too. Rules live in `src/lib/auth/roles.ts`.
+  sends it there too. Step 18: `/privacy` (the Privacy Notice) is open to everyone, logged
+  in or not, suspended or not. An account whose `profiles.privacy_version` isn't the
+  current `PRIVACY_VERSION` (`src/lib/privacy.ts`) is sent to `/consent` ("Review and
+  accept the Privacy Notice", tick + "Accept and continue", Log out) from every other page
+  (suspension wins), by `proxy.ts`, `requireRole()` and the login action.
+  Rules live in `src/lib/auth/roles.ts`.
 - The role always comes from `profiles.role` (`fetchAccount` / `getViewer` in `src/lib/auth/viewer.ts`,
-  which also read `suspended_at`), never from `user_metadata` (users can edit that). Accept
+  which also read `suspended_at` and, Step 18, `deleted_at` and `privacy_version`; a deleted
+  profile is "unknown", so it gets no page), never from `user_metadata` (users can edit that). Accept
   exactly `customer`, `vendor` or `admin` (`parseRole`).
 - Fail closed: a logged-in user with no profile, an invalid role, or a failed role lookup is sent
   to `/login?error=account` (public, so no redirect loop) and gets no protected page.
@@ -174,7 +199,7 @@ Clean UI like a normal food ordering app; nothing fancy.
 - Customer screens live in `src/app/(customer)/`: `/home`, `/browse`
   (`?q=&cat=&tab=food&view=map` + filters `sort=price|rating|popular&km=3&max=200&open=1&del=1&stars=4`),
   `/store/[id]` (storefront), `/product/[id]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`
-  (tracking; `?placed=1` adds the confirmation), `/orders/[id]/chat` (Step 14), `/account`, `/notifications` (Step 15), `/favorites` (Step 16, from Account). The storefront is
+  (tracking; `?placed=1` adds the confirmation), `/orders/[id]/chat` (Step 14), `/account`, `/notifications` (Step 15), `/favorites` (Step 16, from Account), `/account/delete` (Step 18). The storefront is
   `/store/...`, never `/vendor/...`, because `/vendor/*` is the vendor-only area.
 - Vendor screens live in `src/app/vendor/` (as built, Step 7): `/vendor` (dashboard),
   `/vendor/orders` (`?f=new|active|done|closed`), `/vendor/orders/[id]`,
@@ -182,7 +207,8 @@ Clean UI like a normal food ordering app; nothing fancy.
   `/vendor/products/new`, `/vendor/products/[id]`, `/vendor/store`, `/vendor/reviews` (Step 11,
   reached from the Dashboard's Reviews card), `/vendor/insights` (Step 12, from the
   Dashboard's Insights card) and `/vendor/account` (Step 13, from the Store tab's "Your
-  account" row) and `/vendor/notifications` (Step 15, from the bell); the 4 tabs stay. All
+  account" row) and `/vendor/notifications` (Step 15, from the bell) and
+  `/vendor/account/delete` (Step 18); the 4 tabs stay. All
   writes are Server Actions in `src/app/vendor/actions.ts` (each calls `requireRole('vendor')`,
   then runs with the vendor's session so RLS applies), except marking notifications read
   (Step 15, see "Notifications"). A vendor account with no store sees "Set up your store" (Step 13,
@@ -196,7 +222,12 @@ Clean UI like a normal food ordering app; nothing fancy.
 
 ## Data model (Supabase, all tables have RLS ON)
 
-- `profiles` (id = auth user id, role, full_name, phone, address)
+- `profiles` (id = auth user id, role, full_name, phone, address; Step 18: privacy_consent_at,
+  privacy_version, deleted_at). Step 18: the profile no longer cascades from `auth.users`; a
+  trigger (`private.auth_user_deleted`) deletes it when its login is deleted UNLESS
+  `deleted_at` is set (a "Deleted user" left for the other side's records), so every
+  script's cleanup works as before. Tests that make "Deleted user" profiles delete them
+  themselves (deleting a profile still cascades).
 - `vendors` (owner_id, name, vendor_type, tagline, description, area, city, region, country_code,
   timezone, location geography point, pickup_address, contact_phone, offers_pickup,
   offers_delivery, delivery_fee, min_order, prep_minutes, is_open, daily_capacity,
@@ -309,7 +340,7 @@ Clean UI like a normal food ordering app; nothing fancy.
 
 - `orders.id` is a bigint starting at 1001 and is the order number shown to people.
 - One store per vendor account (`vendors.owner_id` is unique). No overnight hours (opens < closes).
-- Hidden columns (column grants): `vendors.location`, `vendors.pickup_address`,
+- Hidden columns (column grants): `vendors.deleted_at`, `orders.anonymized_at` (Step 18), `vendors.location`, `vendors.pickup_address`,
   `vendors.suspended_at`, `vendors.public_location`, `orders.delivery_address`, `reviews.customer_id`,
   `reports.admin_note`, `reports.resolved_by`. **Never `select('*')` on `vendors`,
   `orders`, `reviews` or `reports`** — list columns.
@@ -579,6 +610,48 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   favorites" after "Order again" (favorites in range, open first), hidden when empty.
   Account > Favorites (`/favorites`, `my_favorites()`, any distance). Favorite counts are
   never loaded or shown.
+- **Privacy, consent and account deletion (Step 18, RA 10173)**: rules in
+  `src/lib/privacy.ts` (pure). Contact on the notice: "Klows project team, CvSU Imus",
+  klows.thesis@gmail.com (`PRIVACY_CONTACT`).
+  - `/privacy` (`src/app/privacy/page.tsx`) describes exactly what the code and database keep
+    (check it when a table or column changes). Linked from sign-up, the landing page and both
+    roles' Account pages (`PrivacyLinks`: "Privacy Notice", "Delete my account").
+  - Sign-up: an unticked, required "I agree to the Privacy Notice" checkbox (`PrivacyCheckbox`,
+    value `agree`), checked again by the `signup` action; the sign-up data carries
+    `privacy_version` and the sign-up trigger saves it with `privacy_consent_at` = now (only a
+    YYYY-MM-DD value). Users have no update grant on them; `accept_privacy_notice(version)`
+    (the `/consent` screen, `acceptPrivacy` action) is the only other way. Changing
+    `PRIVACY_VERSION` asks everyone again. The seed marks demo accounts as agreed.
+  - "Delete my account" (`/account/delete`, `/vendor/account/delete`, `DeleteAccountForm`):
+    lists what is removed and what stays, asks for the password; blocked (no form) while
+    the user has active orders (`countActiveOrders`, RLS-visible orders not completed,
+    declined or cancelled). `deleteMyAccount` (both roles' actions) → `runDeleteAccount` →
+    `deleteAccountWith()` (`src/lib/account-delete-server.ts`, no Next imports): (1) the
+    password on a session-less client, (2) `delete_account(user id)` with the secret key
+    (service role only, one transaction; USER_NOT_FOUND, CANNOT_DELETE_ADMIN, ACTIVE_ORDERS;
+    already deleted = returns the role again), (3) `finishAccountDeletion()`: the
+    `product-photos/<id>/` files, then the login (each tried 3 times), then sign-out and
+    `/?deleted=1` ("Your account was deleted"; `ClearDeletedData` removes this account's
+    Klows localStorage keys and the phone-wide ones, keyed by the id the form put in
+    sessionStorage `klows.deleting`). If (3) fails: `/login?deleted=retry`; logging in to a
+    deleted profile finishes (3) and says "This account was deleted."
+  - `delete_account()` as a customer: profile → "Deleted user", phone/address null,
+    `deleted_at`; orders keep items/totals/times/status but lose `delivery_address`,
+    `delivery_location`, `note` (`anonymized_at`, which also satisfies the delivery-address
+    CHECK); reviews keep the stars, `comment` null, `reviewer_name` "Deleted user"; their
+    messages' text → "Message removed"; favorites and own notifications deleted; the other
+    side's notifications about their orders lose the name ("Deleted user"), message text and
+    review comment. As a vendor, also: replies removed (`vendor_reply`, `replied_at` null),
+    customers' notifications about the store's messages/replies → "Message removed"/"Reply
+    removed", products (order lines keep the copied name/price), hours, outside sales and
+    customers' favorites of the store deleted; the store row keeps its name (customers' past
+    orders) with `deleted_at`, `is_open` false and no pin, public point, pickup address,
+    phone, tagline, description or area (`vendors_location_required` allows no pin only
+    when deleted). Reports and the admin log stay (safety records).
+  - A deleted account counts as inactive (`my_account_active()`: no orders, messages,
+    reviews, replies, reports with a still-valid token), can't update its profile (policy),
+    gets no notifications (`private.notifications_skip_deleted`), and its store is unlisted
+    (`store_listed()` checks `deleted_at` on the store and the owner).
 - **Delivery area (Step 16)**: rules and words in `src/lib/delivery.ts`; the database decides.
   Vendors set "I deliver within X km" (1–10, `DeliveryRadiusField`, shown only when delivery
   is on) on setup and the Store tab. Store cards and the storefront say "Pickup only for your
@@ -817,6 +890,10 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     address), plus their `product-photos/<user id>/` files; FK cascades remove their profile,
     store, hours, products and orders. It refuses to run if a seed email is not `@klows.test`.
     If a demo account is removed from the JSON, delete that old user by hand.
+  - Step 18: every seeded account is created with the current `privacy_version` (agreed).
+    A demo account deleted in the app leaves a "Deleted user" profile with no login; the seed
+    removes such profiles that own a demo store, then "Deleted user" profiles left with no
+    orders, store or reports (`deleteLeftoverDemoProfiles`).
 
 ## Out of scope
 
@@ -854,7 +931,12 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   orders; one admin account (`admin@klows.test`) hides reviews and suspends stores or
   accounts through logged database functions; `/admin` with open reports, done and the log;
   suspended accounts see only `/suspended`. Seed adds 2 open demo reports on real targets.
-- **Step 18 — Privacy notice, consent, delete account**: Data Privacy Act of 2012 (RA 10173).
+- **Step 18 — Privacy notice, consent, delete account** (done): Data Privacy Act of 2012 (RA
+  10173). `/privacy`; required consent checkbox at sign-up (time + version saved); a one-time
+  "Review and accept" screen for accounts without it; "Delete my account" for both roles
+  (password, blocked by active orders, server only): personal details removed, past orders
+  kept as "Deleted user", review stars kept without comments, "Message removed", a vendor's
+  store off the map with its photos deleted, then the login deleted.
 - **Step 19 — Photos, test cases, user guide** (always last): real product photos in the seed,
   `docs/test-cases.md`, `docs/user-guide.md`, updated demo checklist.
 - **Step 20 — Account safety** (optional, after Step 19 and 15b): CAPTCHA, email confirmation,

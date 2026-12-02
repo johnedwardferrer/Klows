@@ -14,6 +14,7 @@
 
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import { PRIVACY_VERSION } from "../src/lib/privacy.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -210,6 +211,42 @@ async function deleteDemoUsers(demoEmails: Set<string>) {
   console.log(`  removed ${users.length} demo users and ${photos} product photos`);
 }
 
+// Step 18: a demo account deleted in the app leaves a "Deleted user" profile (its login is
+// gone, so deleteDemoUsers() can't find it). Removes (1) such profiles that own a demo
+// store (the store and its orders go with them), then (2) "Deleted user" profiles left
+// with nothing: no orders, no store, no reports.
+async function deleteLeftoverDemoProfiles() {
+  const stores = must(await admin.from("vendors").select("owner_id").eq("is_demo", true), "list demo stores");
+  const owners = stores.map((s: { owner_id: string }) => s.owner_id);
+  let removed = 0;
+  if (owners.length) {
+    const gone = must(
+      await admin.from("profiles").select("id").in("id", owners).not("deleted_at", "is", null),
+      "find deleted demo store owners",
+    );
+    for (const p of gone as { id: string }[]) {
+      const files = await listPhotoFiles(p.id);
+      if (files.length) must(await admin.storage.from(BUCKET).remove(files), "remove leftover photos");
+      must(await admin.from("profiles").delete().eq("id", p.id), "remove a deleted demo store owner");
+      removed++;
+    }
+  }
+  const leftovers = must(await admin.from("profiles").select("id").not("deleted_at", "is", null), "find deleted accounts");
+  for (const p of leftovers as { id: string }[]) {
+    const counts = await Promise.all([
+      admin.from("orders").select("id", { count: "exact", head: true }).eq("customer_id", p.id),
+      admin.from("vendors").select("id", { count: "exact", head: true }).eq("owner_id", p.id),
+      admin.from("reports").select("id", { count: "exact", head: true }).eq("reporter_id", p.id),
+    ]);
+    if (counts.some((c) => c.error)) throw new Error(`check a deleted account: ${counts.find((c) => c.error)?.error?.message}`);
+    if (counts.every((c) => (c.count ?? 0) === 0)) {
+      must(await admin.from("profiles").delete().eq("id", p.id), "remove an empty deleted account");
+      removed++;
+    }
+  }
+  if (removed) console.log(`  removed ${removed} leftover "Deleted user" profiles`);
+}
+
 // ---------------------------------------------------------------------------
 // Load
 // ---------------------------------------------------------------------------
@@ -222,7 +259,9 @@ async function createUser(
     email,
     password: password!,
     email_confirm: true,
-    user_metadata: metadata, // the sign-up trigger builds the profile row from this
+    // The sign-up trigger builds the profile row from this. Step 18: the demo accounts are
+    // marked as having agreed to the current Privacy Notice.
+    user_metadata: { ...metadata, privacy_version: PRIVACY_VERSION },
   });
   if (error) throw new Error(`create ${email}: ${error.message}`);
   return data.user.id;
@@ -634,6 +673,7 @@ async function main() {
 
   console.log("Removing old demo data...");
   await deleteDemoUsers(demoEmails);
+  await deleteLeftoverDemoProfiles();
 
   console.log("Creating customers...");
   const customerIds: string[] = [];

@@ -32,17 +32,21 @@ export function homeFor(role: Role): "/home" | "/vendor" | "/admin" {
 // - unknown: logged in, but the role could not be read (no profile, bad value, query error)
 export type Viewer =
   | { kind: "anon" }
-  | { kind: "user"; userId: string; role: Role; suspended?: boolean }
+  | { kind: "user"; userId: string; role: Role; suspended?: boolean; needsConsent?: boolean }
   | { kind: "unknown"; userId: string };
 
 export const LOGIN_PATH = "/login";
 export const ACCOUNT_ERROR_PATH = "/login?error=account";
 // Step 17: a suspended account sees only this page (and can log out).
 export const SUSPENDED_PATH = "/suspended";
+// Step 18: the Privacy Notice (anyone, logged in or not) and the one-time "Review and accept
+// the Privacy Notice" screen for an account that hasn't agreed to the current version.
+export const PRIVACY_PATH = "/privacy";
+export const CONSENT_PATH = "/consent";
 
 const PUBLIC_PATHS = new Set(["/", "/login", "/signup"]);
 
-export type Area = "public" | "suspended" | "vendor" | "admin" | "customer";
+export type Area = "public" | "open" | "suspended" | "consent" | "vendor" | "admin" | "customer";
 
 function under(pathname: string, base: string) {
   return pathname === base || pathname.startsWith(`${base}/`);
@@ -50,7 +54,9 @@ function under(pathname: string, base: string) {
 
 export function areaFor(pathname: string): Area {
   if (PUBLIC_PATHS.has(pathname)) return "public";
+  if (pathname === PRIVACY_PATH) return "open";
   if (pathname === SUSPENDED_PATH) return "suspended";
+  if (pathname === CONSENT_PATH) return "consent";
   if (under(pathname, "/vendor")) return "vendor";
   if (under(pathname, "/admin")) return "admin";
   // Everything else is a customer page (/home, /browse, /cart, /orders, /account, ...).
@@ -63,18 +69,25 @@ export function areaFor(pathname: string): Area {
 export function redirectFor(pathname: string, viewer: Viewer): string | null {
   const area = areaFor(pathname);
 
+  // The Privacy Notice is for everyone (logged in, logged out, suspended, not agreed yet).
+  if (area === "open") return null;
+
   // A suspended account goes to /suspended from everywhere, and only it may stay there.
   if (viewer.kind === "user" && viewer.suspended) {
     return area === "suspended" ? null : SUSPENDED_PATH;
   }
 
   if (area === "public") {
-    return viewer.kind === "user" ? homeFor(viewer.role) : null;
+    if (viewer.kind !== "user") return null;
+    return viewer.needsConsent ? CONSENT_PATH : homeFor(viewer.role);
   }
 
   if (viewer.kind === "anon") return LOGIN_PATH;
   if (viewer.kind === "unknown") return ACCOUNT_ERROR_PATH;
 
-  if (area === "suspended") return homeFor(viewer.role);
+  // Step 18: an account that hasn't agreed to the current notice sees only the consent screen.
+  if (viewer.needsConsent) return area === "consent" ? null : CONSENT_PATH;
+
+  if (area === "suspended" || area === "consent") return homeFor(viewer.role);
   return viewer.role === area ? null : homeFor(viewer.role);
 }

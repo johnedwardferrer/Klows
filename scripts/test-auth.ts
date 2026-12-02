@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { parseRole, parseSignupRole, redirectFor, type Viewer } from "../src/lib/auth/roles.ts";
 import { getViewer } from "../src/lib/auth/viewer.ts";
+import { PRIVACY_VERSION } from "../src/lib/privacy.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -68,8 +69,45 @@ function unitTests() {
   const adminV: Viewer = { kind: "user", userId: "u", role: "admin" };
   const suspendedC: Viewer = { kind: "user", userId: "u", role: "customer", suspended: true };
   const suspendedV: Viewer = { kind: "user", userId: "u", role: "vendor", suspended: true };
+  // Step 18: hasn't agreed to the current Privacy Notice yet.
+  const consentC: Viewer = { kind: "user", userId: "u", role: "customer", needsConsent: true };
+  const consentV: Viewer = { kind: "user", userId: "u", role: "vendor", needsConsent: true };
+  const consentA: Viewer = { kind: "user", userId: "u", role: "admin", needsConsent: true };
+  const consentS: Viewer = { kind: "user", userId: "u", role: "customer", suspended: true, needsConsent: true };
 
   const table: [string, Viewer, string | null][] = [
+    // Step 18: the Privacy Notice is open to everyone; the consent screen comes first.
+    ["/privacy", anon, null],
+    ["/privacy", unknown, null],
+    ["/privacy", customer, null],
+    ["/privacy", vendor, null],
+    ["/privacy", adminV, null],
+    ["/privacy", suspendedC, null],
+    ["/privacy", consentC, null],
+    ["/home", consentC, "/consent"],
+    ["/orders/1001", consentC, "/consent"],
+    ["/account/delete", consentC, "/consent"],
+    ["/", consentC, "/consent"],
+    ["/login", consentC, "/consent"],
+    ["/consent", consentC, null],
+    ["/vendor", consentV, "/consent"],
+    ["/home", consentV, "/consent"],
+    ["/consent", consentV, null],
+    ["/admin", consentA, "/consent"],
+    ["/consent", consentA, null],
+    ["/home", consentS, "/suspended"], // suspended first
+    ["/suspended", consentS, null],
+    ["/consent", customer, "/home"],
+    ["/consent", vendor, "/vendor"],
+    ["/consent", adminV, "/admin"],
+    ["/consent", anon, "/login"],
+    ["/consent", unknown, "/login?error=account"],
+    ["/account/delete", customer, null],
+    ["/vendor/account/delete", vendor, null],
+    ["/account/delete", vendor, "/vendor"],
+    ["/vendor/account/delete", customer, "/home"],
+    ["/account/delete", anon, "/login"],
+
     // Step 17: the admin area and suspended accounts.
     ["/admin", adminV, null],
     ["/admin/reports/5", adminV, null],
@@ -141,15 +179,18 @@ function unitTests() {
     ["/vendor", unknown, "/login?error=account"],
   ];
   for (const [path, viewer, expected] of table) {
-    const label = viewer.kind === "user" ? `${viewer.suspended ? "suspended " : ""}${viewer.role}` : viewer.kind;
+    const label =
+      viewer.kind === "user"
+        ? `${viewer.suspended ? "suspended " : ""}${viewer.needsConsent ? "not-agreed " : ""}${viewer.role}`
+        : viewer.kind;
     const got = redirectFor(path, viewer);
     check(`${label} ${path} -> ${expected ?? "allowed"}`, got === expected, got);
   }
 
   // No redirect loops: following redirects always ends within 1 hop.
-  const paths = ["/", "/login", "/signup", "/home", "/browse", "/vendor", "/vendor/orders", "/admin", "/suspended"];
+  const paths = ["/", "/login", "/signup", "/home", "/browse", "/vendor", "/vendor/orders", "/admin", "/suspended", "/privacy", "/consent"];
   let loops = 0;
-  for (const viewer of [anon, unknown, customer, vendor, adminV, suspendedC, suspendedV]) {
+  for (const viewer of [anon, unknown, customer, vendor, adminV, suspendedC, suspendedV, consentC, consentV, consentA, consentS]) {
     for (const start of paths) {
       const first = redirectFor(start, viewer);
       if (first && redirectFor(new URL(first, "http://x").pathname, viewer) !== null) loops++;
@@ -199,6 +240,17 @@ async function viewerTests() {
     const got = v.kind === "user" ? `user:${v.role}${v.suspended ? ":suspended" : ""}` : v.kind;
     check(name, got === expected, got);
   }
+
+  // Step 18
+  const consent = async (data: Record<string, unknown>) => getViewer(fakeClient({ profile: async () => ({ data, error: null }) }));
+  const agreed = await consent({ role: "customer", privacy_version: PRIVACY_VERSION });
+  check("current notice version -> no consent screen", agreed.kind === "user" && !agreed.needsConsent, agreed);
+  const none = await consent({ role: "customer", privacy_version: null });
+  check("no consent -> consent screen", none.kind === "user" && none.needsConsent === true, none);
+  const old = await consent({ role: "vendor", privacy_version: "2020-01-01" });
+  check("an older notice version -> consent screen", old.kind === "user" && old.needsConsent === true, old);
+  const deleted = await consent({ role: "customer", privacy_version: PRIVACY_VERSION, deleted_at: "2026-12-02T00:00:00Z" });
+  check("deleted account (login still there) -> unknown (no page)", deleted.kind === "unknown", deleted);
   console.error = quiet;
 }
 
@@ -324,13 +376,23 @@ async function deleteTestUsers() {
   }
 }
 
-async function makeUser(name: string, role: "customer" | "vendor") {
+// Step 18: "Deleted user" profiles made by these tests (their login is gone, so
+// deleteTestUsers() can't find them).
+const leftoverProfiles = new Set<string>();
+
+// Users made here have agreed to the Privacy Notice (like a real sign-up), unless agreed = false.
+async function makeUser(name: string, role: "customer" | "vendor", agreed = true) {
   const email = `${name}${DOMAIN}`;
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password: PASSWORD,
     email_confirm: true,
-    user_metadata: { role, full_name: `Test ${name}`, phone: "0917 000 0000" },
+    user_metadata: {
+      role,
+      full_name: `Test ${name}`,
+      phone: "0917 000 0000",
+      ...(agreed ? { privacy_version: PRIVACY_VERSION } : {}),
+    },
   });
   if (error) throw new Error(`createUser ${email}: ${error.message}`);
   return { id: data.user.id, email };
@@ -364,7 +426,16 @@ async function integrationTests() {
 
     console.log("\nlogged out");
     const anon = new Jar();
-    for (const p of ["/", "/login", "/signup"]) await expectRedirect("anon", p, anon, null);
+    for (const p of ["/", "/login", "/signup", "/privacy"]) await expectRedirect("anon", p, anon, null);
+    {
+      const page = await request("/privacy", anon);
+      check("/privacy shows the notice with the contact", text(page).includes("Privacy Notice") && text(page).includes("klows.thesis@gmail.com") && text(page).includes("10173"));
+      const landing = await request("/", anon);
+      check("landing page links to /privacy", landing.body.includes('href="/privacy"'));
+      const signup = await request("/signup", anon);
+      const box = signup.body.match(/<input[^>]*name="privacy"[^>]*>/)?.[0] ?? "";
+      check("sign-up has the unticked, required Privacy Notice checkbox", box.includes('type="checkbox"') && box.includes("required") && !box.includes("checked") && signup.body.includes('href="/privacy"'), box);
+    }
     for (const p of ["/home", "/orders", "/vendor", "/vendor/orders"]) await expectRedirect("anon", p, anon, "/login");
 
     console.log("\nlogin form");
@@ -382,8 +453,13 @@ async function integrationTests() {
     console.log("\ncustomer");
     const c = await login(customer.email);
     check("customer login -> /home", c.r.status === 303 && c.r.location === "/home", `${c.r.status} ${c.r.location}`);
-    for (const p of ["/home", "/browse", "/browse?view=map", "/cart", "/orders", "/account"]) {
+    for (const p of ["/home", "/browse", "/browse?view=map", "/cart", "/orders", "/account", "/account/delete", "/privacy"]) {
       await expectRedirect("customer", p, c.jar, null);
+    }
+    {
+      const page = await request("/account", c.jar);
+      check("customer Account links to /privacy and Delete my account", page.body.includes('href="/privacy"') && page.body.includes('href="/account/delete"'));
+      await expectRedirect("customer (agreed)", "/consent", c.jar, "/home");
     }
     for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store", "/login", "/signup", "/"]) {
       await expectRedirect("customer", p, c.jar, "/home");
@@ -392,7 +468,7 @@ async function integrationTests() {
     console.log("\nvendor");
     const v = await login(vendor.email);
     check("vendor login -> /vendor", v.r.status === 303 && v.r.location === "/vendor", `${v.r.status} ${v.r.location}`);
-    for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store"]) {
+    for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store", "/vendor/account/delete", "/privacy"]) {
       await expectRedirect("vendor", p, v.jar, null);
     }
     for (const p of ["/home", "/browse", "/store/x", "/product/x", "/account", "/login", "/"]) {
@@ -433,6 +509,63 @@ async function integrationTests() {
       await admin.from("profiles").update({ suspended_at: null }).eq("id", banned.id);
       const back = await login(banned.email);
       check("unsuspended: login -> /home again", back.r.location === "/home", back.r.location);
+    }
+
+    console.log("\nReview and accept the Privacy Notice (Step 18)");
+    {
+      const older = await makeUser("olduser", "customer", false);
+      const { data: before } = await admin.from("profiles").select("privacy_consent_at, privacy_version").eq("id", older.id).single();
+      check("an account made without consent has none saved", before?.privacy_consent_at === null && before?.privacy_version === null, before);
+      const o = await login(older.email);
+      check("login -> /consent", o.r.status === 303 && o.r.location === "/consent", `${o.r.status} ${o.r.location}`);
+      for (const p of ["/home", "/orders", "/account", "/account/delete", "/"]) await expectRedirect("not agreed", p, o.jar, "/consent");
+      await expectRedirect("not agreed", "/privacy", o.jar, null);
+      const page = await request("/consent", o.jar);
+      check("/consent says 'Review and accept the Privacy Notice'", page.status === 200 && text(page).includes("Review and accept the Privacy Notice"), page.status);
+      const noBox = await submitForm("/consent", o.jar, {}, "Accept and continue");
+      check("accepting without the tick is refused", noBox.status === 200 && text(noBox).includes("Tick the box"), `${noBox.status} ${noBox.location}`);
+      const yes = await submitForm("/consent", o.jar, { privacy: "agree" }, "Accept and continue");
+      check("Accept and continue -> /home", yes.status === 303 && yes.location === "/home", `${yes.status} ${yes.location}`);
+      const { data: after } = await admin.from("profiles").select("privacy_consent_at, privacy_version").eq("id", older.id).single();
+      check("consent time and version saved", after?.privacy_version === PRIVACY_VERSION && after?.privacy_consent_at !== null, after);
+      await expectRedirect("agreed", "/home", o.jar, null);
+      await expectRedirect("agreed", "/consent", o.jar, "/home");
+      const again = await login(older.email);
+      check("next login goes straight to /home (one time only)", again.r.location === "/home", again.r.location);
+
+      // Users can't write the consent columns themselves.
+      const client = createClient(url!, publishableKey!, noSession);
+      await client.auth.signInWithPassword({ email: older.email, password: PASSWORD });
+      const { error: forge } = await client.from("profiles").update({ privacy_version: "2099-01-01" }).eq("id", older.id);
+      check("a user can't change privacy_version directly", !!forge, forge);
+      const { error: badVersion } = await client.rpc("accept_privacy_notice", { p_version: "yes" });
+      check("accept_privacy_notice refuses a bad version", badVersion?.message === "INVALID_VERSION", badVersion);
+      const { error: anonAccept } = await createClient(url!, publishableKey!, noSession).rpc("accept_privacy_notice", { p_version: PRIVACY_VERSION });
+      check("accept_privacy_notice refuses logged-out callers", !!anonAccept, anonAccept);
+
+      const oldVendor = await makeUser("oldvendor", "vendor", false);
+      const ov = await login(oldVendor.email);
+      check("vendor without consent: login -> /consent", ov.r.location === "/consent", ov.r.location);
+      await expectRedirect("vendor not agreed", "/vendor", ov.jar, "/consent");
+      const ovYes = await submitForm("/consent", ov.jar, { privacy: "agree" }, "Accept and continue");
+      check("vendor: Accept and continue -> /vendor", ovYes.location === "/vendor", `${ovYes.status} ${ovYes.location}`);
+    }
+
+    console.log("\na deletion that stopped half-way (Step 18)");
+    {
+      const half = await makeUser("halfdeleted", "customer");
+      // As delete_account() leaves it, but the login wasn't deleted yet.
+      const { error } = await admin.from("profiles").update({ full_name: "Deleted user", phone: null, deleted_at: new Date().toISOString() }).eq("id", half.id);
+      check("profile marked deleted (setup)", !error, error);
+      leftoverProfiles.add(half.id);
+      const h = await login(half.email);
+      check("login says 'This account was deleted.' and keeps no session", h.r.status === 200 && text(h.r).includes("This account was deleted.") && h.jar.authCookieNames().length === 0, `${h.r.status} ${h.r.location}`);
+      const { data: gone } = await admin.auth.admin.getUserById(half.id);
+      check("...and finishes it: the login is gone", !gone?.user, gone?.user?.id);
+      const { data: kept } = await admin.from("profiles").select("full_name, deleted_at").eq("id", half.id).maybeSingle();
+      check("the 'Deleted user' profile stays", kept?.full_name === "Deleted user" && kept?.deleted_at != null, kept);
+      const retry = await request("/login?deleted=retry", new Jar());
+      check("/login?deleted=retry explains what to do", text(retry).includes("once more to finish"));
     }
 
     console.log("\nrole in user_metadata is ignored");
@@ -512,7 +645,19 @@ async function integrationTests() {
       phone: "+1 555 0100",
       email,
       password: PASSWORD,
+      privacy: "agree",
     });
+    {
+      const email = `noconsent${DOMAIN}`;
+      const fields: Record<string, string> = signupFields(email, "customer");
+      delete fields.privacy;
+      const r = await submitForm("/signup", new Jar(), fields);
+      const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const created = data.users.some((u) => u.email === email);
+      check("sign-up without the Privacy Notice tick is refused", r.status === 200 && text(r).includes("agree to the Privacy Notice") && !created, `${r.status} created=${created}`);
+      const r2 = await submitForm("/signup", new Jar(), { ...signupFields(email, "customer"), privacy: "yes" });
+      check("a wrong checkbox value is refused too", r2.status === 200 && text(r2).includes("agree to the Privacy Notice"), r2.status);
+    }
     for (const forgedRole of ["admin", "Vendor", "", "vendor "]) {
       const email = `forged${Math.random().toString(36).slice(2, 8)}${DOMAIN}`;
       const jar = new Jar();
@@ -541,6 +686,8 @@ async function integrationTests() {
       const user = data.users.find((u) => u.email === email);
       const profile = user ? await profileRole(user.id) : null;
       check(`new ${role}: profile saved`, profile?.role === role && profile?.full_name === "Test Signup" && profile?.phone === "+1 555 0100", profile);
+      const { data: consent } = await admin.from("profiles").select("privacy_consent_at, privacy_version").eq("id", user?.id ?? "").maybeSingle();
+      check(`new ${role}: consent time and notice version saved`, consent?.privacy_version === PRIVACY_VERSION && !!consent?.privacy_consent_at && Math.abs(Date.parse(consent.privacy_consent_at) - Date.now()) < 120_000, consent);
       await expectRedirect(`new ${role}`, home, jar, null);
       if (role === "vendor") {
         const page = await request("/vendor", jar);
@@ -549,6 +696,7 @@ async function integrationTests() {
     }
   } finally {
     await deleteTestUsers();
+    for (const id of leftoverProfiles) await admin.from("profiles").delete().eq("id", id);
   }
 }
 

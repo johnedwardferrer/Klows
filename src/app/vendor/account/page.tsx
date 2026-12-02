@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AccountForms } from "@/components/account/account-forms";
+import { PrivacyLinks } from "@/components/account/privacy-links";
 import { LogoutButton } from "@/components/logout-button";
 import { Notice } from "@/components/ui/notice";
 import { TopBar } from "@/components/ui/top-bar";
@@ -33,6 +34,8 @@ export default async function VendorAccountPage() {
             changePassword={changePassword}
           />
         )}
+        <PrivacyLinks deleteHref="/vendor/account/delete" />
+
         <LogoutButton />
       </div>
     </main>

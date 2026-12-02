@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { ClearDeletedData } from "@/components/account/clear-deleted-data";
 import { Brand } from "@/components/brand";
+import { Notice } from "@/components/ui/notice";
 import { buttonClass } from "@/components/ui/button";
 
 const features = [
@@ -20,9 +22,17 @@ const features = [
   },
 ];
 
-export default function Home() {
+export default async function Home({ searchParams }: PageProps<"/">) {
+  // Step 18: "Delete my account" ends here.
+  const { deleted } = await searchParams;
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col">
+      {deleted === "1" && (
+        <div className="px-4 pt-4">
+          <ClearDeletedData />
+          <Notice tone="info">Your account was deleted. Thank you for using Klows.</Notice>
+        </div>
+      )}
       <header className="border-b border-line bg-surface px-5 pt-6 pb-8">
         <Brand />
         <h1 className="mt-8 text-3xl leading-tight font-bold tracking-tight">
@@ -68,6 +78,11 @@ export default function Home() {
       <footer className="mt-auto px-5 pt-10 pb-8 text-center text-sm text-muted">
         <p>Stores shown are made-up examples for demonstration.</p>
         <p className="mt-1">Cash only · Imus, Cavite</p>
+        <p className="mt-1">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+            Privacy Notice
+          </Link>
+        </p>
       </footer>
     </main>
   );

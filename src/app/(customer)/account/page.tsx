@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountForms } from "@/components/account/account-forms";
+import { PrivacyLinks } from "@/components/account/privacy-links";
 import { LocationRow } from "@/components/customer/location-row";
 import { TopBar } from "@/components/ui/top-bar";
 import { Icon } from "@/components/icons";
@@ -49,6 +50,8 @@ export default async function AccountPage() {
             <Icon name="chev" className="ml-auto h-5 w-5 text-muted" />
           </Link>
         </section>
+
+        <PrivacyLinks deleteHref="/account/delete" />
 
         <LogoutButton />
       </div>

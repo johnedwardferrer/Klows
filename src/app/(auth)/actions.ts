@@ -2,14 +2,17 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { SUSPENDED_PATH, homeFor, parseSignupRole } from "@/lib/auth/roles";
-import { fetchAccount, fetchRole } from "@/lib/auth/viewer";
+import { CONSENT_PATH, SUSPENDED_PATH, homeFor, parseSignupRole } from "@/lib/auth/roles";
+import { fetchAccount, fetchRole, getViewer } from "@/lib/auth/viewer";
+import { finishAccountDeletion } from "@/lib/account-delete-server";
+import { PRIVACY_FIELD, PRIVACY_VERSION, agreedToPrivacy } from "@/lib/privacy";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AuthFormState = {
   error?: string;
   notice?: string;
   // Typed values, sent back so the form keeps them after an error (never the password).
-  values?: { email?: string; full_name?: string; phone?: string; role?: string };
+  values?: { email?: string; full_name?: string; phone?: string; role?: string; privacy?: boolean };
 };
 
 const ACCOUNT_PROBLEM =
@@ -81,8 +84,28 @@ export async function login(
     return { error: ACCOUNT_PROBLEM, values };
   }
 
+  // Step 18: a deleted account whose login is still there (its deletion stopped half-way).
+  // The person just proved the password, so finish it: photos, then the login.
+  if (account.deleted) {
+    let finished = false;
+    try {
+      finished = await finishAccountDeletion(createAdminClient(), data.user.id);
+    } catch (err) {
+      console.error("Finishing an account deletion failed:", err);
+    }
+    await supabase.auth.signOut({ scope: "local" });
+    return {
+      error: finished
+        ? "This account was deleted."
+        : "This account was deleted, but we couldn't finish removing the login. Please try again in a moment.",
+      values,
+    };
+  }
+
   // Step 17: a suspended account logs in, but sees only "Your account is suspended".
-  redirect(account.suspended ? SUSPENDED_PATH : homeFor(account.role));
+  // Step 18: an account that hasn't agreed to the current Privacy Notice sees that first.
+  if (account.suspended) redirect(SUSPENDED_PATH);
+  redirect(account.needsConsent ? CONSENT_PATH : homeFor(account.role));
 }
 
 export async function signup(
@@ -96,7 +119,8 @@ export async function signup(
   // Never trust the role from the browser: only exactly "customer" or "vendor"
   // (not trimmed, no case changes; never "admin").
   const role = parseSignupRole(formData.get("role"));
-  const values = { email, full_name: fullName, phone, role: role ?? undefined };
+  const agreed = agreedToPrivacy(formData.get(PRIVACY_FIELD));
+  const values = { email, full_name: fullName, phone, role: role ?? undefined, privacy: agreed };
 
   if (!role) return { error: "Choose how you'll use Klows.", values };
   if (!fullName) return { error: "Enter your name.", values };
@@ -112,13 +136,18 @@ export async function signup(
   if (pw.length > 72) {
     return { error: "Your password is too long (72 characters at most).", values };
   }
+  // Step 18: the unticked, required "I agree to the Privacy Notice" checkbox.
+  if (!agreed) {
+    return { error: "Please agree to the Privacy Notice to create an account.", values };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password: pw,
-    // The sign-up trigger copies these into profiles.
-    options: { data: { role, full_name: fullName, phone } },
+    // The sign-up trigger copies these into profiles (privacy_version = the notice the person
+    // agreed to; it saves the consent time).
+    options: { data: { role, full_name: fullName, phone, privacy_version: PRIVACY_VERSION } },
   });
   if (error) return { error: authMessage(error), values };
 
@@ -137,6 +166,25 @@ export async function signup(
   }
 
   redirect(homeFor(savedRole));
+}
+
+// Step 18: the one-time "Review and accept the Privacy Notice" screen.
+export async function acceptPrivacy(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  if (!agreedToPrivacy(formData.get(PRIVACY_FIELD))) {
+    return { error: "Tick the box to agree to the Privacy Notice, or log out." };
+  }
+  const supabase = await createClient();
+  const viewer = await getViewer(supabase);
+  if (viewer.kind !== "user") redirect("/login");
+  const { error } = await supabase.rpc("accept_privacy_notice", { p_version: PRIVACY_VERSION });
+  if (error) {
+    console.error("Saving consent failed:", error.message);
+    return { error: "We couldn't save that. Check your connection and try again." };
+  }
+  redirect(viewer.suspended ? SUSPENDED_PATH : homeFor(viewer.role));
 }
 
 export async function logout() {

@@ -21,7 +21,8 @@
     "test:chat": "node --experimental-strip-types --env-file=.env.local scripts/test-chat.ts",
     "test:notifications": "node --experimental-strip-types --env-file=.env.local scripts/test-notifications.ts",
     "test:delivery": "node --experimental-strip-types --env-file=.env.local scripts/test-delivery.ts",
-    "test:admin": "node --experimental-strip-types --env-file=.env.local scripts/test-admin.ts"
+    "test:admin": "node --experimental-strip-types --env-file=.env.local scripts/test-admin.ts",
+    "test:privacy": "node --experimental-strip-types --env-file=.env.local scripts/test-privacy.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

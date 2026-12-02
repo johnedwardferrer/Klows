@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
+import { PRIVACY_FIELD, PRIVACY_FIELD_VALUE } from "@/lib/privacy";
 import { signup, type AuthFormState } from "../actions";
 
 const initialState: AuthFormState = {};
@@ -90,9 +92,33 @@ export function SignupForm() {
         maxLength={72}
         hint="At least 6 characters."
       />
+      <PrivacyCheckbox defaultChecked={state.values?.privacy} />
       <Button type="submit" block disabled={pending} className="mt-1">
         {pending ? "Creating account…" : "Create account"}
       </Button>
     </form>
+  );
+}
+
+// Step 18: unticked and required (the server checks it again and saves the consent).
+export function PrivacyCheckbox({ defaultChecked }: { defaultChecked?: boolean }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[14px]">
+      <input
+        type="checkbox"
+        name={PRIVACY_FIELD}
+        value={PRIVACY_FIELD_VALUE}
+        required
+        defaultChecked={defaultChecked}
+        className="mt-0.5 h-5 w-5 flex-none accent-primary"
+      />
+      <span>
+        I agree to the{" "}
+        <Link href="/privacy" target="_blank" className="font-semibold text-primary underline">
+          Privacy Notice
+        </Link>
+        : how Klows collects, uses and keeps my details.
+      </span>
+    </label>
   );
 }

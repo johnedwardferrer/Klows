@@ -386,7 +386,7 @@ function AccountLink() {
       <Icon name="user" />
       <span className="min-w-0 flex-1">
         Your account
-        <span className="block text-[13px] font-normal text-muted">Name, phone, address and password</span>
+        <span className="block text-[13px] font-normal text-muted">Name, phone, password, privacy, delete account</span>
       </span>
       <Icon name="chev" className="h-5 w-5 text-muted" />
     </Link>

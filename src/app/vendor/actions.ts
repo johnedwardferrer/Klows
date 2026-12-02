@@ -9,6 +9,7 @@ import { isUuid } from "@/lib/vendors";
 import { REASONS, loadMyStore, statusUpdateMessage } from "@/lib/vendor-orders";
 import { checkReviewText, reviewMessage } from "@/lib/reviews";
 import { changePasswordWith, passwordCheckClient, saveProfile } from "@/lib/account-server";
+import { runDeleteAccount, type DeleteAccountState } from "@/lib/account-delete-action";
 import { markChatReadWith, sendMessageWith, type SendResult } from "@/lib/chat-server";
 import { SAVE_TIMEOUT_MESSAGE, isTimeoutError } from "@/lib/timeout";
 import { submitReportWith, type ReportResult } from "@/lib/reports-server";
@@ -396,6 +397,15 @@ export async function changePassword(input: unknown) {
     () => passwordCheckClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!),
     input,
   );
+}
+
+// Step 18: "Delete my account" (password checked on the server; src/lib/account-delete-action.ts).
+export async function deleteMyAccount(
+  _prev: DeleteAccountState,
+  formData: FormData,
+): Promise<DeleteAccountState> {
+  const { supabase, userId } = await requireRole("vendor");
+  return runDeleteAccount(supabase, userId, formData.get("password"));
 }
 
 // --- Order chat (Step 14; the customer side is in src/app/(customer)/orders/actions.ts) ---
