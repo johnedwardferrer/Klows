@@ -11,6 +11,7 @@ import { checkReviewText, reviewMessage } from "@/lib/reviews";
 import { changePasswordWith, passwordCheckClient, saveProfile } from "@/lib/account-server";
 import { markChatReadWith, sendMessageWith, type SendResult } from "@/lib/chat-server";
 import { SAVE_TIMEOUT_MESSAGE, isTimeoutError } from "@/lib/timeout";
+import { submitReportWith, type ReportResult } from "@/lib/reports-server";
 import {
   PHOTO_BUCKET,
   capacityProblem,
@@ -372,6 +373,13 @@ export async function replyToReview(reviewId: number, reply: string): Promise<Re
     return { ok: false, message: reviewMessage(error.message) };
   }
   return { ok: true };
+}
+
+// --- Reports (Step 17): a review of the vendor's store, or one of its orders ---
+
+export async function submitReport(input: unknown): Promise<ReportResult> {
+  const { supabase } = await requireRole("vendor");
+  return submitReportWith(supabase, input);
 }
 
 // --- Account (Step 13; the customer side is in src/app/(customer)/account/actions.ts) ---

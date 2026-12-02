@@ -207,7 +207,9 @@ export function numericItems(items: OrderItem[] | null | undefined): OrderItem[]
 
 export const PLACE_ORDER_CODES = [
   "NOT_CUSTOMER",
+  "ACCOUNT_SUSPENDED",
   "VENDOR_NOT_FOUND",
+  "STORE_SUSPENDED",
   "STORE_CLOSED",
   "OUTSIDE_HOURS",
   "INVALID_FULFILLMENT",
@@ -303,6 +305,10 @@ export function placeOrderMessage(
     }
     case "VENDOR_NOT_FOUND":
       return "This store is no longer on Klows. Clear your cart to order from another store.";
+    case "STORE_SUSPENDED":
+      return "This store is no longer available on Klows. Clear your cart to order from another store.";
+    case "ACCOUNT_SUSPENDED":
+      return "Your account is suspended, so you can't place orders.";
     case "ADDRESS_REQUIRED":
       return "Enter the address where the vendor should deliver your order.";
     case "DELIVERY_NOT_OFFERED":

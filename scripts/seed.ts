@@ -86,7 +86,9 @@ type SeedProduct = {
   popular: boolean;
   options?: SeedOptionGroup[];
 };
-type SeedFile = { customers: SeedCustomer[]; vendors: SeedVendor[]; products: SeedProduct[] };
+// Step 17: the admin account. Its role is set here with the secret key, never at sign-up.
+type SeedAdmin = { login_email: string; full_name: string };
+type SeedFile = { admins?: SeedAdmin[]; customers: SeedCustomer[]; vendors: SeedVendor[]; products: SeedProduct[] };
 
 const seedPath = new URL("../seed/klows-seed.json", import.meta.url);
 const seed = JSON.parse(readFileSync(seedPath, "utf8")) as SeedFile;
@@ -99,7 +101,7 @@ function normalizeEmail(email: string) {
 function validateSeed(data: SeedFile): Set<string> {
   const problems: string[] = [];
   const emails = new Set<string>();
-  for (const { login_email } of [...data.customers, ...data.vendors]) {
+  for (const { login_email } of [...(data.admins ?? []), ...data.customers, ...data.vendors]) {
     const email = normalizeEmail(login_email ?? "");
     if (!email.endsWith(DEMO_DOMAIN) || email.length <= DEMO_DOMAIN.length) {
       problems.push(`login email "${login_email}" does not end in ${DEMO_DOMAIN}`);
@@ -182,6 +184,10 @@ async function listPhotoFiles(folder: string): Promise<string[]> {
 
 async function deleteDemoUsers(demoEmails: Set<string>) {
   const users = await findDemoUsers(demoEmails);
+  // Step 17: the demo admin's log (its reports go with their reporters through the cascade).
+  if (users.length) {
+    must(await admin.from("admin_actions").delete().in("admin_id", users.map((u) => u.id)), "remove the demo admin log");
+  }
   let photos = 0;
   for (const user of users) {
     const files = await listPhotoFiles(user.id);
@@ -549,6 +555,65 @@ async function createPastOrders(
   };
 }
 
+// Step 17: two open reports so /admin isn't empty (and is a backup for the live demo). Both
+// point to real seeded targets, so "View" opens them. Ate Lorna (v1) is left alone: the live
+// demo has her report a review herself.
+async function createDemoReports(
+  customers: Customer[],
+  vendorIdByKey: Map<string, string>,
+  ownerIdByKey: Map<string, string>,
+): Promise<string[]> {
+  const made: string[] = [];
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 60 * MIN_MS).toISOString();
+
+  // 1. A customer reports a store (one of the "New" stores, with few orders).
+  const storeKey = Object.keys(NEW_STORES)[0];
+  const reporter = customers.find((c) => c.email === "customer2@klows.test") ?? customers[1];
+  const storeName = seed.vendors.find((v) => v.key === storeKey)!.name;
+  must(
+    await admin.from("reports").insert({
+      reporter_id: reporter.id,
+      target_type: "store",
+      target_id: vendorIdByKey.get(storeKey)!,
+      reason: "Fake account",
+      note: "The menu photos look copied from another page, and nobody answered when I called the number.",
+      created_at: hoursAgo(26),
+    }),
+    "insert demo store report",
+  );
+  made.push(`store ${storeName} (by ${reporter.email})`);
+
+  // 2. A vendor reports the lowest-rated review of their store (not Ate Lorna's).
+  const ownerByVendorId = new Map([...vendorIdByKey].map(([key, id]) => [id, ownerIdByKey.get(key)!]));
+  const candidates = [...vendorIdByKey].filter(([key]) => key !== "v1").map(([, id]) => id);
+  const review = must(
+    await admin
+      .from("reviews")
+      .select("id, vendor_id, rating")
+      .in("vendor_id", candidates)
+      .not("comment", "is", null)
+      .order("rating", { ascending: true })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single(),
+    "find a review to report",
+  );
+  must(
+    await admin.from("reports").insert({
+      reporter_id: ownerByVendorId.get(review.vendor_id)!,
+      target_type: "review",
+      target_id: String(review.id),
+      reason: "Other",
+      note: "This customer picked up the order complete and checked it with us. The review isn't true.",
+      created_at: hoursAgo(3),
+    }),
+    "insert demo review report",
+  );
+  const reviewStore = seed.vendors.find((v) => vendorIdByKey.get(v.key) === review.vendor_id)!;
+  made.push(`${review.rating}-star review of ${reviewStore.name} (by ${normalizeEmail(reviewStore.login_email)})`);
+  return made;
+}
+
 async function main() {
   const demoEmails = validateSeed(seed);
 
@@ -683,6 +748,16 @@ async function main() {
   const ownerIdByKey = new Map(seed.vendors.map((v, i) => [v.key, ownerIds[i]]));
   const past = await createPastOrders(customers, vendorIdByKey, ownerIdByKey, productRows);
 
+  console.log("Creating the admin and demo reports...");
+  const adminIds: string[] = [];
+  for (const a of seed.admins ?? []) {
+    // Created as a customer (the sign-up trigger never makes admins), then promoted here.
+    const id = await createUser(normalizeEmail(a.login_email), { role: "customer", full_name: a.full_name, phone: "" });
+    must(await admin.from("profiles").update({ role: "admin" }).eq("id", id).select("id").single(), `make ${a.login_email} admin`);
+    adminIds.push(id);
+  }
+  const reports = await createDemoReports(customers, vendorIdByKey, ownerIdByKey);
+
   // Check what landed, counting only rows that belong to the demo accounts.
   const vendorIds = [...vendorIdByKey.values()];
   const counts = {
@@ -699,6 +774,8 @@ async function main() {
     history: (await admin.from("order_status_history").select("id, orders!inner(vendor_id)", { count: "exact", head: true }).in("orders.vendor_id", vendorIds)).count,
     reviews: (await admin.from("reviews").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
     replies: (await admin.from("reviews").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds).not("vendor_reply", "is", null)).count,
+    admins: (await admin.from("profiles").select("id", { count: "exact", head: true }).in("id", adminIds).eq("role", "admin")).count,
+    reports: (await admin.from("reports").select("id", { count: "exact", head: true }).in("reporter_id", [...customerIds, ...ownerIds]).eq("status", "open")).count,
   };
   const expected = {
     profiles: seed.customers.length + seed.vendors.length,
@@ -714,6 +791,8 @@ async function main() {
     history: past.history,
     reviews: past.reviews,
     replies: past.replies,
+    admins: (seed.admins ?? []).length,
+    reports: reports.length,
   };
   console.log("\nLoaded:");
   let ok = true;
@@ -729,7 +808,12 @@ async function main() {
       `(${past.replies} with a vendor reply). "New" stores (fewer than 3 reviews): ${past.newStores.join(", ")}.`,
   );
 
+  console.log(`Open demo reports for /admin: ${reports.join("; ")}.`);
+
   console.log("\nDemo logins (password = SEED_PASSWORD from .env.local):");
+  for (const a of seed.admins ?? []) {
+    console.log(`  admin     ${normalizeEmail(a.login_email).padEnd(24)} ${a.full_name}`);
+  }
   for (const c of seed.customers.slice(0, DEMO_CUSTOMERS)) {
     console.log(`  customer  ${normalizeEmail(c.login_email).padEnd(24)} ${c.full_name}`);
   }

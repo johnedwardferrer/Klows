@@ -3,7 +3,19 @@
 import { Icon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { useCart } from "./cart-provider";
 import type { CartCheck } from "./use-cart-check";
+
+// The cart's store was removed or (Step 17) suspended: get_vendor() returns nothing. The
+// message comes from cartProblems(); this adds the way out, so checkout never just fails.
+function StoreGone() {
+  const { clear } = useCart();
+  return (
+    <Button variant="secondary" block onClick={clear} data-testid="clear-gone-store">
+      Clear cart
+    </Button>
+  );
+}
 
 // Messages from the fresh check: problems that stop checkout, or a price change.
 export function CheckNotes({ check }: { check: CartCheck }) {
@@ -32,6 +44,7 @@ export function CheckNotes({ check }: { check: CartCheck }) {
           <span>{m}</span>
         </div>
       ))}
+      {!check.vendor && <StoreGone />}
       {check.pricesChanged && <Notice tone="info">Some prices changed since you added the food. Your cart shows the current prices.</Notice>}
     </>
   );

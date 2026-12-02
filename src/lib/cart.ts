@@ -215,6 +215,9 @@ export type CartProblems = {
   shortBy: number;
 };
 
+export const STORE_GONE_MESSAGE =
+  "This store is no longer available on Klows. Clear your cart to order from another store.";
+
 export function cartProblems(
   cart: Cart,
   vendor: CartVendorState | null,
@@ -226,7 +229,8 @@ export function cartProblems(
   const blocking: string[] = [];
   const items: Record<string, string> = {};
   if (!vendor) {
-    return { blocking: ["This store is no longer on Klows. Clear your cart to order from another store."], items, shortBy: 0 };
+    // Removed, or (Step 17) suspended by Klows: get_vendor() returns nothing for both.
+    return { blocking: [STORE_GONE_MESSAGE], items, shortBy: 0 };
   }
   if (vendor.status !== "open") blocking.push(statusWhy[vendor.status] || "This store isn't taking orders right now.");
 

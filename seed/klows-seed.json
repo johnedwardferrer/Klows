@@ -54,6 +54,12 @@
     "Too far",
     "Not enough time"
   ],
+  "admins": [
+    {
+      "login_email": "admin@klows.test",
+      "full_name": "Klows Admin"
+    }
+  ],
   "customers": [
     {
       "login_email": "customer@klows.test",

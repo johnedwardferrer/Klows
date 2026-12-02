@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { parseRole, redirectFor, type Viewer } from "../src/lib/auth/roles.ts";
+import { parseRole, parseSignupRole, redirectFor, type Viewer } from "../src/lib/auth/roles.ts";
 import { getViewer } from "../src/lib/auth/viewer.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -52,17 +52,51 @@ function unitTests() {
   console.log("\nparseRole");
   check("accepts customer", parseRole("customer") === "customer");
   check("accepts vendor", parseRole("vendor") === "vendor");
-  for (const bad of ["admin", "Vendor", " vendor", "vendor ", "", null, undefined, 1, {}, ["vendor"]]) {
+  check("accepts admin (Step 17, read from profiles only)", parseRole("admin") === "admin");
+  for (const bad of ["Admin", "Vendor", " vendor", "vendor ", "", null, undefined, 1, {}, ["vendor"]]) {
     check(`rejects ${JSON.stringify(bad) ?? "undefined"}`, parseRole(bad) === null);
   }
+  console.log("\nparseSignupRole (the sign-up form)");
+  check("customer and vendor", parseSignupRole("customer") === "customer" && parseSignupRole("vendor") === "vendor");
+  check("never admin", parseSignupRole("admin") === null && parseSignupRole("Admin") === null);
 
   console.log("\nredirect rules");
   const anon: Viewer = { kind: "anon" };
   const unknown: Viewer = { kind: "unknown", userId: "u" };
   const customer: Viewer = { kind: "user", userId: "u", role: "customer" };
   const vendor: Viewer = { kind: "user", userId: "u", role: "vendor" };
+  const adminV: Viewer = { kind: "user", userId: "u", role: "admin" };
+  const suspendedC: Viewer = { kind: "user", userId: "u", role: "customer", suspended: true };
+  const suspendedV: Viewer = { kind: "user", userId: "u", role: "vendor", suspended: true };
 
   const table: [string, Viewer, string | null][] = [
+    // Step 17: the admin area and suspended accounts.
+    ["/admin", adminV, null],
+    ["/admin/reports/5", adminV, null],
+    ["/", adminV, "/admin"],
+    ["/login", adminV, "/admin"],
+    ["/home", adminV, "/admin"],
+    ["/store/x", adminV, "/admin"],
+    ["/vendor", adminV, "/admin"],
+    ["/suspended", adminV, "/admin"],
+    ["/admin", customer, "/home"],
+    ["/admin/reports/5", vendor, "/vendor"],
+    ["/admin", anon, "/login"],
+    ["/admin", unknown, "/login?error=account"],
+    ["/adminx", customer, null], // not an admin page
+    ["/home", suspendedC, "/suspended"],
+    ["/orders/1001", suspendedC, "/suspended"],
+    ["/", suspendedC, "/suspended"],
+    ["/login", suspendedC, "/suspended"],
+    ["/suspended", suspendedC, null],
+    ["/vendor", suspendedV, "/suspended"],
+    ["/home", suspendedV, "/suspended"],
+    ["/suspended", suspendedV, null],
+    ["/suspended", customer, "/home"],
+    ["/suspended", vendor, "/vendor"],
+    ["/suspended", anon, "/login"],
+    ["/suspended", unknown, "/login?error=account"],
+
     ["/", anon, null],
     ["/login", anon, null],
     ["/signup", anon, null],
@@ -107,15 +141,15 @@ function unitTests() {
     ["/vendor", unknown, "/login?error=account"],
   ];
   for (const [path, viewer, expected] of table) {
-    const label = viewer.kind === "user" ? viewer.role : viewer.kind;
+    const label = viewer.kind === "user" ? `${viewer.suspended ? "suspended " : ""}${viewer.role}` : viewer.kind;
     const got = redirectFor(path, viewer);
     check(`${label} ${path} -> ${expected ?? "allowed"}`, got === expected, got);
   }
 
   // No redirect loops: following redirects always ends within 1 hop.
-  const paths = ["/", "/login", "/signup", "/home", "/browse", "/vendor", "/vendor/orders"];
+  const paths = ["/", "/login", "/signup", "/home", "/browse", "/vendor", "/vendor/orders", "/admin", "/suspended"];
   let loops = 0;
-  for (const viewer of [anon, unknown, customer, vendor]) {
+  for (const viewer of [anon, unknown, customer, vendor, adminV, suspendedC, suspendedV]) {
     for (const start of paths) {
       const first = redirectFor(start, viewer);
       if (first && redirectFor(new URL(first, "http://x").pathname, viewer) !== null) loops++;
@@ -151,7 +185,9 @@ async function viewerTests() {
     ["role query error -> unknown", { profile: async () => ({ data: null, error: { message: "boom" } }) }, "unknown"],
     ["role query throws -> unknown", { profile: async () => { throw new Error("network"); } }, "unknown"],
     ["missing profile -> unknown", { profile: async () => ({ data: null, error: null }) }, "unknown"],
-    ["invalid role 'admin' -> unknown", { profile: async () => ({ data: { role: "admin" }, error: null }) }, "unknown"],
+    ["admin profile -> admin (Step 17)", { profile: async () => ({ data: { role: "admin" }, error: null }) }, "user:admin"],
+    ["suspended customer -> customer, suspended", { profile: async () => ({ data: { role: "customer", suspended_at: "2026-12-02T00:00:00Z" }, error: null }) }, "user:customer:suspended"],
+    ["invalid role 'Admin' -> unknown", { profile: async () => ({ data: { role: "Admin" }, error: null }) }, "unknown"],
     ["null role -> unknown", { profile: async () => ({ data: { role: null }, error: null }) }, "unknown"],
     ["getClaims error -> anon", { claims: async () => ({ data: null, error: { message: "expired" } }) }, "anon"],
     ["getClaims throws -> anon", { claims: async () => { throw new Error("network"); } }, "anon"],
@@ -160,7 +196,7 @@ async function viewerTests() {
   ];
   for (const [name, opts, expected] of cases) {
     const v = await getViewer(fakeClient(opts));
-    const got = v.kind === "user" ? `user:${v.role}` : v.kind;
+    const got = v.kind === "user" ? `user:${v.role}${v.suspended ? ":suspended" : ""}` : v.kind;
     check(name, got === expected, got);
   }
   console.error = quiet;
@@ -361,6 +397,42 @@ async function integrationTests() {
     }
     for (const p of ["/home", "/browse", "/store/x", "/product/x", "/account", "/login", "/"]) {
       await expectRedirect("vendor", p, v.jar, "/vendor");
+    }
+
+    console.log("\nadmin (Step 17)");
+    {
+      const boss = await makeUser("boss", "customer");
+      const { error: promoteError } = await admin.from("profiles").update({ role: "admin" }).eq("id", boss.id);
+      check("admin role set with the secret key (setup)", !promoteError, promoteError);
+      const a = await login(boss.email);
+      check("admin login -> /admin", a.r.status === 303 && a.r.location === "/admin", `${a.r.status} ${a.r.location}`);
+      await expectRedirect("admin", "/admin", a.jar, null);
+      const page = await request("/admin", a.jar);
+      check("admin: /admin shows the reports screen", text(page).includes("Klows admin") && text(page).includes("Open"));
+      for (const p of ["/home", "/vendor", "/store/x", "/login", "/"]) await expectRedirect("admin", p, a.jar, "/admin");
+      await expectRedirect("customer", "/admin", c.jar, "/home");
+      await expectRedirect("vendor", "/admin", v.jar, "/vendor");
+      await expectRedirect("anon", "/admin", new Jar(), "/login");
+    }
+
+    console.log("\nsuspended account (Step 17)");
+    {
+      const banned = await makeUser("banned", "customer");
+      const b = await login(banned.email);
+      check("logs in while active -> /home", b.r.location === "/home", b.r.location);
+      const { error } = await admin.from("profiles").update({ suspended_at: new Date().toISOString() }).eq("id", banned.id);
+      check("suspended with the secret key (setup)", !error, error);
+      for (const p of ["/home", "/orders", "/account", "/"]) await expectRedirect("suspended", p, b.jar, "/suspended");
+      const page = await request("/suspended", b.jar);
+      check("/suspended says 'Your account is suspended'", page.status === 200 && text(page).includes("Your account is suspended"), page.status);
+      const again = await login(banned.email);
+      check("logging in again -> /suspended", again.r.status === 303 && again.r.location === "/suspended", `${again.r.status} ${again.r.location}`);
+      const out = await submitForm("/suspended", b.jar, {}, "Log out");
+      check("suspended: Log out -> /login", out.location === "/login", `${out.status} ${out.location}`);
+      await expectRedirect("active customer", "/suspended", c.jar, "/home");
+      await admin.from("profiles").update({ suspended_at: null }).eq("id", banned.id);
+      const back = await login(banned.email);
+      check("unsuspended: login -> /home again", back.r.location === "/home", back.r.location);
     }
 
     console.log("\nrole in user_metadata is ignored");

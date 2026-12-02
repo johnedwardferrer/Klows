@@ -25,6 +25,8 @@ import {
 
 import { VendorReview } from "@/components/vendor/review-reply";
 import { ChatButton } from "@/components/chat/chat-button";
+import { ReportButton } from "@/components/reports/report-button";
+import { submitReport } from "@/app/vendor/actions";
 
 const card = "rounded-card bg-surface p-4 shadow-card";
 
@@ -199,11 +201,15 @@ export function VendorOrderView({ initial, hasMessages }: { initial: VendorOrder
           </ol>
         </section>
 
-        {isActive(order.status) && (
-          <p className="pb-2 text-center text-[12.5px] text-muted">
-            {live ? "Live updates are on." : "Updates every 10 seconds."}
-          </p>
-        )}
+        <div className="flex flex-col items-center pb-2">
+          {/* Step 17: no-show, abusive or fake customer -> the Klows team checks it. */}
+          <ReportButton targetType="order" targetId={order.id} action={submitReport} label="Report a problem" />
+          {isActive(order.status) && (
+            <p className="text-center text-[12.5px] text-muted">
+              {live ? "Live updates are on." : "Updates every 10 seconds."}
+            </p>
+          )}
+        </div>
       </div>
 
       {sheet && (

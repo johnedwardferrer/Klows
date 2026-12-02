@@ -13,6 +13,8 @@ import { requireRole } from "@/lib/auth/require-role";
 import { loadStoreReviews, type Review } from "@/lib/reviews";
 import { bestSellerIds, type ProductRank } from "@/lib/recommendations";
 import { StoreReviews } from "@/components/customer/store-reviews";
+import { ReportButton } from "@/components/reports/report-button";
+import { submitReport } from "../../actions";
 import { RatingBadge } from "@/components/ui/stars";
 import { CATEGORIES, toneFor } from "@/lib/categories";
 import { formatMinutes, formatPrice } from "@/lib/format";
@@ -211,6 +213,10 @@ export default async function StorePage({ params }: Props) {
       )}
 
       <StoreReviews reviews={reviewsRes.reviews} timeZone={vendor.timezone} storeName={vendor.name} />
+
+      <div className="mt-6 flex justify-center px-4 pb-6">
+        <ReportButton targetType="store" targetId={vendor.id} action={submitReport} label="Report this store" />
+      </div>
     </main>
   );
 }
@@ -230,7 +236,7 @@ function StoreNotFound() {
       <TopBar title="Store" fallback="/browse" />
       <EmptyState
         emoji="🏪"
-        title="This store isn't on Klows"
+        title="This store isn't available"
         actions={
           <Link
             href="/browse"
@@ -240,7 +246,7 @@ function StoreNotFound() {
           </Link>
         }
       >
-        It may have been removed, or the link is wrong.
+        It isn&apos;t on Klows right now, or the link is wrong. Find other vendors near you.
       </EmptyState>
     </main>
   );

@@ -16,6 +16,8 @@ import { createClient } from "@/lib/supabase/client";
 import { cancelOrder } from "../actions";
 import { RateCard } from "./rate-card";
 import { ChatButton } from "@/components/chat/chat-button";
+import { ReportButton } from "@/components/reports/report-button";
+import { submitReport } from "../../actions";
 
 const card = "rounded-card bg-surface p-4 shadow-card";
 
@@ -166,11 +168,15 @@ export function OrderTracker({
           </div>
         </section>
 
-        {isActive(order.status) && (
-          <p className="pb-2 text-center text-[12.5px] text-muted">
-            {live ? "Live updates are on." : "Updates every 10 seconds."}
-          </p>
-        )}
+        <div className="flex flex-col items-center pb-2">
+          {/* Step 17: no-show, unsafe food, a fake store... -> the Klows team checks it. */}
+          <ReportButton targetType="order" targetId={order.id} action={submitReport} label="Report a problem" />
+          {isActive(order.status) && (
+            <p className="text-center text-[12.5px] text-muted">
+              {live ? "Live updates are on." : "Updates every 10 seconds."}
+            </p>
+          )}
+        </div>
       </div>
 
       <BottomSheet open={confirmCancel} onClose={() => setConfirmCancel(false)} title="Cancel this order?">

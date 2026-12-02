@@ -122,6 +122,19 @@ Clean UI like a normal food ordering app; nothing fancy.
   only, 1–10) and `create_my_store()` with a radius, on its own throwaway stores
   (`@klows-deliverytest.test`), deleted afterwards even on failure. Run it after any change to
   favorites, the delivery area, checkout's delivery spot or `place_order()`.
+- `npm run test:admin` — runs `scripts/test-admin.ts`: unit tests for the report rules
+  (`src/lib/reports.ts`) and a scan for `select('*')` on reports/admin_actions, then: nobody
+  can make themselves admin (sign-up metadata, profile update) or write `suspended_at` /
+  `hidden_at`; customers, vendors and logged-out users get nothing from every admin function;
+  `submit_report()` and the reports RLS (only what you can see, own reports only, forged
+  reporter refused, `admin_note` unreadable, one open report per target); every admin action
+  logged; a hidden review (writer and admin only, out of every rating, no reply); a suspended
+  store (out of every list, `place_order()` STORE_SUSPENDED, orders already placed still
+  handled); a suspended account (no orders, messages, reviews, replies, reports; a vendor's
+  store unlisted, computed from the owner); unsuspending; dismissing. Own throwaway stores
+  (`@klows-admintest.test`), deleted afterwards (with the test admin's log) even on failure.
+  Run it after any change to reports, the admin area, suspensions, hidden reviews, or the
+  functions they touch.
 
 ## Environment variables
 
@@ -137,18 +150,23 @@ Clean UI like a normal food ordering app; nothing fancy.
 
 ## Roles
 
-- `customer` and `vendor`, stored in `profiles.role`. No admin yet (Step 17 adds one admin
-  account; see "Milestone 2 rules").
-- After login: customers go to `/home`, vendors go to `/vendor`.
-- `proxy.ts` protects routes: `/vendor/*` for vendors only; customer pages for customers only.
-  Public pages: `/`, `/login`, `/signup` (logged-in users are sent to their home). Rules live in
-  `src/lib/auth/roles.ts`.
-- The role always comes from `profiles.role` (`fetchRole` / `getViewer` in `src/lib/auth/viewer.ts`),
-  never from `user_metadata` (users can edit that). Accept exactly `customer` or `vendor`.
+- `customer`, `vendor` and (Step 17) `admin`, stored in `profiles.role`. `admin` is set only
+  by the seed script or SQL: sign-up accepts exactly `customer` or `vendor`
+  (`parseSignupRole`), the sign-up trigger makes anything else a customer, and users have no
+  update grant on `role`. One seeded admin: `admin@klows.test`.
+- After login: customers go to `/home`, vendors go to `/vendor`, admins go to `/admin`.
+- `proxy.ts` protects routes: `/vendor/*` for vendors only; `/admin/*` for admins only;
+  customer pages for customers only. Public pages: `/`, `/login`, `/signup` (logged-in users
+  are sent to their home). A suspended account (Step 17, `profiles.suspended_at`) is sent to
+  `/suspended` ("Your account is suspended", Log out) from every page, and `requireRole()`
+  sends it there too. Rules live in `src/lib/auth/roles.ts`.
+- The role always comes from `profiles.role` (`fetchAccount` / `getViewer` in `src/lib/auth/viewer.ts`,
+  which also read `suspended_at`), never from `user_metadata` (users can edit that). Accept
+  exactly `customer`, `vendor` or `admin` (`parseRole`).
 - Fail closed: a logged-in user with no profile, an invalid role, or a failed role lookup is sent
   to `/login?error=account` (public, so no redirect loop) and gets no protected page.
 - `proxy.ts` is navigation only. Every protected Server Component and Server Action calls
-  `requireRole('customer' | 'vendor')` first; RLS stays the data security boundary.
+  `requireRole('customer' | 'vendor' | 'admin')` first; RLS stays the data security boundary.
   (`requireRole` is wrapped in React `cache()`, so a layout and its page share one lookup.)
 - Customer screens live in `src/app/(customer)/`: `/home`, `/browse`
   (`?q=&cat=&tab=food&view=map` + filters `sort=price|rating|popular&km=3&max=200&open=1&del=1&stars=4`),
@@ -167,6 +185,11 @@ Clean UI like a normal food ordering app; nothing fancy.
   (Step 15, see "Notifications"). A vendor account with no store sees "Set up your store" (Step 13,
   `src/app/vendor/store-setup.tsx`, rendered by the vendor layout, no tab bar) on every
   `/vendor/*` URL; after it, `/vendor?welcome=1` shows the "Your store is ready" card.
+- Admin screens live in `src/app/admin/` (Step 17; no tab bar, "Klows admin" header with Log
+  out): `/admin` (`?f=open|done|log`: open reports oldest first, closed ones, the action
+  log; refreshes every 15 s) and `/admin/reports/[id]` (the report, the target in full,
+  the actions with a confirm sheet and a note, "What Klows did"). Writes are Server Actions in
+  `src/app/admin/actions.ts` (`applyAdminChange`, `dismissReport`).
 
 ## Data model (Supabase, all tables have RLS ON)
 
@@ -232,6 +255,50 @@ Clean UI like a normal food ordering app; nothing fancy.
   de/dela/van kept with the surname) and the times. Vendors may update only `vendor_reply`,
   once (trigger: ALREADY_REPLIED). Scripts with the secret key (no `auth.uid()`, e.g. the seed)
   may set every column; the name is still filled in.
+- `reports` (Step 17) (reporter_id, target_type store|review|order|user, target_id text,
+  reason Fake account|Spam|Abusive|Unsafe food|No-show|Other, note ≤ 500 — required for
+  Other, status open|resolved|dismissed, admin_note, created_at, resolved_at, resolved_by).
+  One OPEN report per reporter per target (unique partial index). Users send only the target,
+  reason and note (a trigger sets the reporter = the caller and status open); insert policy
+  `public.can_report()`: only what you can see — a listed store that isn't yours, a review
+  that isn't hidden or yours, your own order (customer or the store's owner), a user you
+  share an order with; an active customer/vendor account. Users read only their own reports
+  and never `admin_note`/`resolved_by` (no column grant); no update, no delete. App way in:
+  `submit_report(type, id, reason, note?)` → NOT_ALLOWED (admins), ACCOUNT_SUSPENDED,
+  INVALID_TARGET, INVALID_REASON, NOTE_REQUIRED, NOTE_TOO_LONG, TARGET_NOT_FOUND,
+  ALREADY_REPORTED; messages in `reportMessage()` (`src/lib/reports.ts`). Server Actions
+  `submitReport` in `src/app/(customer)/actions.ts` and `src/app/vendor/actions.ts` (via
+  `src/lib/reports-server.ts`). `ReportButton` (`src/components/reports/report-button.tsx`):
+  storefront "Report this store", both order pages "Report a problem", each review on the
+  vendor's screens "Report"; reasons per target (`REASONS_FOR`), then "Thanks, we'll look
+  into it."
+- `admin_actions` (Step 17) (admin_id, action hide_review|unhide_review|suspend_store|
+  unsuspend_store|suspend_account|unsuspend_account|dismiss_report, target_type, target_id,
+  report_id, note, created_at). Written ONLY by the admin functions; admins read it.
+- Suspensions and hidden reviews (Step 17): `profiles.suspended_at`, `vendors.suspended_at`
+  (hidden column; the owner reads `suspended` from `get_my_vendor()`), `reviews.hidden_at`.
+  No user can write them. A store is LISTED (`private.store_listed()`) when it isn't
+  suspended AND its owner's account isn't — computed from both, never copied, so the two
+  suspensions stay independent.
+- Admin functions (Step 17, security definer, each checks `public.is_admin()` inside:
+  NOT_ADMIN; messages in `adminMessage()`): `admin_set_review_hidden(id, hidden, note?,
+  report_id?)` (REVIEW_NOT_FOUND), `admin_set_store_suspended(id, suspended, …)`
+  (STORE_NOT_FOUND), `admin_set_account_suspended(id, suspended, …)` (USER_NOT_FOUND,
+  CANNOT_SUSPEND_ADMIN), `admin_dismiss_report(id, note)` (note required; REPORT_NOT_FOUND,
+  REPORT_CLOSED). Each saves one `admin_actions` row; with a report id, it resolves that
+  report, and hide/suspend also resolve the other open reports on the same target. Reading:
+  `admin_reports('open'|'done')`, `admin_report(id)` (jsonb: the target in full, other open
+  reports, the actions on it), `admin_log()`.
+- Effects (Step 17, in the database): hidden reviews are read only by their writer (the order
+  page shows "Hidden by Klows", so the rate card never comes back) and admins, count in no
+  rating, and can't be replied to; `loadStoreReviews()` also filters them. Unlisted stores
+  are left out of `nearby_vendors()`, `my_favorites()`, `get_vendor()` (storefront "This
+  store isn't available"; cart/checkout "no longer available" + "Clear cart"),
+  `best_sellers()`, `store_best_sellers()`, `popular_near_you()`; `place_order()` refuses
+  them (STORE_SUSPENDED); orders already placed can still be handled; the vendor's
+  Dashboard shows "Your store is suspended". A suspended account can't place orders
+  (ACCOUNT_SUSPENDED), send messages, write reviews or replies (policies + the functions'
+  ACCOUNT_SUSPENDED) or send reports.
 - Storage bucket `product-photos`: public read; a vendor writes only to their own folder
   (`<auth user id>/<file>`). Max 5 MB; jpeg, png, webp.
 
@@ -240,8 +307,9 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `orders.id` is a bigint starting at 1001 and is the order number shown to people.
 - One store per vendor account (`vendors.owner_id` is unique). No overnight hours (opens < closes).
 - Hidden columns (column grants): `vendors.location`, `vendors.pickup_address`,
-  `orders.delivery_address`, `reviews.customer_id`. **Never `select('*')` on `vendors`,
-  `orders` or `reviews`** — list columns.
+  `vendors.suspended_at`, `orders.delivery_address`, `reviews.customer_id`,
+  `reports.admin_note`, `reports.resolved_by`. **Never `select('*')` on `vendors`,
+  `orders`, `reviews` or `reports`** — list columns.
   Read the hidden data only through these functions (all require login):
   - `nearby_vendors(lat, lng, radius_m)` and `get_vendor(p_vendor_id)` — public store info with
     `open_now`, `full_today`, `approx_lat`/`approx_lng` (rounded to ~100 m), and (Step 11)
@@ -264,7 +332,8 @@ Clean UI like a normal food ordering app; nothing fancy.
   the spot is saved in `orders.delivery_location`. Pickup ignores the spot. `p_ready_at` (Step 10) = the requested time, null = ASAP. Each item may
   carry `options: [option ids]` (Step 10b); a missing or null `options` key = no options (so
   older browsers keep working). Lines are merged by product + set of options. Error codes in
-  `error.message`: NOT_CUSTOMER, VENDOR_NOT_FOUND, STORE_CLOSED, OUTSIDE_HOURS,
+  `error.message`: NOT_CUSTOMER, ACCOUNT_SUSPENDED (Step 17), VENDOR_NOT_FOUND,
+  STORE_SUSPENDED (Step 17: the store or its owner is suspended), STORE_CLOSED, OUTSIDE_HOURS,
   INVALID_FULFILLMENT, PICKUP_NOT_OFFERED, DELIVERY_NOT_OFFERED, ADDRESS_REQUIRED,
   LOCATION_REQUIRED, OUTSIDE_DELIVERY_AREA,
   READY_OUTSIDE_HOURS (the time isn't today or isn't inside the hours; for ASAP: the store closes
@@ -679,7 +748,13 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   sets `city` Imus, `region` Cavite, `country_code` PH, `timezone` Asia/Manila for each one.
   Each delivering vendor has `delivery_radius_km` (Step 16): home kitchens and bakers 2–3 km,
   stalls and carinderias 3–5 km; Ate Lorna 3 km.
-- Logins: `customer@klows.test`, `customer2@klows.test`, and one per vendor
+- Step 17: the JSON's `admins` list (`admin@klows.test`, "Klows Admin") is created as a
+  customer and promoted to `admin` by the seed (secret key). The seed also adds 2 OPEN demo
+  reports on real seeded targets, so `/admin` isn't empty and "View" opens them:
+  customer2@ reported a "New" store (Oven ni Carmi, Fake account), and a vendor (not Ate
+  Lorna; today JM's Silog House) reported the lowest-rated commented review of their store
+  (Other, with a note). Cleanup also deletes the demo admin's `admin_actions` rows.
+- Logins: `admin@klows.test`, `customer@klows.test`, `customer2@klows.test`, and one per vendor
   (`lorna@klows.test`, `mika@klows.test`, ...). Password = `SEED_PASSWORD`.
   `customer3@` to `customer10@klows.test` (Step 11) are made-up regular customers who placed
   most of the past orders; they log in with the same password.
@@ -734,8 +809,10 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   the map preview; "Your favorites" on Home and Account > Favorites; each vendor sets "I deliver
   within X km"; orders save the delivery spot (GPS or a pin, never the default location),
   checked in `place_order()`; "Pickup only for your location".
-- **Step 17 — Reports and a small admin area**: users report fake stores, reviews or orders; one
-  admin account hides or suspends them. Not a full admin panel.
+- **Step 17 — Reports and a small admin area** (done): users report stores, reviews or
+  orders; one admin account (`admin@klows.test`) hides reviews and suspends stores or
+  accounts through logged database functions; `/admin` with open reports, done and the log;
+  suspended accounts see only `/suspended`. Seed adds 2 open demo reports on real targets.
 - **Step 18 — Privacy notice, consent, delete account**: Data Privacy Act of 2012 (RA 10173).
 - **Step 19 — Photos, test cases, user guide** (always last): real product photos in the seed,
   `docs/test-cases.md`, `docs/user-guide.md`, updated demo checklist.

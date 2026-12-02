@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { replyToReview } from "@/app/vendor/actions";
+import { replyToReview, submitReport } from "@/app/vendor/actions";
+import { ReportButton } from "@/components/reports/report-button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -63,11 +64,17 @@ export function VendorReview({
         storeName={storeName}
         heading={heading}
         footer={
-          !review.vendor_reply && (
-            <Button variant="secondary" className="mt-2.5 min-h-11 px-4 text-sm" onClick={() => setOpen(true)}>
-              Reply
-            </Button>
-          )
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            {!review.vendor_reply ? (
+              <Button variant="secondary" className="min-h-11 px-4 text-sm" onClick={() => setOpen(true)}>
+                Reply
+              </Button>
+            ) : (
+              <span />
+            )}
+            {/* Step 17: fake, spam or abusive review -> Klows checks it (the admin may hide it). */}
+            <ReportButton targetType="review" targetId={review.id} action={submitReport} />
+          </div>
         }
       />
       <BottomSheet

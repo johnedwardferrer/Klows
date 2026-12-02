@@ -2,8 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { homeFor, parseRole } from "@/lib/auth/roles";
-import { fetchRole } from "@/lib/auth/viewer";
+import { SUSPENDED_PATH, homeFor, parseSignupRole } from "@/lib/auth/roles";
+import { fetchAccount, fetchRole } from "@/lib/auth/viewer";
 
 export type AuthFormState = {
   error?: string;
@@ -75,13 +75,14 @@ export async function login(
   }
 
   // Fail closed: no valid role in profiles means no session.
-  const role = await fetchRole(supabase, data.user.id);
-  if (!role) {
+  const account = await fetchAccount(supabase, data.user.id);
+  if (!account) {
     await supabase.auth.signOut({ scope: "local" });
     return { error: ACCOUNT_PROBLEM, values };
   }
 
-  redirect(homeFor(role));
+  // Step 17: a suspended account logs in, but sees only "Your account is suspended".
+  redirect(account.suspended ? SUSPENDED_PATH : homeFor(account.role));
 }
 
 export async function signup(
@@ -93,8 +94,8 @@ export async function signup(
   const email = text(formData, "email");
   const pw = password(formData);
   // Never trust the role from the browser: only exactly "customer" or "vendor"
-  // (not trimmed, no case changes).
-  const role = parseRole(formData.get("role"));
+  // (not trimmed, no case changes; never "admin").
+  const role = parseSignupRole(formData.get("role"));
   const values = { email, full_name: fullName, phone, role: role ?? undefined };
 
   if (!role) return { error: "Choose how you'll use Klows.", values };

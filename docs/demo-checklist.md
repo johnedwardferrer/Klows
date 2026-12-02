@@ -17,6 +17,8 @@ All demo accounts use the password in `SEED_PASSWORD` (`.env.local`).
       spot on the map", and pin a spot about 1 km from Ate Lorna's store (Malagasang I-C,
       Imus). This works even if the demo room is outside Imus. Don't tap "Use my location"
       during the demo after that, or the GPS spot replaces the pin.
+- [ ] Admin (Step 17): `admin@klows.test` is seeded. If you hid or suspended something while
+      rehearsing, undo it in `/admin` (the report's actions) or run `npm run seed`.
 - [ ] Open the app at least once a week until the demo (Supabase pauses idle free projects
       after 7 days).
 
@@ -127,3 +129,30 @@ A on `customer@klows.test` (pinned spot about 1 km from Ate Lorna), B on `lorna@
         address and "1.0 km from your store · Open map" (opens OpenStreetMap at the pin).
 36. [ ] B: Store tab, "I deliver within 3 km": tap + to 6 km, Save store details. A (still
         5 km away, refresh): Delivery is available again.
+
+## Reports and the admin (Step 17)
+
+Phone A on `lorna@klows.test` (the vendor reports), phone B on `admin@klows.test`. The seed
+already leaves 2 open reports (a store and a review) on real targets, so `/admin` has
+something to show even if the live part fails. Before you start, note Ate Lorna's rating on
+her storefront (e.g. "★ 4.7 (19)") from a customer phone or a screenshot.
+
+37. [ ] B: log in as `admin@klows.test`: "Klows admin" opens on Open (2) with the 2 demo
+        reports, oldest first. Tap one ("View"): the store or the review in full, and the
+        actions.
+38. [ ] A: Dashboard, Reviews card, pick a review, tap "Report", choose "Abusive", write a
+        short note, "Send report": "Thanks, we'll look into it." Report the same review again:
+        "You already reported this."
+39. [ ] B (within 15 seconds, or pull to refresh): Open (3); the new card says
+        "…-star review of Ate Lorna's Homemade Meals", reason Abusive, by Ate Lorna's.
+        Tap View, "Hide review", add a note, "Yes, hide review". The report moves to Done;
+        Log shows "Hid a review" with the note.
+40. [ ] Customer phone (`customer@klows.test` or log A in as one): Ate Lorna's storefront no
+        longer shows that review, and the rating/count changed. A (Lorna): the review is gone
+        from Reviews too.
+41. [ ] B: on the same report, "Show review again" brings it back (the rating goes back too).
+42. [ ] Optional, suspensions: B opens the demo store report (Oven ni Carmi), "Suspend store":
+        the store disappears from the customer's Browse/map, its link says "This store isn't
+        available". "Unsuspend store" brings it back. Suspending an account (e.g. from an order
+        report): that person sees only "Your account is suspended" after login. Unsuspend after
+        the demo, or run `npm run seed`.

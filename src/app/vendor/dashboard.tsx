@@ -27,6 +27,7 @@ export function Dashboard({ reviews, welcome = false }: { reviews: ReviewStats |
       <VendorHeader title="Dashboard" />
       <div className="grid grid-cols-1 gap-4 px-4 pt-4">
         {welcome && <WelcomeCard />}
+        {store.suspended && <SuspendedNotice />}
         <OpenSwitchCard />
 
         <section aria-label="Today" className="grid grid-cols-2 gap-2.5">
@@ -298,6 +299,20 @@ function InsightsCard() {
 
 // Shown once, right after "Set up your store" (Step 13). A store with no food doesn't show
 // to customers (nearby_vendors() leaves it out), so food comes first.
+// Step 17: Klows suspended this store. Customers can't find it or order; orders already
+// placed can still be finished.
+function SuspendedNotice() {
+  return (
+    <section className="rounded-card bg-busy-soft p-4 text-busy-ink" role="alert" data-testid="store-suspended">
+      <h2 className="text-[17px] font-bold">Your store is suspended</h2>
+      <p className="mt-1 text-[14px] leading-snug">
+        Klows suspended your store after a report. Customers can&apos;t see it or place new orders. You can still
+        finish the orders you already have. If you think this is a mistake, contact the Klows team.
+      </p>
+    </section>
+  );
+}
+
 function WelcomeCard() {
   return (
     <section className="rounded-card bg-primary-soft p-4" data-testid="welcome-card">

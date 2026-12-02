@@ -20,7 +20,8 @@
     "test:onboarding": "node --experimental-strip-types --env-file=.env.local scripts/test-onboarding.ts",
     "test:chat": "node --experimental-strip-types --env-file=.env.local scripts/test-chat.ts",
     "test:notifications": "node --experimental-strip-types --env-file=.env.local scripts/test-notifications.ts",
-    "test:delivery": "node --experimental-strip-types --env-file=.env.local scripts/test-delivery.ts"
+    "test:delivery": "node --experimental-strip-types --env-file=.env.local scripts/test-delivery.ts",
+    "test:admin": "node --experimental-strip-types --env-file=.env.local scripts/test-admin.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -15,10 +15,13 @@ export type Review = {
   created_at: string;
   vendor_reply: string | null;
   replied_at: string | null;
+  // Step 17: set when Klows hid the review. Only its writer (and the admin) can still read
+  // it; everyone else never gets the row (RLS).
+  hidden_at: string | null;
 };
 
 export const REVIEW_COLUMNS =
-  "id, order_id, vendor_id, rating, comment, reviewer_name, created_at, vendor_reply, replied_at";
+  "id, order_id, vendor_id, rating, comment, reviewer_name, created_at, vendor_reply, replied_at, hidden_at";
 
 // A store needs this many reviews before its average is shown; fewer = "New".
 export const MIN_REVIEWS = 3;
@@ -88,6 +91,7 @@ export const REVIEW_CODES = [
   "ALREADY_REPLIED",
   "REPLY_REQUIRED",
   "REPLY_TOO_LONG",
+  "ACCOUNT_SUSPENDED",
 ] as const;
 
 // One clear message per submit_review() / reply_to_review() error code.
@@ -111,6 +115,8 @@ export function reviewMessage(code: string | undefined): string {
       return "Write a reply first.";
     case "REPLY_TOO_LONG":
       return `Keep your reply to ${MAX_REVIEW_TEXT} characters.`;
+    case "ACCOUNT_SUSPENDED":
+      return "Your account is suspended, so you can't write reviews or replies.";
     case "NETWORK":
       return "We couldn't reach Klows. Check your connection and try again.";
     default:
@@ -131,12 +137,14 @@ function numericReview(r: Review): Review {
   return { ...r, id: Number(r.id), order_id: Number(r.order_id), rating: Number(r.rating) };
 }
 
-// Every review of one store, newest first.
+// Every visible review of one store, newest first. Hidden reviews are left out even for
+// their writer (RLS lets the writer read their own; the storefront still mustn't show it).
 export async function loadStoreReviews(supabase: SupabaseClient, vendorId: string): Promise<Review[]> {
   const { data, error } = await supabase
     .from("reviews")
     .select(REVIEW_COLUMNS)
     .eq("vendor_id", vendorId)
+    .is("hidden_at", null)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return ((data ?? []) as Review[]).map(numericReview);

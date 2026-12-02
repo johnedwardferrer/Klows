@@ -63,6 +63,7 @@ export type MyStore = {
   orders_today: number; // Klows orders + sales outside Klows today (what counts toward the limit)
   outside_today: number; // sales outside Klows today ("Sold outside Klows" counter)
   delivery_radius_km: number; // Step 16: "I deliver within X km"
+  suspended: boolean; // Step 17: suspended by Klows (customers can't see or order from it)
 };
 
 // --- Statuses and buttons ---
@@ -273,5 +274,6 @@ export async function loadMyStore(supabase: SupabaseClient): Promise<MyStore | n
     orders_today: Number(row.orders_today),
     outside_today: Number(row.outside_today ?? 0),
     delivery_radius_km: Number(row.delivery_radius_km ?? 3),
+    suspended: row.suspended === true,
   };
 }

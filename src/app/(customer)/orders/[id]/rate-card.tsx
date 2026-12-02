@@ -33,8 +33,16 @@ export function RateCard({ order, onSent }: { order: TrackedOrder; onSent: () =>
           storeName={order.vendor_name}
           heading={<span className="font-semibold text-muted">You rated {order.vendor_name}</span>}
         />
-        {!order.review.vendor_reply && (
-          <p className="text-[12.5px] text-muted">Thanks! The store can reply to your review here.</p>
+        {order.review.hidden_at ? (
+          // Step 17: the writer still sees it, so the rate card doesn't come back.
+          <p className="rounded-btn bg-bg px-3 py-2.5 text-[13px] leading-snug text-muted" data-testid="review-hidden">
+            <span className="font-semibold text-ink">Hidden by Klows.</span> After a report, Klows hid this review.
+            Other people can&apos;t see it, and it doesn&apos;t count in the store&apos;s rating.
+          </p>
+        ) : (
+          !order.review.vendor_reply && (
+            <p className="text-[12.5px] text-muted">Thanks! The store can reply to your review here.</p>
+          )
         )}
       </section>
     );

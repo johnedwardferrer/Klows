@@ -63,7 +63,7 @@ export function checkMessage(text: string): string {
   return "";
 }
 
-export const CHAT_CODES = ["ORDER_NOT_FOUND", "EMPTY_MESSAGE", "MESSAGE_TOO_LONG", "CHAT_CLOSED", "TOO_FAST"] as const;
+export const CHAT_CODES = ["ORDER_NOT_FOUND", "EMPTY_MESSAGE", "MESSAGE_TOO_LONG", "CHAT_CLOSED", "TOO_FAST", "ACCOUNT_SUSPENDED"] as const;
 
 export function chatMessage(code: string | undefined): string {
   switch (code) {
@@ -77,6 +77,8 @@ export function chatMessage(code: string | undefined): string {
       return `This chat is closed. Messages can be sent until ${CHAT_OPEN_HOURS} hours after the order ends.`;
     case "TOO_FAST":
       return "You're sending too fast. Wait a second and try again.";
+    case "ACCOUNT_SUSPENDED":
+      return "Your account is suspended, so you can't send messages.";
     default:
       return "We couldn't send your message. Check your connection and try again.";
   }
