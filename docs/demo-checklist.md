@@ -1,7 +1,10 @@
-# Klows — two-phone demo checklist (Milestone 1)
+# Klows — two-phone demo checklist
 
 The demo passes when the whole run below passes **twice in a row**.
 All demo accounts use the password in `SEED_PASSWORD` (`.env.local`).
+Milestone 1 is "Demo run" (steps 1–10); each later section adds one Milestone 2 feature.
+Step-by-step test cases with results: `docs/test-cases.md`. How to use the app:
+`docs/user-guide.md`.
 
 ## Before the demo
 
@@ -163,6 +166,30 @@ her storefront (e.g. "★ 4.7 (19)") from a customer phone or a screenshot.
         available". "Unsuspend store" brings it back. Suspending an account (e.g. from an order
         report): that person sees only "Your account is suspended" after login. Unsuspend after
         the demo, or run `npm run seed`.
+
+## Privacy and account deletion (Step 18)
+
+Use a NEW email each time (e.g. `demo-delete-1@example.com`); never delete a seeded account.
+
+43. [ ] A: Log out, open the landing page: "Privacy Notice" and "Photo credits" links at the
+        bottom. Tap "Privacy Notice": it opens without logging in.
+44. [ ] A: Sign up as a customer. Leave "I agree to the Privacy Notice" unticked: the account
+        isn't made. Tick it, Create account: Home opens.
+45. [ ] A: Account, "Delete my account": the screen lists what is removed and what stays.
+        Enter the password, "Delete my account": "Your account was deleted". Logging in with
+        that email and password no longer works.
+46. [ ] A (`customer@klows.test`) with an order that isn't finished yet: "Delete my account"
+        shows "You have 1 order that isn't finished yet…" and no form.
+
+## Photos and opening hours (Step 19)
+
+47. [ ] A: Home and Ate Lorna's store show real food photos; food without a photo keeps its
+        emoji tile. Account, "Photo credits" lists each photo with its author and licence.
+48. [ ] B (any vendor, e.g. `lorna@klows.test`): Store tab, Opening hours. Set one day to
+        5:00 PM – 6:00 AM (remove the next day's hours first if they overlap): no red error;
+        under the row "Closes 6 AM on Tuesday"; the next day says "Until 6 AM (from Monday)".
+        Save hours, reload: still one row. Put her hours back (10 AM–7 PM) afterwards, or run
+        `npm run seed`.
 
 ## Where the stores are (CvSU Imus demo)
 

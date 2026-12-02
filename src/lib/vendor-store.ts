@@ -280,10 +280,63 @@ export function hoursProblems(ranges: HoursRange[]): Partial<Record<number, Hour
   return problems;
 }
 
+// --- Overnight hours (e.g. 5:00 PM – 6:00 AM) ---
+// The database keeps only same-day ranges (opens < closes). The hours editor lets a vendor
+// type one overnight range and saves it as two: that day until 23:59 and the next day from
+// 00:00 (how the seeded night stores are stored). Loading joins such pairs back into one row.
+
+export const END_OF_DAY = "23:59";
+const START_OF_DAY = "00:00";
+
+export function isOvernight(r: HoursRange): boolean {
+  return TIME.test(r.opens) && TIME.test(r.closes) && shortTime(r.closes) < shortTime(r.opens);
+}
+
+// Editor rows -> what set_my_hours() stores. Closing at 00:00 means "until midnight" (23:59).
+export function splitOvernight(rows: HoursRange[]): HoursRange[] {
+  return rows.flatMap((r) => {
+    if (!isOvernight(r)) return [r];
+    const evening = { ...r, closes: END_OF_DAY };
+    if (shortTime(r.closes) === START_OF_DAY) return [evening];
+    return [evening, { day_of_week: (r.day_of_week + 1) % 7, opens: START_OF_DAY, closes: r.closes }];
+  });
+}
+
+// Stored ranges -> editor rows: a range ending 23:59 and a next-day range from 00:00 that
+// closes before the first one opens become one overnight row. splitOvernight() undoes it.
+export function joinOvernight(ranges: HoursRange[]): HoursRange[] {
+  const used = new Set<number>();
+  const partner = new Map<number, number>();
+  ranges.forEach((r, i) => {
+    if (shortTime(r.closes) !== END_OF_DAY || !TIME.test(r.opens)) return;
+    const next = (r.day_of_week + 1) % 7;
+    const j = ranges.findIndex(
+      (m, k) =>
+        k !== i &&
+        !used.has(k) &&
+        !partner.has(k) &&
+        m.day_of_week === next &&
+        shortTime(m.opens) === START_OF_DAY &&
+        TIME.test(m.closes) &&
+        shortTime(m.closes) > START_OF_DAY &&
+        shortTime(m.closes) < shortTime(r.opens),
+    );
+    if (j !== -1 && !used.has(i)) {
+      partner.set(i, j);
+      used.add(j);
+    }
+  });
+  return ranges.flatMap((r, i) => {
+    if (used.has(i)) return [];
+    const j = partner.get(i);
+    return j === undefined ? [r] : [{ ...r, closes: ranges[j].closes }];
+  });
+}
+
 export function hoursMessage(code: string | undefined): string {
   switch (code) {
     case "INVALID_HOURS":
-      return "Each opening time must be earlier than its closing time.";
+      return "Enter an opening and a closing time, and make them different.";
     case "OVERLAPPING_HOURS":
       return "Two time ranges on the same day overlap. Change one of them.";
     case "TOO_MANY_RANGES":

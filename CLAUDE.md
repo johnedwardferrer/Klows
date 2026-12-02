@@ -182,7 +182,7 @@ Clean UI like a normal food ordering app; nothing fancy.
   are sent to their home). A suspended account (Step 17, `profiles.suspended_at`) is sent to
   `/suspended` ("Your account is suspended", Log out) from every page, and `requireRole()`
   sends it there too. Step 18: `/privacy` (the Privacy Notice) is open to everyone, logged
-  in or not, suspended or not. An account whose `profiles.privacy_version` isn't the
+  in or not, suspended or not; Step 19: so is `/credits` (Photo credits, `CREDITS_PATH`). An account whose `profiles.privacy_version` isn't the
   current `PRIVACY_VERSION` (`src/lib/privacy.ts`) is sent to `/consent` ("Review and
   accept the Privacy Notice", tick + "Accept and continue", Log out) from every other page
   (suspension wins), by `proxy.ts`, `requireRole()` and the login action.
@@ -339,7 +339,11 @@ Clean UI like a normal food ordering app; nothing fancy.
 ### Database as built (Step 2)
 
 - `orders.id` is a bigint starting at 1001 and is the order number shown to people.
-- One store per vendor account (`vendors.owner_id` is unique). No overnight hours (opens < closes).
+- One store per vendor account (`vendors.owner_id` is unique). No overnight hours in the
+  database (opens < closes). The hours editor (`HoursEditor`) still lets a vendor type one
+  overnight row (5:00 PM – 6:00 AM, "Closes 6 AM on Tuesday"): `splitOvernight()` saves it as
+  that day until 23:59 + the next day from 00:00 (closing at 00:00 = until 23:59), and
+  `joinOvernight()` shows such pairs as one row again (`src/lib/vendor-store.ts`).
 - Hidden columns (column grants): `vendors.deleted_at`, `orders.anonymized_at` (Step 18), `vendors.location`, `vendors.pickup_address`,
   `vendors.suspended_at`, `vendors.public_location`, `orders.delivery_address`, `reviews.customer_id`,
   `reports.admin_note`, `reports.resolved_by`. **Never `select('*')` on `vendors`,
@@ -828,11 +832,25 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 ## Demo data
 
 - The live two-phone demo steps are in `docs/demo-checklist.md` (it must pass twice in a row).
+  Test cases with results: `docs/test-cases.md`; user guide: `docs/user-guide.md`.
 
 - `seed/klows-seed.json`: 32 vendors, 166 products, 10 customers, categories, default location.
   All made up; every seeded store gets `is_demo` (the "Demo store" label), and the landing
   page says "Stores shown are made-up examples for demonstration."
   One vendor is closed (Oven ni Carmi) and one product is unavailable.
+- **Photos (Step 19)**: 127 products have `"photo": "<file>.jpg"`, one of 87 photos in
+  `seed/photos/` (640 px JPEG, ~4 MB in all), all from Wikimedia Commons under public domain,
+  CC0, CC BY or CC BY-SA only (no NC/ND), each picked by hand: the same dish, no faces, logos,
+  store names, text or watermarks, approved by the user on a contact sheet. The other 39
+  products keep the emoji tile. Credits: `seed/photos/credits.json` (file, title, author,
+  licence, link, source; also read by `src/lib/photo-credits.ts`) and `seed/photos/CREDITS.md`
+  (resized CC BY-SA photos stay CC BY-SA; how to swap in our own photo: `"license": "Own
+  photo"`); the seed refuses a photo with no file, no credits entry or no CREDITS.md row.
+  The seed uploads ONE file per product (`<vendor user id>/seed-<n>-<photo>`, the vendor's own
+  folder, which cleanup already removes), so replacing one product's photo in the app never
+  deletes another's. `/credits` ("Photo credits", linked next to "Privacy Notice" on the
+  landing page and both Account pages) lists every photo with the dishes it shows, author,
+  licence and the original; it says the photos show the dish, not food from the demo stores.
   27 products have `options` (Step 10b): Ate Lorna's rice meals and JM's silogs (Rice, Add-ons:
   Extra rice, Extra egg), Ate Joy's drinks, the Pares and night Tapsilog, the night Iced Barako
   Latte, and a daytime **Iced Coffee** (Ate Joy's Snack Corner, v11: Size, Sugar level, Add-ons
@@ -937,8 +955,11 @@ One step per session, in this order. The full prompts are in `docs/prompts.md`.
   (password, blocked by active orders, server only): personal details removed, past orders
   kept as "Deleted user", review stars kept without comments, "Message removed", a vendor's
   store off the map with its photos deleted, then the login deleted.
-- **Step 19 — Photos, test cases, user guide** (always last): real product photos in the seed,
-  `docs/test-cases.md`, `docs/user-guide.md`, updated demo checklist.
+- **Step 19 — Photos, test cases, user guide** (done): 127 seeded products with free-licence
+  photos and `/credits`; `docs/test-cases.md` (47 cases; the Desktop column from a scripted
+  Chrome run at 1280 px on throwaway accounts, the Android column filled in by hand on a real
+  phone); `docs/user-guide.md` (customers, vendors, admin; screenshots at 360 px in
+  `docs/user-guide/`); demo checklist sections for Steps 18–19; overnight hours in the editor.
 - **Step 20 — Account safety** (optional, after Step 19 and 15b): CAPTCHA, email confirmation,
   order limits.
 - **Possible later step (not in scope now) — Pre-orders (order now for later today)**: let a

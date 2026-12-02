@@ -1,0 +1,105 @@
+# Klows — test cases
+
+One test case per feature. Each has steps, the expected result, and a Pass/Fail result with
+the date for each browser:
+
+- **Android**: Chrome on a real Android phone, on the Vercel link. Fill in by hand (Pass or
+  Fail and the date) while doing the run; write what went wrong under "Notes".
+- **Desktop**: Chrome on a computer (1280 × 800). Run 2026-12-03 by a scripted Chrome
+  (headless, DevTools protocol) against a production build (`next start`), which taps through
+  each case and checks the result on screen and in the database. It used its own
+  throwaway accounts and a throwaway store (`@klows-guidetest.test`, deleted afterwards);
+  the seeded demo accounts were only browsed (`customer@`, `lorna@`), never changed.
+  The same run at phone size (360 px) made the screenshots in `docs/user-guide.md`.
+
+The database rules behind these screens also have their own automated tests
+(`npm run test:*`, see CLAUDE.md).
+
+## Account and access
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-01 | Landing page | Open Klows logged out. | Sign up and Log in buttons; "Stores shown are made-up examples"; Privacy Notice and Photo credits links. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-02 | Sign up needs consent | Sign up as a customer; try without ticking "I agree to the Privacy Notice", then tick it and Create account. | Without the tick the form isn't sent. With it, Home opens; the consent time and version are saved. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-03 | Log in by role | Log in as a customer, a vendor and the admin. | Customer → Home, vendor → Dashboard, admin → Klows admin. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-04 | Pages for other roles are blocked | As a customer, open /vendor and /admin. | Sent back to Home. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-05 | Edit account details | Account → change the mobile number → Save details. | The new number is saved. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-06 | Change password | Account → Change password with a wrong current password, then the right one. | Wrong one: "Your current password is wrong." Right one: the new password works and this phone stays logged in. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-46 | Unknown page | Open /no-such-page-here logged out, then logged in. | Logged out: the login page. Logged in: "We couldn't find that page" with a way back. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+
+## Finding food (customer)
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-07 | Home | Log in as a customer, open Home. | Location label ("CvSU Imus" by default), store lists incl. "Nearest to you"; no sideways scrolling. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-08 | Use my location (GPS) | Tap "Use my location", allow location. | The label says "Your current location" with a GPS tag; lists use that spot. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-09 | Search | Browse → search "adobo" (Food). | Matching food is listed. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-10 | Distance filter | Browse → Filters → Distance 1 km, then 20 km. | 1 km shows fewer stores than 20 km. The filter sheet opens and closes. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-11 | Budget ("Spend up to") | Browse → Food → Spend up to ₱100. | Only food at ₱100 or less; a "₱100" chip shows. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-12 | Map | Browse → Map, distance 5 km. | Store markers and the distance circle around you. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-13 | Storefront | Open Ate Lorna's store. | Status, rating, menu with "Best seller" tags, Reviews section. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-14 | Order for a later time | Checkout → When do you want it? → Change → pick a time later today → Place order. | The order is saved with that time; customer and vendor both see "For …". | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+
+## Ordering (customer)
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-15 | Product options | Open Iced Coffee → Size Large (+₱20), Add-ons Extra shot (+₱25) → Add to cart. | Size starts on Regular; the price goes ₱60 → ₱105; the item is added with its options. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-16 | One store per cart | With food from one store in the cart, tap + at another store. | "Start a new cart?"; Keep my cart keeps the first store's food. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-17 | Cart and checkout | Add 2 × Chicken Adobo (₱95) + the Iced Coffee → Cart → Checkout → Pickup → Place order. | Cart shows the options and ₱295; Place order gives an order number and opens the order. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-18 | Delivery area | Pin a spot 11 km from a store that delivers within 3 km → Checkout. | Seller delivery is greyed out: "Doesn't deliver to your location…". Back inside the area it can be chosen. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-19 | Live order status | Keep the order open while the vendor taps Accept. | "Accepted" appears without reloading; the pickup address shows. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-20 | Cancel while waiting | On a waiting (pending) order tap Cancel order and confirm. | The order is cancelled. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-21 | Rate an order | On a completed order: 5 stars, a comment, Send review. | "Your review" shows; the review is on the storefront. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-22 | Favorites | Tap the heart on a store → Account → Favorites. | The heart fills; the store is in Favorites. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-23 | Order chat | Customer sends a message; vendor answers. | Each side gets the other's message live; "Seen" under the read message. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-24 | Notifications | After the vendor accepts, open the bell → Mark all as read. | "… accepted your order." is listed; no unread count afterwards. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+
+## Vendor
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-25 | Set up your store | Log in as a vendor with no store. | "Set up your store" opens (no tabs). | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-26 | New order arrives | Customer places an order while the vendor's Dashboard is open. | The order shows on the Dashboard and in Orders. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-27 | Accept and finish an order | Accept order → Start preparing → Ready for pickup → Mark as completed. | Customer phone hidden before Accept and shown after; the order ends completed. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-28 | Decline with a reason | Decline order → No capacity left → Decline order. | The order is declined; the customer sees the reason. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-29 | Products and options editor | Products → open Iced Coffee. | The product list and the Options card (Size, Large) show. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-30 | Taking orders switch | Store tab → turn Taking orders off, then on. | Off: the storefront says closed. On again: it can take orders. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-31 | Overnight opening hours | Store tab → remove Tuesday's hours, set Monday 5:00 PM – 6:00 AM → Save hours → reload. | No red error; "Closes 6 AM on Tuesday"; Tuesday says "Until 6 AM (from Monday)"; saved as Mon 17:00–23:59 + Tue 00:00–06:00; after a reload still one row. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-32 | Sold outside Klows | Dashboard → + on Sold outside Klows. | The count becomes 1. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-33 | Reply to a review | Dashboard → Reviews → Reply → Send reply. | The reply shows under the review; "Needs reply" is 0. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-34 | Insights | Ate Lorna → Dashboard → Insights. | Sales (today / 7 / 30 days), orders per day, top items, busiest hours. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-35 | New order sound switch | Store tab → New order sound off → reload → on. | On by default; stays off after a reload (saved on this phone). | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+
+## Reports and admin
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-36 | Report a store | Storefront → Report this store → Spam → Send report; then again. | "Thanks, we'll look into it."; the second time: already reported. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-37 | Admin sees reports | Log in as the admin. | Klows admin opens; the new report is listed. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-38 | Suspend a store | Open the report → Suspend store → confirm; then Unsuspend store. | Suspended: "This store isn't available". Unsuspended: the store is back. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-39 | Hide a review | Vendor reports a review (Abusive); admin → Hide review → confirm. | The review is gone from the storefront; its writer sees "Hidden by Klows". | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-40 | Suspend an account | Vendor reports an order (No-show); admin → Suspend the customer's account. | The customer sees only "Your account is suspended" on every page. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+
+## Privacy and photos
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-41 | Privacy Notice | Open /privacy logged out. | The notice and the contact (klows.thesis@gmail.com) show. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-42 | Consent screen | Log in with an account that never accepted the notice. | "Review and accept the Privacy Notice"; after Accept and continue, Home opens. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-43 | Delete blocked by an active order | With an unfinished order, Account → Delete my account. | "You have 1 order that isn't finished yet…" and no form. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-44 | Delete my account | A new account with no orders → Delete my account → password → Delete my account; then log in again. | "Your account was deleted"; the old login no longer works. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-45 | Photos and credits | Open a storefront and /credits. | Product photos show; /credits lists each photo with its author and licence. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-47 | No page errors | Every screen above. | No crash or script error on any page; no sideways scrolling at 360 px (phone). | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+
+## Notes
+
+- Desktop: every case passed on 2026-12-03 (the run above). Earlier runs that night, and what
+  they showed:
+  - TC-14 at 11:58 PM: "No more times today. Choose ASAP." The picker only offers times later
+    the same day (every 15 minutes), so after 11:45 PM there are none. Expected; run TC-14
+    before 11:45 PM.
+  - One run: TC-27 (and the cases after it that needed that order) failed because requests from
+    the test PC to Supabase timed out (the app server's 10-second limit). The order page showed
+    "We couldn't load this order" with "Try again", as designed. The next run passed.
+- Android:

@@ -4,6 +4,9 @@
 // daily order limits are untouched) with reviews and vendor replies, spread over all seeded
 // customers. The same orders come back on every run (fixed random seed; dates count back
 // from today). Step 12 reuses them.
+// Step 19: a product with a "photo" gets that file from seed/photos/, uploaded to its vendor's
+// own product-photos folder. Every photo needs credits (seed/photos/credits.json and a row in
+// CREDITS.md; the app shows them at /credits).
 //
 // Cleanup is limited to the exact login emails listed in the seed file (all @klows.test).
 // Deleting those auth users removes their profile, store, hours, products and orders through
@@ -12,7 +15,7 @@
 //
 // Uses SUPABASE_SECRET_KEY (admin API, bypasses RLS) — scripts only, never app code.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { PRIVACY_VERSION } from "../src/lib/privacy.ts";
 
@@ -88,6 +91,7 @@ type SeedProduct = {
   is_available: boolean;
   popular: boolean;
   options?: SeedOptionGroup[];
+  photo?: string; // Step 19: a file in seed/photos/
 };
 // Step 17: the admin account. Its role is set here with the secret key, never at sign-up.
 type SeedAdmin = { login_email: string; full_name: string };
@@ -101,6 +105,24 @@ type SeedFile = {
 
 const seedPath = new URL("../seed/klows-seed.json", import.meta.url);
 const seed = JSON.parse(readFileSync(seedPath, "utf8")) as SeedFile;
+
+// Step 19: product photos and their credits (the same credits.json feeds the /credits page).
+type PhotoCredit = { file: string; title: string; author: string; license: string };
+const photosDir = new URL("../seed/photos/", import.meta.url);
+const photoCredits = JSON.parse(readFileSync(new URL("credits.json", photosDir), "utf8")) as PhotoCredit[];
+const creditsMd = readFileSync(new URL("CREDITS.md", photosDir), "utf8");
+
+function photoProblems(product: SeedProduct): string[] {
+  const file = product.photo;
+  if (file === undefined) return [];
+  if (!/^[a-z0-9][a-z0-9-]*\.jpg$/.test(file)) return [`photo "${file}" of "${product.name}" must be a lowercase .jpg name`];
+  const problems: string[] = [];
+  if (!existsSync(new URL(file, photosDir))) problems.push(`photo "${file}" of "${product.name}" is not in seed/photos/`);
+  const credit = photoCredits.find((c) => c.file === file);
+  if (!credit?.author || !credit.license) problems.push(`photo "${file}" has no author/licence in seed/photos/credits.json`);
+  if (!creditsMd.includes("`" + file + "`")) problems.push(`photo "${file}" has no row in seed/photos/CREDITS.md`);
+  return problems;
+}
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -131,6 +153,7 @@ function validateSeed(data: SeedFile): Set<string> {
     const key = `${product.vendor_key}|${product.name}`;
     if (productKeys.has(key)) problems.push(`product "${product.name}" is listed twice for ${product.vendor_key}`);
     productKeys.add(key);
+    problems.push(...photoProblems(product));
     for (const g of product.options ?? []) {
       if (!g.options?.length) problems.push(`option group "${g.name}" of "${product.name}" has no options`);
       if (g.kind === "many" && !(g.max_choices && g.max_choices >= 1 && g.max_choices <= g.options.length)) {
@@ -746,12 +769,32 @@ async function main() {
     );
   }
 
+  console.log("Uploading product photos...");
+  // One file per product (seed-<n>-<photo>) in the vendor's own folder, where the app keeps a
+  // vendor's uploads: replacing or removing one product's photo deletes only that file.
+  const ownerByVendorKey = new Map(seed.vendors.map((v, i) => [v.key, ownerIds[i]]));
+  const photoUrls = new Map<number, string>();
+  for (const [n, p] of seed.products.entries()) {
+    if (!p.photo) continue;
+    const path = `${ownerByVendorKey.get(p.vendor_key)}/seed-${n + 1}-${p.photo}`;
+    const body = readFileSync(new URL(p.photo, photosDir));
+    let error: { message: string } | null = null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      // upsert: a retried upload just writes the same file again.
+      ({ error } = await admin.storage.from(BUCKET).upload(path, body, { contentType: "image/jpeg", upsert: true }));
+      if (!error) break;
+    }
+    if (error) throw new Error(`upload photo ${p.photo} for ${p.name}: ${error.message}`);
+    photoUrls.set(n, admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+  }
+  console.log(`  uploaded ${photoUrls.size} photos`);
+
   console.log("Creating products...");
   const productRows = must(
     await admin
       .from("products")
       .insert(
-        seed.products.map((p) => ({
+        seed.products.map((p, n) => ({
           vendor_id: vendorIdByKey.get(p.vendor_key)!,
           name: p.name,
           description: p.description,
@@ -760,6 +803,7 @@ async function main() {
           emoji: p.emoji,
           is_available: p.is_available,
           popular: p.popular,
+          photo_url: photoUrls.get(n) ?? null,
         })),
       )
       .select("id, vendor_id, name"),
@@ -827,6 +871,7 @@ async function main() {
     hours: (await admin.from("operating_hours").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
     products: (await admin.from("products").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
     unavailable: (await admin.from("products").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds).eq("is_available", false)).count,
+    photos: (await admin.from("products").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds).not("photo_url", "is", null)).count,
     groups: (await admin.from("option_groups").select("id", { count: "exact", head: true }).in("product_id", productRows.map((r) => r.id))).count,
     options: (await admin.from("options").select("id, option_groups!inner(product_id)", { count: "exact", head: true }).in("option_groups.product_id", productRows.map((r) => r.id))).count,
     orders: (await admin.from("orders").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
@@ -845,6 +890,7 @@ async function main() {
     hours: seed.vendors.reduce((n, v) => n + v.operating_hours.length, 0),
     products: seed.products.length,
     unavailable: seed.products.filter((p) => !p.is_available).length,
+    photos: seed.products.filter((p) => p.photo).length,
     groups: seed.products.reduce((n, p) => n + (p.options?.length ?? 0), 0),
     options: seed.products.reduce((n, p) => n + (p.options ?? []).reduce((m, g) => m + g.options.length, 0), 0),
     orders: past.orders,

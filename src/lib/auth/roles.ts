@@ -43,6 +43,8 @@ export const SUSPENDED_PATH = "/suspended";
 // the Privacy Notice" screen for an account that hasn't agreed to the current version.
 export const PRIVACY_PATH = "/privacy";
 export const CONSENT_PATH = "/consent";
+// Step 19: photo credits for the seeded food photos; open to everyone like the Privacy Notice.
+export const CREDITS_PATH = "/credits";
 
 const PUBLIC_PATHS = new Set(["/", "/login", "/signup"]);
 
@@ -54,7 +56,7 @@ function under(pathname: string, base: string) {
 
 export function areaFor(pathname: string): Area {
   if (PUBLIC_PATHS.has(pathname)) return "public";
-  if (pathname === PRIVACY_PATH) return "open";
+  if (pathname === PRIVACY_PATH || pathname === CREDITS_PATH) return "open";
   if (pathname === SUSPENDED_PATH) return "suspended";
   if (pathname === CONSENT_PATH) return "consent";
   if (under(pathname, "/vendor")) return "vendor";

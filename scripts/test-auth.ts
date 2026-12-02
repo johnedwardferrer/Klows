@@ -84,6 +84,15 @@ function unitTests() {
     ["/privacy", adminV, null],
     ["/privacy", suspendedC, null],
     ["/privacy", consentC, null],
+    // Step 19: photo credits, open to everyone like the Privacy Notice.
+    ["/credits", anon, null],
+    ["/credits", unknown, null],
+    ["/credits", customer, null],
+    ["/credits", vendor, null],
+    ["/credits", adminV, null],
+    ["/credits", suspendedC, null],
+    ["/credits", consentC, null],
+    ["/credits/x", customer, null], // only the page itself is open; this is a customer URL (404)
     ["/home", consentC, "/consent"],
     ["/orders/1001", consentC, "/consent"],
     ["/account/delete", consentC, "/consent"],
@@ -188,7 +197,7 @@ function unitTests() {
   }
 
   // No redirect loops: following redirects always ends within 1 hop.
-  const paths = ["/", "/login", "/signup", "/home", "/browse", "/vendor", "/vendor/orders", "/admin", "/suspended", "/privacy", "/consent"];
+  const paths = ["/", "/login", "/signup", "/home", "/browse", "/vendor", "/vendor/orders", "/admin", "/suspended", "/privacy", "/credits", "/consent"];
   let loops = 0;
   for (const viewer of [anon, unknown, customer, vendor, adminV, suspendedC, suspendedV, consentC, consentV, consentA, consentS]) {
     for (const start of paths) {
@@ -426,12 +435,15 @@ async function integrationTests() {
 
     console.log("\nlogged out");
     const anon = new Jar();
-    for (const p of ["/", "/login", "/signup", "/privacy"]) await expectRedirect("anon", p, anon, null);
+    for (const p of ["/", "/login", "/signup", "/privacy", "/credits"]) await expectRedirect("anon", p, anon, null);
     {
       const page = await request("/privacy", anon);
       check("/privacy shows the notice with the contact", text(page).includes("Privacy Notice") && text(page).includes("klows.thesis@gmail.com") && text(page).includes("10173"));
       const landing = await request("/", anon);
       check("landing page links to /privacy", landing.body.includes('href="/privacy"'));
+      check("landing page links to /credits", landing.body.includes('href="/credits"'));
+      const credits = await request("/credits", anon);
+      check("/credits lists the photo credits", text(credits).includes("Photo credits") && text(credits).includes("Wikimedia Commons") && text(credits).includes("CC BY-SA 4.0") && credits.body.includes("commons.wikimedia.org/wiki/File:"));
       const signup = await request("/signup", anon);
       const box = signup.body.match(/<input[^>]*name="privacy"[^>]*>/)?.[0] ?? "";
       check("sign-up has the unticked, required Privacy Notice checkbox", box.includes('type="checkbox"') && box.includes("required") && !box.includes("checked") && signup.body.includes('href="/privacy"'), box);
@@ -453,12 +465,12 @@ async function integrationTests() {
     console.log("\ncustomer");
     const c = await login(customer.email);
     check("customer login -> /home", c.r.status === 303 && c.r.location === "/home", `${c.r.status} ${c.r.location}`);
-    for (const p of ["/home", "/browse", "/browse?view=map", "/cart", "/orders", "/account", "/account/delete", "/privacy"]) {
+    for (const p of ["/home", "/browse", "/browse?view=map", "/cart", "/orders", "/account", "/account/delete", "/privacy", "/credits"]) {
       await expectRedirect("customer", p, c.jar, null);
     }
     {
       const page = await request("/account", c.jar);
-      check("customer Account links to /privacy and Delete my account", page.body.includes('href="/privacy"') && page.body.includes('href="/account/delete"'));
+      check("customer Account links to /privacy, /credits and Delete my account", page.body.includes('href="/privacy"') && page.body.includes('href="/credits"') && page.body.includes('href="/account/delete"'));
       await expectRedirect("customer (agreed)", "/consent", c.jar, "/home");
     }
     for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store", "/login", "/signup", "/"]) {
@@ -468,7 +480,7 @@ async function integrationTests() {
     console.log("\nvendor");
     const v = await login(vendor.email);
     check("vendor login -> /vendor", v.r.status === 303 && v.r.location === "/vendor", `${v.r.status} ${v.r.location}`);
-    for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store", "/vendor/account/delete", "/privacy"]) {
+    for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store", "/vendor/account/delete", "/privacy", "/credits"]) {
       await expectRedirect("vendor", p, v.jar, null);
     }
     for (const p of ["/home", "/browse", "/store/x", "/product/x", "/account", "/login", "/"]) {

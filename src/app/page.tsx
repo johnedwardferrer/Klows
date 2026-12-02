@@ -78,9 +78,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <footer className="mt-auto px-5 pt-10 pb-8 text-center text-sm text-muted">
         <p>Stores shown are made-up examples for demonstration.</p>
         <p className="mt-1">Cash only · Imus, Cavite</p>
-        <p className="mt-1">
+        <p className="mt-1 flex justify-center gap-5">
           <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold text-primary underline">
             Privacy Notice
+          </Link>
+          <Link href="/credits" className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+            Photo credits
           </Link>
         </p>
       </footer>

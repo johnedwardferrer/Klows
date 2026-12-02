@@ -42,7 +42,10 @@ import {
   checkStore,
   hoursMessage,
   hoursProblems,
+  isOvernight,
+  joinOvernight,
   ownPhotoPath,
+  splitOvernight,
   parseMoney,
   photoFileProblem,
   photoUrlFor,
@@ -235,6 +238,24 @@ function unitTests() {
   check("more than 4 ranges a day is caught", hoursProblems([0, 1, 2, 3, 4].map((i) => h(4, `0${i}:00`, `0${i}:30`)))[4] === "TOO_MANY_RANGES");
   check("an empty time is caught", hoursProblems([h(5, "", "10:00")])[5] === "INVALID_HOURS");
   check("hours messages are plain", hoursMessage("OVERLAPPING_HOURS").includes("overlap"));
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  check("5 PM – 6 AM Monday is saved as Mon 17:00–23:59 + Tue 00:00–06:00", same(splitOvernight([h(1, "17:00", "06:00")]), [h(1, "17:00", "23:59"), h(2, "00:00", "06:00")]));
+  check("Saturday night runs into Sunday morning", same(splitOvernight([h(6, "18:00", "02:00")]), [h(6, "18:00", "23:59"), h(0, "00:00", "02:00")]));
+  check("closing at 00:00 means until midnight (one range)", same(splitOvernight([h(3, "17:00", "00:00")]), [h(3, "17:00", "23:59")]));
+  check("same-day and empty ranges are left alone", same(splitOvernight([h(1, "08:00", "12:00"), h(2, "", "10:00")]), [h(1, "08:00", "12:00"), h(2, "", "10:00")]));
+  check("split overnight hours pass the hours check", Object.keys(hoursProblems(splitOvernight([h(1, "17:00", "06:00"), h(2, "17:00", "06:00")]))).length === 0);
+  check("an overnight morning that overlaps the next day's hours is caught", hoursProblems(splitOvernight([h(1, "17:00", "06:00"), h(2, "05:00", "09:00")]))[2] === "OVERLAPPING_HOURS");
+  check("stored pairs load back as one overnight row", same(joinOvernight([h(1, "17:00", "23:59"), h(2, "00:00", "06:00")]), [h(1, "17:00", "06:00")]));
+  const night = [0, 1, 2, 3, 4, 5, 6].flatMap((d) => [h(d, "18:00", "23:59"), h(d, "00:00", "05:00")]);
+  check("a seeded-style night week joins into 7 rows and splits back to the same hours", (() => {
+    const rows = joinOvernight(night);
+    const back = splitOvernight(rows);
+    const key = (l: { day_of_week: number; opens: string; closes: string }[]) => l.map((r) => `${r.day_of_week} ${r.opens} ${r.closes}`).sort().join("|");
+    return rows.length === 7 && key(back) === key(night);
+  })());
+  check("all-day ranges on two days are not joined", same(joinOvernight([h(1, "00:00", "23:59"), h(2, "00:00", "23:59")]), [h(1, "00:00", "23:59"), h(2, "00:00", "23:59")]));
+  check("a midnight–morning range alone stays as it is", same(joinOvernight([h(2, "00:00", "06:00")]), [h(2, "00:00", "06:00")]));
+  check("isOvernight ignores empty times", !isOvernight(h(1, "17:00", "")) && isOvernight(h(1, "17:00", "06:00")));
 }
 
 // ---------------------------------------------------------------------------

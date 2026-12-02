@@ -319,7 +319,7 @@ function target(d: Detail): { view: React.ReactNode; options: AdminOption[] } {
             </Row>
             <Row label="Products">{s.products}</Row>
             <Row label="Rating">
-              {s.rating_count ? `${Number(s.rating_avg).toFixed(1)} from ${s.rating_count} reviews` : "No reviews"}
+              {s.rating_count ? `${Number(s.rating_avg).toFixed(1)} from ${s.rating_count} ${s.rating_count === 1 ? "review" : "reviews"}` : "No reviews"}
             </Row>
             <Row label="On Klows since">{formatDateTime(s.created_at, s.timezone)}</Row>
           </dl>
