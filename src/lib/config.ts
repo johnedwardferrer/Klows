@@ -2,11 +2,12 @@
 // are read ONLY here (CLAUDE.md "Environment variables"). They must be written out in full
 // (process.env.NEXT_PUBLIC_...) so Next.js can inline them into the browser bundle.
 
-// Imus demo location, used when the variables are empty or invalid.
+// Demo location (the CvSU Imus campus, Palico IV, Imus), used when the variables are empty
+// or invalid.
 const DEMO_LOCATION = {
-  lat: 14.3894,
-  lng: 120.9289,
-  label: "Malagasang I-C, Imus (demo location)",
+  lat: 14.4286,
+  lng: 120.9472,
+  label: "CvSU Imus",
 };
 
 function parseCoord(value: string | undefined, max: number): number | null {

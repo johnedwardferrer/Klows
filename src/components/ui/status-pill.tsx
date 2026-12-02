@@ -23,6 +23,11 @@ export function Pill({ tone, children }: { tone: PillTone; children: React.React
   );
 }
 
+// On a made-up seeded store (vendors.is_demo): store cards and the storefront.
+export function DemoTag() {
+  return <Pill tone="neutral">Demo store</Pill>;
+}
+
 const STATUS_TONE: Record<VendorStatus, PillTone> = {
   open: "open",
   full: "busy",

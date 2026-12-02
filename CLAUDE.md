@@ -50,7 +50,7 @@ Clean UI like a normal food ordering app; nothing fancy.
   supabase-js returns a dropped request as `{ error }` (it doesn't throw), so never ignore
   a result.
 - `npm run test:browse` — runs `scripts/test-browse.ts`: unit tests for the Browse filter rules
-  (`src/lib/browse-filters.ts`), then `nearby_vendors` at 1/3/5/10 km and the budget rules on
+  (`src/lib/browse-filters.ts`), then `nearby_vendors` at 1/3/5/10/20 km and the budget rules on
   throwaway stores placed in the ocean far from the demo stores (`@klows-browsetest.test`),
   deleted afterwards even on failure. Run it after any Browse, search or filter change.
 - `npm run test:serve` — runs `scripts/test-serve.ts`: unit tests for the "Can serve you" rules
@@ -119,7 +119,10 @@ Clean UI like a normal food ordering app; nothing fancy.
   `delivery_check()`, `place_order()` with the delivery spot (LOCATION_REQUIRED for no spot
   or the default location, OUTSIDE_DELIVERY_AREA, pickup needs none), the hidden
   `delivery_location` (the vendor sees it only after accepting), changing the radius (owner
-  only, 1–10) and `create_my_store()` with a radius, on its own throwaway stores
+  only, 1–10), `create_my_store()` with a radius, the store's public point (100–200 m from
+  the pin; distance, radius, `delivery_check()` and `place_order()` use it; nobody reads or
+  writes it; a new one when the pin moves) and `is_demo` (a user's own insert can't set it),
+  on its own throwaway stores
   (`@klows-deliverytest.test`), deleted afterwards even on failure. Run it after any change to
   favorites, the delivery area, checkout's delivery spot or `place_order()`.
 - `npm run test:admin` — runs `scripts/test-admin.ts`: unit tests for the report rules
@@ -307,15 +310,29 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `orders.id` is a bigint starting at 1001 and is the order number shown to people.
 - One store per vendor account (`vendors.owner_id` is unique). No overnight hours (opens < closes).
 - Hidden columns (column grants): `vendors.location`, `vendors.pickup_address`,
-  `vendors.suspended_at`, `orders.delivery_address`, `reviews.customer_id`,
+  `vendors.suspended_at`, `vendors.public_location`, `orders.delivery_address`, `reviews.customer_id`,
   `reports.admin_note`, `reports.resolved_by`. **Never `select('*')` on `vendors`,
   `orders`, `reviews` or `reports`** — list columns.
   Read the hidden data only through these functions (all require login):
   - `nearby_vendors(lat, lng, radius_m)` and `get_vendor(p_vendor_id)` — public store info with
-    `open_now`, `full_today`, `approx_lat`/`approx_lng` (rounded to ~100 m), and (Step 11)
+    `open_now`, `full_today`, `approx_lat`/`approx_lng` (the public point rounded to ~100 m), and (Step 11)
     `rating_avg` (1 decimal, null with no reviews) and `rating_count`, and (Step 16)
-    `delivery_radius_km`; `nearby_vendors()` also returns `delivers_here` (the store delivers
+    `delivery_radius_km`, and `is_demo`; `nearby_vendors()` also returns `delivers_here` (the store delivers
     and the given spot is inside its area; false when it doesn't deliver)
+  - **The store's public point** (`vendors.public_location`, CvSU demo fix): the pin moved
+    100–200 m in a random direction, picked by a trigger (`private.vendors_place_and_demo`)
+    on insert and whenever `location` changes; nobody can read or write it. EVERYTHING a
+    customer can ask about a store's place uses it, never the exact pin: the map spot, the
+    distance, the radius of `nearby_vendors()` / `best_sellers()` / `popular_near_you()`,
+    `delivers_here`, `delivery_check()` and `place_order()`'s delivery-area check. Reason:
+    with exact radius or delivery checks, anyone could find the pin (a real house) by
+    searching with many radii or spots. Vendors (`get_my_vendor()`, the delivery distance in
+    `vendor_orders()`) and admins keep the exact pin. A delivery area is centred up to 200 m
+    from the pin (small next to 1–10 km). Tests that check exact edges set `public_location`
+    to the pin with the secret key (an update that doesn't change `location` keeps it).
+  - `vendors.is_demo` (CvSU demo): a made-up seeded store; "Demo store" (`DemoTag`) on its
+    card and storefront. Set only by the seed (secret key): the same trigger makes it false
+    on every insert with a user's session, and users have no update grant on it.
   - `my_favorites(lat, lng)` (Step 16) — the caller's favorite stores at any distance, newest
     first, same columns as `nearby_vendors()`
   - `delivery_check(p_vendor_id, lat, lng)` (Step 16) — true/false, null for an unknown store
@@ -593,8 +610,9 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 ## Geographic scope
 
-- No city, province, or country is hardcoded in business logic, SQL functions, or RLS. "Imus" may
-  appear only in seed data, the default-location fallback, and marketing copy.
+- No city, province, or country is hardcoded in business logic, SQL functions, or RLS. "Imus"
+  (and "CvSU Imus") may appear only in seed data, the default-location fallback, and marketing
+  copy; the nearby-city names only in seed data.
 - Every vendor has coordinates (PostGIS `geography`). "Nearby" always means a distance query from
   the customer's coordinates, never a match on city or area names.
 - The setup form's starting country/time zone (Asia/Manila, PH; Step 13) is a UI default like
@@ -611,7 +629,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   default), nearest first, with the distance.
 - Customer location: browser GPS (with permission), or a tap on the map, or the default location.
   The default comes from the `NEXT_PUBLIC_DEFAULT_*` variables, falling back to the Imus demo
-  location (Malagasang I-C, Imus: 14.3894, 120.9289). Always label which one is used.
+  location ("CvSU Imus", the campus in Palico IV, Imus: 14.4286, 120.9472, from OpenStreetMap).
+  Always label which one is used.
   - As built (Step 5): the choice is saved in the browser (`src/lib/location-store.ts`, localStorage)
     and shared by `LocationProvider`. GPS is asked once on the first visit; a "Use my location"
     button (location sheet, Home/Browse note, map) asks again from a tap. GPS needs HTTPS.
@@ -626,7 +645,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   - Sort: Nearest, Lowest price, Top rated (Step 11: highest average, then more reviews; "New"
     stores after every rated one, nearest first), Most popular (Step 12, `sort=popular`: stores
     by `popular_rank`, food by `sales_rank`; unranked ones after, nearest first) (`SORTS`).
-    Distance 1/3/5/10 km (default 10). "Spend up to" budget: ₱100/200/300/500, Any, or a
+    Distance 1/3/5/10/20 km (default 10; 20 km added for the CvSU demo's nearby-city stores; Home stays 10 km). "Spend up to" budget: ₱100/200/300/500, Any, or a
     custom whole amount. Open now. "Delivers to you" (`del=1`; Step 16: only stores whose
     delivery area includes the customer's location, `delivers_here`). "Can serve my time" (Step 10, on by
     default, `serve=0` in the URL when off): stores that can't serve the chosen time move to a
@@ -647,8 +666,10 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     bigger distance.
   - The map (`src/components/customer/map-panel.tsx`) is loaded with `next/dynamic` `ssr: false`
     and imports `leaflet/dist/leaflet.css`. Markers use `approx_lat`/`approx_lng` only.
-- The map shows approximate vendor locations. The exact pickup address is shown to the customer
-  only after the vendor accepts.
+- The map shows approximate vendor locations (the store's public point, 100–200 m from the
+  pin, rounded to ~100 m; see "The store's public point"). Distances and every radius or
+  delivery check customers can ask use that point too. The exact pickup address is shown to
+  the customer only after the vendor accepts.
 - The vendor sees the customer's phone and delivery address only after accepting the order.
 
 ## Live updates
@@ -735,17 +756,34 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 
 - The live two-phone demo steps are in `docs/demo-checklist.md` (it must pass twice in a row).
 
-- `seed/klows-seed.json`: 24 vendors, 126 products, 10 customers, categories, default location.
-  All made up. One vendor is closed (Oven ni Carmi) and one product is unavailable.
-  12 products have `options` (Step 10b): Ate Lorna's rice meals and JM's silogs (Rice, Add-ons:
+- `seed/klows-seed.json`: 32 vendors, 166 products, 10 customers, categories, default location.
+  All made up; every seeded store gets `is_demo` (the "Demo store" label), and the landing
+  page says "Stores shown are made-up examples for demonstration."
+  One vendor is closed (Oven ni Carmi) and one product is unavailable.
+  27 products have `options` (Step 10b): Ate Lorna's rice meals and JM's silogs (Rice, Add-ons:
   Extra rice, Extra egg), Ate Joy's drinks, the Pares and night Tapsilog, the night Iced Barako
   Latte, and a daytime **Iced Coffee** (Ate Joy's Snack Corner, v11: Size, Sugar level, Add-ons
-  with Extra shot) for the options demo.
+  with Extra shot) for the options demo; and 15 at the nearby-city stores (milk tea, shawarma,
+  sizzling silog, lechon manok sauce, bibingka, pancit, ube halaya).
   Vendors `v1`–`v12` are daytime stores; `n1`–`n12` are night stores (evening until morning,
   every day) so the demo also works at night. Hours can't cross midnight (opens < closes), so a
   night store has two ranges per day: evening–23:59 and 00:00–morning.
-  All seed vendors are in Imus; the JSON has no city/country/timezone fields, so the seed script
-  sets `city` Imus, `region` Cavite, `country_code` PH, `timezone` Asia/Manila for each one.
+- **CvSU Imus demo layout** (the demo is at the CvSU Imus campus, Palico IV, 14.4286,
+  120.9472): `v1`–`v12` and `n1`–`n12` are spread around the campus in Imus barangays, the
+  same pattern by day and by night: 4 within 1 km (snack, merienda, drink and street-food
+  stalls), Ate Lorna about 1.4 km away (Bayan Luma I, delivers within 3 km, so delivery
+  works with the customer's real GPS on campus), the rest at 1.5–4.2 km and 2–3 at 4–7 km.
+  `c1`–`c8` are nearby-city stores (day and evening hours): Kawit and Bacoor (6.5 and 7.3 km;
+  no part of those cities is 8 km or more from campus), General Trias (9–16 km) and
+  Dasmariñas (11–15 km), so each distance filter (1/3/5/10/20 km) shows a different set.
+  Pins are rounded to 3 decimals (about 100 m) on purpose: the repo is public, so the seed
+  never holds a point on one real house; each was checked against OpenStreetMap (residential,
+  not on water, a main road, a school or the campus) and its `area` is its barangay. The
+  database adds the 100–200 m public point on top. `npm run seed` ends with a table of every
+  store's distance from campus (from its public point), its area and delivery area.
+  The JSON has no region/country/timezone fields, so the seed script sets `region` Cavite,
+  `country_code` PH, `timezone` Asia/Manila for each one, and `city` from the store's
+  optional `city` (missing = Imus).
   Each delivering vendor has `delivery_radius_km` (Step 16): home kitchens and bakers 2–3 km,
   stalls and carinderias 3–5 km; Ate Lorna 3 km.
 - Step 17: the JSON's `admins` list (`admin@klows.test`, "Klows Admin") is created as a
@@ -758,7 +796,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   (`lorna@klows.test`, `mika@klows.test`, ...). Password = `SEED_PASSWORD`.
   `customer3@` to `customer10@klows.test` (Step 11) are made-up regular customers who placed
   most of the past orders; they log in with the same password.
-- Past orders (Step 11, `createPastOrders()` in `scripts/seed.ts`): about 170 completed orders
+- Past orders (Step 11, `createPastOrders()` in `scripts/seed.ts`): about 200 completed orders
   over the last 30 days (never today, so daily limits are untouched), inside each store's
   hours, with real menu items (options at their default), status history and ~120 reviews
   (about half with a vendor reply). Each store has 2 regulars, so customers repeat (Step 12).
@@ -766,8 +804,11 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   `popular` food is picked about 3 times as often (so best sellers look real); order times
   lean toward lunch, early dinner and late evening (so "Busiest hours" has a shape).
   `customer@`/`customer2@` have 3 past orders each, one of them not rated yet. Ate Lorna has
-  2 reviews waiting for a reply. Oven ni Carmi, Mang Ben's and Mang Isko's stay "New" (< 3
-  reviews). Fixed random seed, so every run makes the same data; dates count back from the
+  2 reviews waiting for a reply. Oven ni Carmi, Mang Ben's, Mang Isko's and Ate Liza's stay
+  "New" (< 3 reviews). The nearby-city stores have 3–5 past orders each; their food is picked
+  after the older stores' (`ADDED_LATER`), so adding them didn't change those stores' past
+  orders. Fixed random seed, so every run makes the same data (except the public points,
+  which the database picks); dates count back from the
   day it runs, so seed the day before a demo. Inserted with the secret key (history, not new
   orders: new orders still only come from `place_order()`).
 - `scripts/seed.ts` creates users with the admin API (email already confirmed), deletes old demo

@@ -103,6 +103,7 @@ function vendor(id: string, over: Partial<NearbyVendor> = {}): NearbyVendor {
     rating_count: 0,
     delivery_radius_km: 3,
     delivers_here: over.offers_delivery ?? false, // Step 16: a delivering store delivers here unless a test says not
+    is_demo: false,
     ...over,
   };
 }

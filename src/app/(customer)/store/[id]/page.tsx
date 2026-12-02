@@ -5,7 +5,7 @@ import { StoreDeliveryNote, StoreServe } from "@/components/customer/store-serve
 import { HeartButton } from "@/components/customer/favorites-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ProductRow } from "@/components/customer/product-card";
-import { Pill, StatusPill } from "@/components/ui/status-pill";
+import { DemoTag, Pill, StatusPill } from "@/components/ui/status-pill";
 import { TopBar } from "@/components/ui/top-bar";
 import { VendorBanner } from "@/components/customer/vendor-card";
 import { Icon } from "@/components/icons";
@@ -120,6 +120,7 @@ export default async function StorePage({ params }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={status} />
             {vendor.vendor_type && <Pill tone="neutral">{vendor.vendor_type}</Pill>}
+            {vendor.is_demo && <DemoTag />}
             <a href="#reviews" className="-my-2 inline-flex min-h-11 items-center px-1 text-[14px]">
               <RatingBadge rating={vendor} />
             </a>

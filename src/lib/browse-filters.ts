@@ -22,7 +22,7 @@ export const SORTS = [
 export const GOOD_RATING = 4;
 export type SortId = (typeof SORTS)[number]["id"];
 
-export const RADII_KM = [1, 3, 5, 10] as const;
+export const RADII_KM = [1, 3, 5, 10, 20] as const;
 export const DEFAULT_KM = 10;
 
 export const BUDGET_PRESETS = [100, 200, 300, 500] as const;

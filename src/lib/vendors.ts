@@ -35,6 +35,8 @@ export type NearbyVendor = {
   // (false when it doesn't deliver at all). src/lib/delivery.ts labels it.
   delivery_radius_km: number;
   delivers_here: boolean;
+  // A made-up seeded store ("Demo store" label). Set only by the seed; never for sign-ups.
+  is_demo: boolean;
 };
 
 // get_vendor() has no customer location, so no distance or delivers_here (the storefront

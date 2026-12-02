@@ -5,7 +5,7 @@ import { TONE_CLASS, toneFor } from "@/lib/categories";
 import { formatDistance, formatMinutes, formatPrice } from "@/lib/format";
 import { readyText, reasonShort, type Serve } from "@/lib/serve-time";
 import { vendorStatus, type NearbyVendor } from "@/lib/vendors";
-import { StatusPill } from "@/components/ui/status-pill";
+import { DemoTag, StatusPill } from "@/components/ui/status-pill";
 import { RatingBadge } from "@/components/ui/stars";
 import { NO_DELIVERY_HERE_TEXT, PICKUP_ONLY_TEXT, deliveryHere } from "@/lib/delivery";
 import { HeartButton } from "./favorites-provider";
@@ -127,8 +127,9 @@ export function VendorCard({
       className="block overflow-hidden rounded-card bg-surface shadow-card"
     >
       <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open" || serve?.ok === false}>
-        <span className="absolute top-3 left-3">
+        <span className="absolute top-3 left-3 flex flex-wrap gap-1.5">
           <StatusPill status={status} />
+          {vendor.is_demo && <DemoTag />}
         </span>
       </VendorBanner>
       <div className="px-4 pt-3.5 pb-4">

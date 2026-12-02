@@ -66,7 +66,8 @@ export default function Home() {
       </section>
 
       <footer className="mt-auto px-5 pt-10 pb-8 text-center text-sm text-muted">
-        Cash only · Imus, Cavite
+        <p>Stores shown are made-up examples for demonstration.</p>
+        <p className="mt-1">Cash only · Imus, Cavite</p>
       </footer>
     </main>
   );

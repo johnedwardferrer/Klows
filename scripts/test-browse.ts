@@ -95,6 +95,7 @@ function vendor(id: string, over: Partial<NearbyVendor> = {}): NearbyVendor {
     rating_count: 0,
     delivery_radius_km: 3,
     delivers_here: over.offers_delivery ?? false, // Step 16: a delivering store delivers here unless a test says not
+    is_demo: false,
     ...over,
   };
 }
@@ -131,7 +132,8 @@ function unitTests() {
   );
   check("Home's /browse?open=1 link still works", p("open=1").open === true);
   check("an unknown sort falls back to Nearest", p("sort=stars").sort === "nearest");
-  check("a distance that isn't 1, 3, 5 or 10 falls back to 10 km", p("km=7").km === 10 && p("km=abc").km === 10 && p("km=50").km === 10);
+  check("20 km is a distance choice", p("km=20").km === 20);
+  check("a distance that isn't 1, 3, 5, 10 or 20 falls back to 10 km", p("km=7").km === 10 && p("km=abc").km === 10 && p("km=50").km === 10);
   check(
     "a bad budget means any budget (0, negative, decimals, words, too big)",
     ["0", "-5", "12.5", "lots", "100000", ""].every((m) => p(`max=${m}`).max === null),
@@ -163,7 +165,10 @@ function unitTests() {
     resultsLine(2, { km: 10, max: 200 }) === "2 vendors within 10 km · Spend up to ₱200",
     resultsLine(2, { km: 10, max: 200 }),
   );
-  check("next bigger distance: 1 → 3 → 5 → 10 → none", nextRadius(1) === 3 && nextRadius(3) === 5 && nextRadius(5) === 10 && nextRadius(10) === null);
+  check(
+    "next bigger distance: 1 → 3 → 5 → 10 → 20 → none",
+    nextRadius(1) === 3 && nextRadius(3) === 5 && nextRadius(5) === 10 && nextRadius(10) === 20 && nextRadius(20) === null,
+  );
   check("over budget: ₱250 with ₱200 = ₱50 over your ₱200 budget", overBudgetText(250, 200) === "₱50 over your ₱200 budget", overBudgetText(250, 200));
   check("over budget with centavos: ₱200.50", overBudgetText(200.5, 200) === "₱0.50 over your ₱200 budget", overBudgetText(200.5, 200));
   check("exactly on budget, under budget, or no budget: no note", overBudgetText(200, 200) === null && overBudgetText(150, 200) === null && overBudgetText(999, null) === null);
@@ -345,13 +350,15 @@ async function makeUser(name: string, role: "customer" | "vendor") {
 const HOME = { lat: 20, lng: -30 };
 const KM_PER_DEG_LAT = 110.7; // near 20° N
 
-// Stores straight north of HOME, well away from the 1/3/5/10 km edges.
+// Stores straight north of HOME, well away from the 1/3/5/10/20 km edges (more than the
+// 100-200 m between a store's pin and the public point the distances are measured from).
 const STORES = [
   { key: "a", km: 0.5, min_order: 0, prices: [60, 150] },
   { key: "b", km: 2, min_order: 0, prices: [250] },
   { key: "c", km: 4, min_order: 300, prices: [80] },
   { key: "d", km: 8, min_order: 0, prices: [100] },
-  { key: "e", km: 13, min_order: 0, prices: [50] },
+  { key: "e", km: 15, min_order: 0, prices: [50] },
+  { key: "f", km: 25, min_order: 0, prices: [70] },
 ];
 
 const testStoreIds: string[] = [];
@@ -409,14 +416,16 @@ async function databaseTests() {
     3: "Browse Test A,Browse Test B",
     5: "Browse Test A,Browse Test B,Browse Test C",
     10: "Browse Test A,Browse Test B,Browse Test C,Browse Test D",
+    20: "Browse Test A,Browse Test B,Browse Test C,Browse Test D,Browse Test E",
   };
   const byKm: Record<number, { vendors: NearbyVendor[]; products: Product[] }> = {};
-  for (const km of [1, 3, 5, 10]) {
+  for (const km of [1, 3, 5, 10, 20]) {
     const data = await fetchNearby(client, HOME.lat, HOME.lng, km * 1000);
     byKm[km] = data;
     check(`within ${km} km: ${expected[km].split(",").length} stores, nearest first`, names(data.vendors) === expected[km], names(data.vendors));
   }
-  check("a store 13 km away is never shown (the largest distance is 10 km)", !byKm[10].vendors.some((v) => v.name.endsWith(" E")));
+  check("a store 15 km away shows only with 20 km", !byKm[10].vendors.some((v) => v.name.endsWith(" E")) && byKm[20].vendors.some((v) => v.name.endsWith(" E")));
+  check("a store 25 km away is never shown (the largest distance is 20 km)", !byKm[20].vendors.some((v) => v.name.endsWith(" F")));
   check("distances are rounded (no exact location)", byKm[10].vendors.every((v) => v.distance_m % 100 === 0));
   check("no demo store is anywhere near the test point", byKm[10].vendors.every((v) => v.name.startsWith("Browse Test")));
   const defaultRadius = await fetchNearby(client, HOME.lat, HOME.lng);

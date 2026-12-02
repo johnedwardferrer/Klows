@@ -94,6 +94,7 @@ function vendor(id: string, over: Partial<NearbyVendor> = {}): NearbyVendor {
     rating_count: 0,
     delivery_radius_km: 3,
     delivers_here: true,
+    is_demo: false,
     ...over,
   };
 }
@@ -259,7 +260,7 @@ async function databaseTests() {
   const customer2 = await makeUser("customer2", "customer");
   const anon = createClient(url!, publishableKey!, noSession);
 
-  const makeStore = async (owner: TestUser, name: string, extra: Record<string, unknown>) => {
+  const makeStore = async (owner: TestUser, name: string, extra: Record<string, unknown>, exactPublicPoint = true) => {
     const store = must(
       await admin
         .from("vendors")
@@ -283,6 +284,14 @@ async function databaseTests() {
         .single(),
       `insert ${name}`,
     );
+    if (exactPublicPoint) {
+      // The checks below measure exact edges (2.8 km inside a 3 km area), so this store's
+      // public point is put on its pin. "The store's public point" tests the real offset.
+      must(
+        await admin.from("vendors").update({ public_location: `SRID=4326;POINT(${HOME.lng} ${HOME.lat})` }).eq("id", store.id).select("id"),
+        "public point on the pin",
+      );
+    }
     must(
       await admin.from("operating_hours").insert({ vendor_id: store.id, day_of_week: local.dow, opens, closes }),
       "insert hours",
@@ -507,6 +516,143 @@ async function databaseTests() {
   const vendorE = await makeUser("vendore", "vendor");
   const noKm = await vendorE.client.rpc("create_my_store", { p_store: { ...newStore(undefined), name: "Delivery Test E" }, p_hours: hours });
   check("no radius sent (older app): 3 km", !noKm.error && (must(await vendorE.client.rpc("get_my_vendor"), "get_my_vendor E") as Record<string, unknown>[])[0]?.delivery_radius_km === 3, noKm.error?.message);
+
+  await publicPointTests(makeStore, customer, anon, dc, order, code);
+}
+
+// A geography point as Supabase returns it (hex EWKB) -> [lat, lng].
+function ewkbPoint(hex: string): [number, number] {
+  const b = Buffer.from(hex, "hex");
+  const le = b[0] === 1;
+  const type = le ? b.readUInt32LE(1) : b.readUInt32BE(1);
+  const at = type & 0x20000000 ? 9 : 5;
+  return [le ? b.readDoubleLE(at + 8) : b.readDoubleBE(at + 8), le ? b.readDoubleLE(at) : b.readDoubleBE(at)];
+}
+function metersBetween([lat1, lng1]: [number, number], [lat2, lng2]: [number, number]): number {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+// The store's public point (vendors.public_location): the pin moved 100-200 m, used for
+// everything customers can ask (map spot, distance, radius, delivery checks, place_order()),
+// so the exact pin can't be found by searching. Vendors keep the exact pin. And is_demo:
+// only the secret key sets it.
+async function publicPointTests(
+  makeStore: (owner: TestUser, name: string, extra: Record<string, unknown>, exactPublicPoint?: boolean) => Promise<{ id: string; product: string }>,
+  customer: TestUser,
+  anon: SupabaseClient,
+  dc: (id: string, spot: { lat: number; lng: number }) => PromiseLike<{ data: unknown }>,
+  order: (extra: Record<string, unknown>, store?: { id: string; product: string }) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+  code: (r: { error: { message: string } | null }) => string,
+) {
+  console.log("\nThe store's public point");
+  const vendorF = await makeUser("vendorf", "vendor");
+  const storeF = await makeStore(vendorF, "Delivery Test F", { delivery_radius_km: 3 }, false);
+  const points = async () => {
+    const row = must(await admin.from("vendors").select("location, public_location").eq("id", storeF.id).single(), "read points") as {
+      location: string;
+      public_location: string;
+    };
+    return { pin: ewkbPoint(row.location), pub: ewkbPoint(row.public_location) };
+  };
+  const first = await points();
+  const gap = metersBetween(first.pin, first.pub);
+  check("a new store's public point is 100-200 m from its pin", gap >= 99 && gap <= 201, gap);
+
+  const fromPin = async (radius_m: number) =>
+    (must(await customer.client.rpc("nearby_vendors", { lat: first.pin[0], lng: first.pin[1], radius_m }), "nearby from the pin") as NearbyVendor[]).find(
+      (v) => v.id === storeF.id,
+    );
+  const f300 = await fromPin(300);
+  check("standing on the pin, the distance is 100 or 200 m (from the public point), never 0", f300?.distance_m === 100 || f300?.distance_m === 200, f300?.distance_m);
+  check("a 50 m search around the exact pin doesn't find the store", (await fromPin(50)) === undefined);
+  check(
+    "the map spot is the public point rounded to 3 decimals",
+    f300?.approx_lat === Math.round(first.pub[0] * 1000) / 1000 && f300?.approx_lng === Math.round(first.pub[1] * 1000) / 1000,
+    { got: [f300?.approx_lat, f300?.approx_lng], pub: first.pub },
+  );
+
+  console.log("\nNobody but the database reads or writes it");
+  check("a customer can't select it", (await customer.client.from("vendors").select("public_location").eq("id", storeF.id)).error !== null);
+  check("the owner can't select it", (await vendorF.client.from("vendors").select("public_location").eq("id", storeF.id)).error !== null);
+  check("logged out can't select it", (await anon.from("vendors").select("public_location").eq("id", storeF.id)).error !== null);
+  const write = await vendorF.client.from("vendors").update({ public_location: `SRID=4326;POINT(${first.pin[1]} ${first.pin[0]})` }).eq("id", storeF.id).select("id");
+  check("the owner can't set it", write.error !== null);
+  check("…it didn't change", metersBetween((await points()).pub, first.pub) < 0.01);
+
+  console.log("\nDelivery uses the public point");
+  // Put the public point exactly 1 km north of the pin, so the edges are known.
+  const KM = 110.6;
+  const pubNorth = { lat: first.pin[0] + 1 / KM, lng: first.pin[1] };
+  must(
+    await admin.from("vendors").update({ public_location: `SRID=4326;POINT(${pubNorth.lng} ${pubNorth.lat})` }).eq("id", storeF.id).select("id"),
+    "move the public point",
+  );
+  const far = { lat: first.pin[0] + 3.8 / KM, lng: first.pin[1] }; // 3.8 km from the pin, 2.8 km from the public point
+  const near = { lat: first.pin[0] - 2.5 / KM, lng: first.pin[1] }; // 2.5 km from the pin, 3.5 km from the public point
+  check("delivery_check(): 2.8 km from the public point (3.8 from the pin) is inside", (await dc(storeF.id, far)).data === true);
+  check("delivery_check(): 3.5 km from the public point (2.5 from the pin) is outside", (await dc(storeF.id, near)).data === false);
+  const nearOrder = await order({ p_delivery_lat: near.lat, p_delivery_lng: near.lng, p_delivery_source: "gps" }, storeF);
+  check("place_order() agrees: OUTSIDE_DELIVERY_AREA", code(nearOrder) === "OUTSIDE_DELIVERY_AREA", nearOrder.error?.message);
+  const farOrder = await order({ p_delivery_lat: far.lat, p_delivery_lng: far.lng, p_delivery_source: "pin" }, storeF);
+  check("…and places the one inside", !farOrder.error, farOrder.error?.message);
+  must(await vendorF.client.rpc("update_order_status", { p_order_id: farOrder.data, p_new_status: "accepted" }), "accept F");
+  const fRow = must(await vendorF.client.rpc("vendor_orders", { p_order_id: farOrder.data }), "vendor_orders F") as Record<string, unknown>[];
+  check("the vendor's distance is from the exact pin (about 3.8 km)", Math.abs(Number(fRow[0]?.delivery_distance_m) - 3800) <= 100, fRow[0]?.delivery_distance_m);
+  const mine = must(await vendorF.client.rpc("get_my_vendor"), "get_my_vendor F") as Record<string, unknown>[];
+  check(
+    "the vendor still sees the exact pin",
+    Math.abs(Number(mine[0]?.lat) - first.pin[0]) < 1e-9 && Math.abs(Number(mine[0]?.lng) - first.pin[1]) < 1e-9,
+    mine[0],
+  );
+
+  console.log("\nMoving the pin picks a new public point");
+  const moved = { lat: first.pin[0] + 0.5 / KM, lng: first.pin[1] };
+  const move = await vendorF.client
+    .from("vendors")
+    .update({ location: `SRID=4326;POINT(${moved.lng} ${moved.lat})` })
+    .eq("id", storeF.id)
+    .select("id");
+  check("the owner moves the pin", !move.error && (move.data ?? []).length === 1, move.error?.message);
+  const after = await points();
+  const newGap = metersBetween(after.pin, after.pub);
+  check("the new public point is 100-200 m from the new pin", newGap >= 99 && newGap <= 201, newGap);
+  check("…not the old one", metersBetween(after.pub, [pubNorth.lat, pubNorth.lng]) > 1);
+  const radiusOnly = await vendorF.client.from("vendors").update({ delivery_radius_km: 4 }).eq("id", storeF.id).select("id");
+  check("changing anything else keeps the public point", !radiusOnly.error && metersBetween((await points()).pub, after.pub) < 0.01, radiusOnly.error?.message);
+
+  console.log("\nDemo stores (is_demo)");
+  const vendorG = await makeUser("vendorg", "vendor");
+  const own = await vendorG.client
+    .from("vendors")
+    .insert({
+      owner_id: vendorG.id,
+      name: "Delivery Test G",
+      country_code: "US",
+      timezone: "America/New_York",
+      location: `SRID=4326;POINT(${first.pin[1]} ${first.pin[0]})`,
+      is_demo: true,
+    })
+    .select("id")
+    .single();
+  check("a vendor's own insert works", !own.error, own.error?.message);
+  const gRow = own.data
+    ? (must(await admin.from("vendors").select("is_demo").eq("id", own.data.id).single(), "read G") as { is_demo: boolean })
+    : null;
+  check("…but is_demo: true sent by a user is saved as false", gRow?.is_demo === false, gRow);
+  const flip = await vendorF.client.from("vendors").update({ is_demo: true }).eq("id", storeF.id).select("id");
+  check("the owner can't make their store a demo store", flip.error !== null);
+  const gvF = must(await customer.client.rpc("get_vendor", { p_vendor_id: storeF.id }), "get_vendor F") as Record<string, unknown>[];
+  check("get_vendor() says is_demo false for a user's store", gvF[0]?.is_demo === false, gvF[0]);
+  must(await admin.from("vendors").update({ is_demo: true }).eq("id", storeF.id).select("id"), "mark F as demo");
+  const gvF2 = must(await customer.client.rpc("get_vendor", { p_vendor_id: storeF.id }), "get_vendor F again") as Record<string, unknown>[];
+  check("a store marked by the secret key: get_vendor() says is_demo true", gvF2[0]?.is_demo === true, gvF2[0]);
+  const listed = must(
+    await customer.client.rpc("nearby_vendors", { lat: moved.lat, lng: moved.lng, radius_m: 1000 }),
+    "nearby F",
+  ) as NearbyVendor[];
+  check("…and so does nearby_vendors()", listed.find((v) => v.id === storeF.id)?.is_demo === true);
 }
 
 // ---------------------------------------------------------------------------

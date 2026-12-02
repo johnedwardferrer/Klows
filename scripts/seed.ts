@@ -30,7 +30,8 @@ if (!password || password.length < 8) {
 
 const DEMO_DOMAIN = "@klows.test";
 const BUCKET = "product-photos";
-// The seed file has no city/region/country/time zone; every seed vendor is in Imus.
+// The seed file has no region/country/time zone; every seed vendor is in Cavite. `city` is
+// in the file for the stores outside Imus (missing = Imus).
 const SEED_PLACE = { city: "Imus", region: "Cavite", country_code: "PH", timezone: "Asia/Manila" };
 // UTC offset of SEED_PLACE.timezone (Manila has no daylight saving), for past order times.
 const SEED_UTC_OFFSET = "+08:00";
@@ -53,6 +54,7 @@ type SeedVendor = {
   tagline: string;
   description: string;
   area: string;
+  city?: string; // missing = Imus (SEED_PLACE.city)
   lat: number;
   lng: number;
   pickup_address: string;
@@ -88,7 +90,13 @@ type SeedProduct = {
 };
 // Step 17: the admin account. Its role is set here with the secret key, never at sign-up.
 type SeedAdmin = { login_email: string; full_name: string };
-type SeedFile = { admins?: SeedAdmin[]; customers: SeedCustomer[]; vendors: SeedVendor[]; products: SeedProduct[] };
+type SeedFile = {
+  default_location: { label: string; lat: number; lng: number };
+  admins?: SeedAdmin[];
+  customers: SeedCustomer[];
+  vendors: SeedVendor[];
+  products: SeedProduct[];
+};
 
 const seedPath = new URL("../seed/klows-seed.json", import.meta.url);
 const seed = JSON.parse(readFileSync(seedPath, "utf8")) as SeedFile;
@@ -284,15 +292,19 @@ const DEMO_PLANS: PastPlan[] = [
 ];
 
 // Step 12: Ate Lorna (the demo vendor) gets more past orders, so her Insights screen
-// (orders per day, busiest hours) has something to show. Other stores get 5-8.
-const PAST_ORDERS: Record<string, number> = { v1: 28 };
+// (orders per day, busiest hours) has something to show. Other stores get 5-8; the
+// nearby-city stores (c1-c8, 6-16 km from the demo campus) a few.
+const PAST_ORDERS: Record<string, number> = { v1: 28, c1: 4, c2: 4, c3: 5, c4: 5, c5: 4, c6: 4, c7: 3 };
+// The nearby-city stores were added after the others. Their past orders get their food
+// picked last, so adding them didn't change what the older stores' past orders contain.
+const ADDED_LATER = /^c\d+$/;
 
 // Order times lean toward lunch, early dinner and late evening (minutes after midnight), so
 // "Busiest hours" has a shape.
 const MEAL_PEAKS = [12 * 60 + 15, 18 * 60 + 30, 21 * 60 + 30];
 
 // Stores that stay "New" (fewer than 3 reviews): [orders, reviews].
-const NEW_STORES: Record<string, [number, number]> = { v7: [1, 1], v9: [2, 2], n4: [2, 1] };
+const NEW_STORES: Record<string, [number, number]> = { v7: [1, 1], v9: [2, 2], n4: [2, 1], c8: [2, 1] };
 
 const RATING_MIX = {
   great: [5, 5, 5, 5, 4, 4],
@@ -458,7 +470,8 @@ async function createPastOrders(
   };
   const now = Date.now();
   const iso = (ms: number) => new Date(ms).toISOString();
-  const drafts = plans.map((plan) => {
+  const laterLast = (a: DraftPlan, b: DraftPlan) => Number(ADDED_LATER.test(a.vendor)) - Number(ADDED_LATER.test(b.vendor));
+  const drafts = [...plans].sort(laterLast).map((plan) => {
     const v = vendorOf(plan.vendor);
     const customer = byEmail.get(plan.customer)!;
     const owner = ownerIdByKey.get(v.key)!;
@@ -520,6 +533,8 @@ async function createPastOrders(
             },
     };
   });
+  // Inserted oldest first, so order numbers go up with time.
+  drafts.sort((a, b) => Date.parse(a.order.created_at) - Date.parse(b.order.created_at));
 
   const inserted = must(
     await admin
@@ -656,6 +671,10 @@ async function main() {
           description: v.description,
           area: v.area,
           ...SEED_PLACE,
+          city: v.city ?? SEED_PLACE.city,
+          // Made-up store: "Demo store" on its card and storefront. Only the secret key can
+          // set it (the vendors trigger clears it on a user's own insert).
+          is_demo: true,
           location: `SRID=4326;POINT(${v.lng} ${v.lat})`, // WKT order is longitude, latitude
           pickup_address: v.pickup_address,
           contact_phone: v.contact_phone,
@@ -763,6 +782,7 @@ async function main() {
   const counts = {
     profiles: (await admin.from("profiles").select("id", { count: "exact", head: true }).in("id", [...customerIds, ...ownerIds])).count,
     vendors: (await admin.from("vendors").select("id", { count: "exact", head: true }).in("owner_id", ownerIds)).count,
+    demo: (await admin.from("vendors").select("id", { count: "exact", head: true }).in("owner_id", ownerIds).eq("is_demo", true)).count,
     closed: (await admin.from("vendors").select("id", { count: "exact", head: true }).in("owner_id", ownerIds).eq("is_open", false)).count,
     hours: (await admin.from("operating_hours").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
     products: (await admin.from("products").select("id", { count: "exact", head: true }).in("vendor_id", vendorIds)).count,
@@ -780,6 +800,7 @@ async function main() {
   const expected = {
     profiles: seed.customers.length + seed.vendors.length,
     vendors: seed.vendors.length,
+    demo: seed.vendors.length,
     closed: seed.vendors.filter((v) => !v.is_open).length,
     hours: seed.vendors.reduce((n, v) => n + v.operating_hours.length, 0),
     products: seed.products.length,
@@ -810,6 +831,8 @@ async function main() {
 
   console.log(`Open demo reports for /admin: ${reports.join("; ")}.`);
 
+  await printStoreTable(vendorIdByKey);
+
   console.log("\nDemo logins (password = SEED_PASSWORD from .env.local):");
   for (const a of seed.admins ?? []) {
     console.log(`  admin     ${normalizeEmail(a.login_email).padEnd(24)} ${a.full_name}`);
@@ -825,6 +848,51 @@ async function main() {
     const status = v.is_open ? "" : "  (closed)";
     console.log(`  vendor    ${normalizeEmail(v.login_email).padEnd(24)} ${v.name}${status}`);
   }
+}
+
+// A geography point as Supabase returns it (hex EWKB) -> [lat, lng].
+function ewkbPoint(hex: string): [number, number] {
+  const b = Buffer.from(hex, "hex");
+  const le = b[0] === 1;
+  const type = le ? b.readUInt32LE(1) : b.readUInt32BE(1);
+  const at = type & 0x20000000 ? 9 : 5; // skip the SRID when it is there
+  const x = le ? b.readDoubleLE(at) : b.readDoubleBE(at);
+  const y = le ? b.readDoubleLE(at + 8) : b.readDoubleBE(at + 8);
+  return [y, x];
+}
+
+function metersBetween([lat1, lng1]: [number, number], [lat2, lng2]: [number, number]): number {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+// Where the stores are, seen from the demo location (the CvSU Imus campus): the distance a
+// customer there gets is from the store's public point (100-200 m from the pin, picked by
+// the database), so the filter sets can be checked here.
+async function printStoreTable(vendorIdByKey: Map<string, string>) {
+  const rows = must(
+    await admin.from("vendors").select("id, public_location, location").in("id", [...vendorIdByKey.values()]),
+    "read store points",
+  ) as { id: string; public_location: string; location: string }[];
+  const campus: [number, number] = [seed.default_location.lat, seed.default_location.lng];
+  const table = seed.vendors.map((v) => {
+    const row = rows.find((x) => x.id === vendorIdByKey.get(v.key))!;
+    const km = metersBetween(campus, ewkbPoint(row.public_location)) / 1000;
+    const offset = metersBetween(ewkbPoint(row.location), ewkbPoint(row.public_location));
+    return { v, km, offset };
+  });
+  table.sort((a, b) => a.km - b.km);
+  console.log(`\nStores seen from ${seed.default_location.label} (km = what a customer there gets):`);
+  for (const { v, km, offset } of table) {
+    const place = `${v.area}${v.city && v.city !== SEED_PLACE.city ? `, ${v.city}` : ""}`;
+    const delivery = v.offers_delivery ? `delivers ${v.delivery_radius_km ?? 3} km${km <= (v.delivery_radius_km ?? 3) ? " (to campus)" : ""}` : "pickup only";
+    console.log(
+      `  ${km.toFixed(2).padStart(5)} km  ${v.name.padEnd(40)} ${place.padEnd(34)} ${delivery.padEnd(26)} public point ${offset.toFixed(0)} m from pin`,
+    );
+  }
+  const within = (km: number) => table.filter((t) => t.km <= km).length;
+  console.log(`  Within 1 / 3 / 5 / 10 / 20 km: ${[1, 3, 5, 10, 20].map(within).join(" / ")} stores (day and night stores together).`);
 }
 
 main().catch((error) => {

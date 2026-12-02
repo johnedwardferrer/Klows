@@ -1,9 +1,9 @@
 {
-  "_note": "Demo seed data for Klows. All sellers, people, addresses and phone numbers are made up. Coordinates are approximate demo spots in Imus, Cavite, not real business addresses. Prices are in Philippine pesos. daily_capacity = maximum orders per day. operating_hours.day_of_week: 0 = Sunday ... 6 = Saturday. delivery_radius_km = how far a delivering store delivers (1-10 km).",
+  "_note": "Demo seed data for Klows. All sellers, people, addresses and phone numbers are made up. Coordinates are rounded demo spots (3 decimals, about 100 m) around the CvSU Imus campus and in nearby Cavite cities, not real business addresses. city defaults to Imus when missing. Prices are in Philippine pesos. daily_capacity = maximum orders per day. operating_hours.day_of_week: 0 = Sunday ... 6 = Saturday. delivery_radius_km = how far a delivering store delivers (1-10 km).",
   "default_location": {
-    "label": "Malagasang I-C, Imus (demo location)",
-    "lat": 14.3894,
-    "lng": 120.9289
+    "label": "CvSU Imus",
+    "lat": 14.4286,
+    "lng": 120.9472
   },
   "search_radius_km": 10,
   "categories": [
@@ -65,37 +65,37 @@
       "login_email": "customer@klows.test",
       "full_name": "Juan Dela Cruz",
       "phone": "0900 123 4567",
-      "address": "Blk 7 Lot 3, Dama de Noche St., Malagasang I-C, Imus, Cavite"
+      "address": "Blk 3 Lot 8, Rosal St., Palico III, Imus, Cavite"
     },
     {
       "login_email": "customer2@klows.test",
       "full_name": "Jessa Ramos",
       "phone": "0900 123 4611",
-      "address": "14 Acacia St., Malagasang I-C, Imus, Cavite"
+      "address": "12 Acacia St., Tanzang Luma I, Imus, Cavite"
     },
     {
       "login_email": "customer3@klows.test",
       "full_name": "Maria Santos",
       "phone": "0900 123 4612",
-      "address": "22 Rosal St., Malagasang I-B, Imus, Cavite"
+      "address": "22 Rosal St., Medicion I-A, Imus, Cavite"
     },
     {
       "login_email": "customer4@klows.test",
       "full_name": "Paolo Reyes",
       "phone": "0900 123 4613",
-      "address": "Blk 2 Lot 9, Ilang-Ilang St., Malagasang I-C, Imus, Cavite"
+      "address": "Blk 2 Lot 9, Ilang-Ilang St., Bayan Luma I, Imus, Cavite"
     },
     {
       "login_email": "customer5@klows.test",
       "full_name": "Kristine Bautista",
       "phone": "0900 123 4614",
-      "address": "5 Mabini St., Malagasang II-A, Imus, Cavite"
+      "address": "5 Mabini St., Anabu I-A, Imus, Cavite"
     },
     {
       "login_email": "customer6@klows.test",
       "full_name": "Mark Anthony Villanueva",
       "phone": "0900 123 4615",
-      "address": "Blk 11 Lot 4, Camia St., Malagasang I-D, Imus, Cavite"
+      "address": "Blk 11 Lot 4, Camia St., Bucandala I, Imus, Cavite"
     },
     {
       "login_email": "customer7@klows.test",
@@ -107,19 +107,19 @@
       "login_email": "customer8@klows.test",
       "full_name": "Rommel Garcia",
       "phone": "0900 123 4617",
-      "address": "9 Narra St., Malagasang II-B, Imus, Cavite"
+      "address": "9 Narra St., Pag-asa I, Imus, Cavite"
     },
     {
       "login_email": "customer9@klows.test",
       "full_name": "Angelica Dela Rosa",
       "phone": "0900 123 4618",
-      "address": "Blk 6 Lot 15, Waling-Waling St., Malagasang I-C, Imus, Cavite"
+      "address": "Blk 6 Lot 15, Waling-Waling St., Toclong I-A, Imus, Cavite"
     },
     {
       "login_email": "customer10@klows.test",
       "full_name": "Jerome Castillo",
       "phone": "0900 123 4619",
-      "address": "17 Bonifacio St., Malagasang I-B, Imus, Cavite"
+      "address": "17 Bonifacio St., Buhay na Tubig, Imus, Cavite"
     }
   ],
   "vendors": [
@@ -130,10 +130,10 @@
       "vendor_type": "Home kitchen",
       "tagline": "Lutong-bahay ulam with rice, cooked fresh for lunch and dinner",
       "description": "Ate Lorna cooks about twenty meals a day in her own kitchen. Classic ulam with rice for one, and family trays when you tell her early.",
-      "area": "Malagasang I-C",
-      "lat": 14.39302,
-      "lng": 120.93307,
-      "pickup_address": "Blk 4 Lot 12, Sampaguita St., Malagasang I-C",
+      "area": "Bayan Luma I",
+      "lat": 14.423,
+      "lng": 120.935,
+      "pickup_address": "Blk 4 Lot 12, Sampaguita St., Bayan Luma I",
       "contact_phone": "0900 123 4501",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -189,10 +189,10 @@
       "vendor_type": "Taho and merienda maker",
       "tagline": "Warm taho in the morning, turon and banana cue in the afternoon",
       "description": "Tito Boy makes taho at home before sunrise and fries merienda after lunch. Pick up at his gate, still warm.",
-      "area": "Malagasang I-C",
-      "lat": 14.39166,
-      "lng": 120.92612,
-      "pickup_address": "27 Mabini St., Malagasang I-C",
+      "area": "Tanzang Luma I",
+      "lat": 14.428,
+      "lng": 120.941,
+      "pickup_address": "27 Mabini St., Tanzang Luma I",
       "contact_phone": "0900 123 4502",
       "offers_pickup": true,
       "offers_delivery": false,
@@ -282,10 +282,10 @@
       "vendor_type": "Home baker",
       "tagline": "Small-batch ensaymada, brownies, and celebration cakes",
       "description": "Mika bakes in small batches every morning. Breads are ready the same day. For whole cakes, order early so she can plan her oven.",
-      "area": "Malagasang I-D",
-      "lat": 14.38443,
-      "lng": 120.93539,
-      "pickup_address": "Blk 9 Lot 2, Ilang-Ilang St., Malagasang I-D",
+      "area": "Pag-asa I",
+      "lat": 14.43,
+      "lng": 120.917,
+      "pickup_address": "Blk 9 Lot 2, Ilang-Ilang St., Pag-asa I",
       "contact_phone": "0900 123 4503",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -341,15 +341,15 @@
       "vendor_type": "Home kitchen, party trays",
       "tagline": "Pancit bilao, barbecue, and lumpia for handaan",
       "description": "Aling Nena has cooked for birthdays and fiestas in the barangay for years. Bilao and trays are cooked to order.",
-      "area": "Malagasang I-G",
-      "lat": 14.38126,
-      "lng": 120.9187,
-      "pickup_address": "112 Rizal Ave., Malagasang I-G",
+      "area": "Mariano Espeleta I",
+      "lat": 14.397,
+      "lng": 120.967,
+      "pickup_address": "112 Rizal Ave., Mariano Espeleta I",
       "contact_phone": "0900 123 4504",
       "offers_pickup": true,
       "offers_delivery": true,
       "delivery_fee": 50,
-      "delivery_radius_km": 3,
+      "delivery_radius_km": 5,
       "min_order": 300,
       "prep_minutes": 90,
       "is_open": true,
@@ -400,15 +400,15 @@
       "vendor_type": "Home-based kakanin",
       "tagline": "Puto, kutsinta, and sapin-sapin steamed every morning",
       "description": "Lola Ising steams one batch a day and usually sells out before noon. Order early.",
-      "area": "Malagasang I-B",
-      "lat": 14.39935,
-      "lng": 120.93075,
-      "pickup_address": "8 Luna St., Malagasang I-B",
+      "area": "Medicion I-B",
+      "lat": 14.428,
+      "lng": 120.929,
+      "pickup_address": "8 Luna St., Medicion I-B",
       "contact_phone": "0900 123 4505",
       "offers_pickup": true,
       "offers_delivery": true,
       "delivery_fee": 30,
-      "delivery_radius_km": 2,
+      "delivery_radius_km": 3,
       "min_order": 80,
       "prep_minutes": 30,
       "is_open": true,
@@ -459,10 +459,10 @@
       "vendor_type": "Small silog eatery",
       "tagline": "All-day silog, fried when you order",
       "description": "JM runs a small silog kitchen from the family garage. Garlic rice, a runny egg, and your choice of ulam.",
-      "area": "Malagasang II-C",
-      "lat": 14.37357,
-      "lng": 120.92797,
-      "pickup_address": "Blk 2 Lot 30, Narra St., Malagasang II-C",
+      "area": "Pasong Buaya I",
+      "lat": 14.368,
+      "lng": 120.96,
+      "pickup_address": "Blk 2 Lot 30, Narra St., Pasong Buaya I",
       "contact_phone": "0900 123 4506",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -518,15 +518,15 @@
       "vendor_type": "Neighborhood bakery",
       "tagline": "Pandesal at dawn, Spanish bread by afternoon",
       "description": "Carmi bakes neighborhood favorites from a small corner bakery. Closed on rest days.",
-      "area": "Malagasang I-B",
-      "lat": 14.39618,
-      "lng": 120.93354,
-      "pickup_address": "45 Bonifacio St., Malagasang I-B",
+      "area": "Buhay na Tubig",
+      "lat": 14.407,
+      "lng": 120.958,
+      "pickup_address": "45 Bonifacio St., Buhay na Tubig",
       "contact_phone": "0900 123 4507",
       "offers_pickup": true,
       "offers_delivery": true,
       "delivery_fee": 30,
-      "delivery_radius_km": 3,
+      "delivery_radius_km": 4,
       "min_order": 100,
       "prep_minutes": 60,
       "is_open": false,
@@ -577,10 +577,10 @@
       "vendor_type": "Mobile street-food cart",
       "tagline": "Fishball, kikiam, and kwek-kwek from a rolling cart",
       "description": "Kuya Dan pushes his cart between barangays through the afternoon. Order ahead and pick up at the cart while it is at a stop near you.",
-      "area": "Malagasang II-C",
-      "lat": 14.3679,
-      "lng": 120.927,
-      "pickup_address": "Mobile cart. Usual stops: Malagasang II-C (2:00 – 4:30 PM); Malagasang I-D (4:30 – 6:00 PM); Malagasang I-C (6:00 – 8:00 PM)",
+      "area": "Tanzang Luma I",
+      "lat": 14.426,
+      "lng": 120.942,
+      "pickup_address": "Mobile cart. Usual stops: Tanzang Luma I (2:00 – 4:30 PM); Poblacion I-A (4:30 – 6:00 PM); Palico III (6:00 – 8:00 PM)",
       "contact_phone": "0900 123 4508",
       "offers_pickup": true,
       "offers_delivery": false,
@@ -635,10 +635,10 @@
       "vendor_type": "Mobile bike vendor",
       "tagline": "Hot binatog and sweet corn from a bike, mornings and late afternoons",
       "description": "Listen for the bell. Mang Ben bikes the same route every day with a pot of hot binatog and a cooler of mais con yelo.",
-      "area": "Malagasang I-C",
-      "lat": 14.38759,
-      "lng": 120.92751,
-      "pickup_address": "Mobile cart. Usual stops: Malagasang I-C (Mornings, 3:00 – 4:00 PM); Malagasang I-B (4:00 – 5:00 PM); Malagasang I-G (5:00 – 6:00 PM)",
+      "area": "Palico II",
+      "lat": 14.428,
+      "lng": 120.943,
+      "pickup_address": "Mobile cart. Usual stops: Palico II (Mornings, 3:00 – 4:00 PM); Palico III (4:00 – 5:00 PM); Tanzang Luma I (5:00 – 6:00 PM)",
       "contact_phone": "0900 123 4509",
       "offers_pickup": true,
       "offers_delivery": false,
@@ -728,10 +728,10 @@
       "vendor_type": "Street-food grill",
       "tagline": "Charcoal-grilled isaw, barbecue, and betamax at the corner",
       "description": "A streetside grill that lights up at four in the afternoon. Everything is grilled when you order, so expect a short wait when the line is long.",
-      "area": "Malagasang I-C",
-      "lat": 14.38669,
-      "lng": 120.93122,
-      "pickup_address": "Corner of Mabini St. and Luna St., Malagasang I-C",
+      "area": "Malagasang I-A",
+      "lat": 14.396,
+      "lng": 120.929,
+      "pickup_address": "Corner of Mabini St. and Luna St., Malagasang I-A",
       "contact_phone": "0900 123 4510",
       "offers_pickup": true,
       "offers_delivery": false,
@@ -786,10 +786,10 @@
       "vendor_type": "Snack stall",
       "tagline": "Siomai, cheese sticks, and palamig after school",
       "description": "A small snack stall in front of Ate Joy's house. Fried and steamed snacks made in small batches all afternoon.",
-      "area": "Malagasang I-G",
-      "lat": 14.39076,
-      "lng": 120.92194,
-      "pickup_address": "63 Del Pilar St., Malagasang I-G",
+      "area": "Palico II",
+      "lat": 14.429,
+      "lng": 120.942,
+      "pickup_address": "63 Del Pilar St., Palico II",
       "contact_phone": "0900 123 4511",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -845,10 +845,10 @@
       "vendor_type": "Carinderia",
       "tagline": "Turo-turo favorites and house-made Imus-style longganisa",
       "description": "A family carinderia near the city proper. Ulam is cooked every morning, and the garlicky Imus-style longganisa is made in the back kitchen.",
-      "area": "Poblacion",
-      "lat": 14.42639,
-      "lng": 120.93809,
-      "pickup_address": "18 Market Road, Poblacion",
+      "area": "Medicion I-A",
+      "lat": 14.43,
+      "lng": 120.931,
+      "pickup_address": "18 Kalachuchi St., Medicion I-A",
       "contact_phone": "0900 123 4512",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -904,10 +904,10 @@
       "vendor_type": "Lugaw stall",
       "tagline": "Hot lugaw, goto, and tokwa't baboy all night long",
       "description": "Mang Romy opens his lugawan when the sun goes down and keeps the pot hot until morning. A favorite of night-shift workers and students.",
-      "area": "Malagasang I-A",
-      "lat": 14.39652,
-      "lng": 120.92471,
-      "pickup_address": "8 Rizal St., Malagasang I-A",
+      "area": "Bayan Luma V",
+      "lat": 14.416,
+      "lng": 120.934,
+      "pickup_address": "8 Rizal St., Bayan Luma V",
       "contact_phone": "0900 123 4513",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -998,10 +998,10 @@
       "vendor_type": "Night carinderia",
       "tagline": "Beef pares with garlic rice and free sabaw, until 4 in the morning",
       "description": "Kuya Jun simmers his beef pares from the afternoon so it's soft by evening. Every order comes with clear beef soup.",
-      "area": "Malagasang II-A",
-      "lat": 14.37812,
-      "lng": 120.93204,
-      "pickup_address": "Blk 2 Lot 9, Narra St., Malagasang II-A",
+      "area": "Anabu II-D",
+      "lat": 14.374,
+      "lng": 120.94,
+      "pickup_address": "Blk 2 Lot 9, Narra St., Anabu II-D",
       "contact_phone": "0900 123 4514",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -1092,10 +1092,10 @@
       "vendor_type": "Silog stall",
       "tagline": "Tapsilog, tocilog, and longsilog for night owls and early risers",
       "description": "Ate Weng cooks silog to order from 8 PM until 7 in the morning. Big servings, sunny-side-up eggs, and spicy vinegar on the side.",
-      "area": "Anabu I-A",
-      "lat": 14.39421,
-      "lng": 120.94318,
-      "pickup_address": "15 Gen. Castañeda St., Anabu I-A",
+      "area": "Tanzang Luma VI",
+      "lat": 14.408,
+      "lng": 120.943,
+      "pickup_address": "15 Banaba St., Tanzang Luma VI",
       "contact_phone": "0900 123 4515",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -1186,10 +1186,10 @@
       "vendor_type": "Street vendor",
       "tagline": "Warm balut, penoy, and kwek-kwek from dusk until 2 AM",
       "description": "Mang Isko sells from his gate with a basket of warm eggs. Salt and spiced vinegar included. Pickup only.",
-      "area": "Malagasang I-E",
-      "lat": 14.38532,
-      "lng": 120.92416,
-      "pickup_address": "41 Bonifacio St., Malagasang I-E",
+      "area": "Tanzang Luma II",
+      "lat": 14.423,
+      "lng": 120.944,
+      "pickup_address": "41 Bonifacio St., Tanzang Luma II",
       "contact_phone": "0900 123 4516",
       "offers_pickup": true,
       "offers_delivery": false,
@@ -1279,10 +1279,10 @@
       "vendor_type": "Home kitchen",
       "tagline": "Sizzling sisig and late-night pulutan until 3 AM",
       "description": "Bert cooks Kapampangan-style sisig in his garage kitchen. Good for sharing, best eaten hot.",
-      "area": "Bucandala I",
-      "lat": 14.40478,
-      "lng": 120.92062,
-      "pickup_address": "Blk 11 Lot 4, Molave St., Bucandala I",
+      "area": "Bucandala IV",
+      "lat": 14.403,
+      "lng": 120.922,
+      "pickup_address": "Blk 11 Lot 4, Molave St., Bucandala IV",
       "contact_phone": "0900 123 4517",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -1373,10 +1373,10 @@
       "vendor_type": "Lugaw stall",
       "tagline": "Goto and arroz caldo from 9 PM until 8 in the morning",
       "description": "Aling Lydia starts her goto late at night for jeepney drivers and night-shift nurses, and keeps serving until breakfast.",
-      "area": "Tanzang Luma I",
-      "lat": 14.41286,
-      "lng": 120.93021,
-      "pickup_address": "3 Aguinaldo St., Tanzang Luma I",
+      "area": "Tanzang Luma V",
+      "lat": 14.414,
+      "lng": 120.945,
+      "pickup_address": "3 Aguinaldo St., Tanzang Luma V",
       "contact_phone": "0900 123 4518",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -1467,10 +1467,10 @@
       "vendor_type": "Home bakery",
       "tagline": "Pandesal straight from the oven, from 10 PM until 9 AM",
       "description": "Mang Celso bakes through the night so the first pandesal is ready before dawn. Order a bag and pick it up hot.",
-      "area": "Malagasang I-F",
-      "lat": 14.38211,
-      "lng": 120.93096,
-      "pickup_address": "19 Kamagong St., Malagasang I-F",
+      "area": "Magdalo",
+      "lat": 14.394,
+      "lng": 120.963,
+      "pickup_address": "19 Kamagong St., Magdalo",
       "contact_phone": "0900 123 4519",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -1561,10 +1561,10 @@
       "vendor_type": "Coffee and snack stall",
       "tagline": "Barako coffee, champorado, and kakanin from 8 PM until 6 AM",
       "description": "Rodel brews strong Batangas barako all night. Pair it with champorado or puto for a quiet midnight snack.",
-      "area": "Medicion I-A",
-      "lat": 14.41723,
-      "lng": 120.93755,
-      "pickup_address": "27 Mabuhay St., Medicion I-A",
+      "area": "Palico I",
+      "lat": 14.432,
+      "lng": 120.943,
+      "pickup_address": "27 Mabuhay St., Palico I",
       "contact_phone": "0900 123 4520",
       "offers_pickup": true,
       "offers_delivery": false,
@@ -1654,10 +1654,10 @@
       "vendor_type": "Noodle house",
       "tagline": "Thick Batangas lomi and mami, 5 PM until 5 AM",
       "description": "Tita Baby's thick lomi is loaded with liver, kikiam, and egg. A bowl is good for two if you're not too hungry.",
-      "area": "Malagasang II-B",
-      "lat": 14.37143,
-      "lng": 120.92163,
-      "pickup_address": "Blk 6 Lot 1, Ilang-Ilang St., Malagasang II-B",
+      "area": "Malagasang I-G",
+      "lat": 14.379,
+      "lng": 120.923,
+      "pickup_address": "Blk 6 Lot 1, Ilang-Ilang St., Malagasang I-G",
       "contact_phone": "0900 123 4521",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -1748,10 +1748,10 @@
       "vendor_type": "Burger cart",
       "tagline": "Cheap, juicy cart burgers and hotdogs from 7 PM until 5 AM",
       "description": "Kuya Ramil grills burgers on his cart outside his house. Simple, cheap, and always hot. Pickup only.",
-      "area": "Anabu II-B",
-      "lat": 14.38763,
-      "lng": 120.94527,
-      "pickup_address": "52 Sampaguita St., Anabu II-B",
+      "area": "Palico IV",
+      "lat": 14.426,
+      "lng": 120.945,
+      "pickup_address": "52 Sampaguita St., Palico IV",
       "contact_phone": "0900 123 4522",
       "offers_pickup": true,
       "offers_delivery": false,
@@ -1841,10 +1841,10 @@
       "vendor_type": "Ihaw-ihaw stall",
       "tagline": "Isaw, pork BBQ, and betamax on the grill until 3 AM",
       "description": "Ate Grace fires up her grill at 6 PM. Everything is marinated at home and grilled to order.",
-      "area": "Toclong I-A",
-      "lat": 14.42387,
-      "lng": 120.92644,
-      "pickup_address": "6 Luna St., Toclong I-A",
+      "area": "Palico I",
+      "lat": 14.431,
+      "lng": 120.944,
+      "pickup_address": "6 Luna St., Palico I",
       "contact_phone": "0900 123 4523",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -1935,10 +1935,10 @@
       "vendor_type": "Night carinderia",
       "tagline": "Big bowls of bulalo for the cold early hours, 10 PM until 7 AM",
       "description": "Nanay Pilar boils beef shank all evening for a rich bulalo broth. Order a family pot for the barkada.",
-      "area": "Poblacion II-A",
-      "lat": 14.42915,
-      "lng": 120.94232,
-      "pickup_address": "11 Nueno Ave., Poblacion II-A",
+      "area": "Medicion I-A",
+      "lat": 14.433,
+      "lng": 120.932,
+      "pickup_address": "11 Dahlia St., Medicion I-A",
       "contact_phone": "0900 123 4524",
       "offers_pickup": true,
       "offers_delivery": true,
@@ -2019,6 +2019,476 @@
           "day_of_week": 6,
           "opens": "22:00",
           "closes": "23:59"
+        }
+      ]
+    },
+    {
+      "key": "c1",
+      "login_email": "siony@klows.test",
+      "name": "Aling Siony's Bibingka at Puto Bumbong",
+      "vendor_type": "Home-based kakanin",
+      "tagline": "Bibingka and puto bumbong cooked over coals, every afternoon",
+      "description": "Aling Siony has cooked bibingka in clay pots over coals for thirty years. Order ahead for family merienda; it's best eaten warm.",
+      "area": "Santa Isabel",
+      "city": "Kawit",
+      "lat": 14.44,
+      "lng": 120.888,
+      "pickup_address": "Blk 5 Lot 7, Sampaguita St., Santa Isabel",
+      "contact_phone": "0900 123 4601",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 40,
+      "delivery_radius_km": 3,
+      "min_order": 100,
+      "prep_minutes": 30,
+      "is_open": true,
+      "daily_capacity": 20,
+      "hours_text": "2:00 PM – 8:00 PM",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "14:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "14:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "14:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "14:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "14:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "14:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "14:00",
+          "closes": "20:00"
+        }
+      ]
+    },
+    {
+      "key": "c2",
+      "login_email": "rose@klows.test",
+      "name": "Ate Rose's Pancit Malabon",
+      "vendor_type": "Home kitchen, party trays",
+      "tagline": "Thick-noodle Pancit Malabon with seafood, solo or by the bilao",
+      "description": "Ate Rose cooks Pancit Malabon the way her mother did, topped with shrimp, squid, egg and chicharon. Bilao orders are best ordered in the morning.",
+      "area": "Molino IV",
+      "city": "Bacoor",
+      "lat": 14.372,
+      "lng": 120.981,
+      "pickup_address": "Blk 12 Lot 3, Jasmine St., Molino IV",
+      "contact_phone": "0900 123 4602",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 50,
+      "delivery_radius_km": 5,
+      "min_order": 150,
+      "prep_minutes": 40,
+      "is_open": true,
+      "daily_capacity": 12,
+      "hours_text": "9:00 AM – 6:00 PM, closed Sunday",
+      "operating_hours": [
+        {
+          "day_of_week": 1,
+          "opens": "09:00",
+          "closes": "18:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "09:00",
+          "closes": "18:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "09:00",
+          "closes": "18:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "09:00",
+          "closes": "18:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "09:00",
+          "closes": "18:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "09:00",
+          "closes": "18:00"
+        }
+      ]
+    },
+    {
+      "key": "c3",
+      "login_email": "rudy@klows.test",
+      "name": "Mang Rudy's Lechon Manok",
+      "vendor_type": "Roast chicken stall",
+      "tagline": "Charcoal-roasted lechon manok and liempo, hot off the spit",
+      "description": "Mang Rudy roasts chicken and pork belly over charcoal all day. Comes with his own liver sauce or spiced vinegar.",
+      "area": "Pasong Camachile I",
+      "city": "General Trias",
+      "lat": 14.365,
+      "lng": 120.895,
+      "pickup_address": "24 Molave St., Pasong Camachile I",
+      "contact_phone": "0900 123 4603",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 40,
+      "delivery_radius_km": 4,
+      "min_order": 0,
+      "prep_minutes": 20,
+      "is_open": true,
+      "daily_capacity": 25,
+      "hours_text": "10:00 AM – 8:00 PM",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "10:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "10:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "10:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "10:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "10:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "10:00",
+          "closes": "20:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "10:00",
+          "closes": "20:00"
+        }
+      ]
+    },
+    {
+      "key": "c4",
+      "login_email": "bea@klows.test",
+      "name": "Bea's Milk Tea Hub",
+      "vendor_type": "Milk tea stall",
+      "tagline": "Milk tea and fruit tea your way: size, sugar and add-ons",
+      "description": "A small milk tea stall run by Bea and her sister. Pearls are cooked fresh every afternoon.",
+      "area": "Zone I",
+      "city": "Dasmariñas",
+      "lat": 14.33,
+      "lng": 120.935,
+      "pickup_address": "7 Mabini St., Zone I",
+      "contact_phone": "0900 123 4604",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 35,
+      "delivery_radius_km": 3,
+      "min_order": 100,
+      "prep_minutes": 15,
+      "is_open": true,
+      "daily_capacity": 40,
+      "hours_text": "11:00 AM – 9:00 PM",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "11:00",
+          "closes": "21:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "11:00",
+          "closes": "21:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "11:00",
+          "closes": "21:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "11:00",
+          "closes": "21:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "11:00",
+          "closes": "21:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "11:00",
+          "closes": "21:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "11:00",
+          "closes": "21:00"
+        }
+      ]
+    },
+    {
+      "key": "c5",
+      "login_email": "paolo@klows.test",
+      "name": "Kuya Paolo's Shawarma Rice",
+      "vendor_type": "Street-food stall",
+      "tagline": "Shawarma rice and wraps with garlic sauce, afternoon to late night",
+      "description": "Kuya Paolo's stall serves beef and chicken shawarma over rice or in a wrap, with garlic sauce and as much spice as you like.",
+      "area": "Burol I",
+      "city": "Dasmariñas",
+      "lat": 14.328,
+      "lng": 120.961,
+      "pickup_address": "33 Kamagong St., Burol I",
+      "contact_phone": "0900 123 4605",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 40,
+      "delivery_radius_km": 4,
+      "min_order": 120,
+      "prep_minutes": 20,
+      "is_open": true,
+      "daily_capacity": 30,
+      "hours_text": "3:00 PM – 11:00 PM",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "15:00",
+          "closes": "23:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "15:00",
+          "closes": "23:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "15:00",
+          "closes": "23:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "15:00",
+          "closes": "23:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "15:00",
+          "closes": "23:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "15:00",
+          "closes": "23:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "15:00",
+          "closes": "23:00"
+        }
+      ]
+    },
+    {
+      "key": "c6",
+      "login_email": "marvin@klows.test",
+      "name": "Kusina ni Kuya Marvin",
+      "vendor_type": "Night eatery",
+      "tagline": "Sizzling sisig and silog meals for late dinners",
+      "description": "Kuya Marvin opens his small eatery in the evening for sizzling plates and silog meals with garlic rice.",
+      "area": "Buenavista I",
+      "city": "General Trias",
+      "lat": 14.323,
+      "lng": 120.894,
+      "pickup_address": "Blk 8 Lot 21, Narra St., Buenavista I",
+      "contact_phone": "0900 123 4606",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 40,
+      "delivery_radius_km": 5,
+      "min_order": 120,
+      "prep_minutes": 25,
+      "is_open": true,
+      "daily_capacity": 20,
+      "hours_text": "5:00 PM – 11:30 PM",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "17:00",
+          "closes": "23:30"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "17:00",
+          "closes": "23:30"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "17:00",
+          "closes": "23:30"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "17:00",
+          "closes": "23:30"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "17:00",
+          "closes": "23:30"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "17:00",
+          "closes": "23:30"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "17:00",
+          "closes": "23:30"
+        }
+      ]
+    },
+    {
+      "key": "c7",
+      "login_email": "mels@klows.test",
+      "name": "Tita Mels' Leche Flan at Ube Halaya",
+      "vendor_type": "Home dessert maker",
+      "tagline": "Leche flan, ube halaya and Filipino desserts for handaan",
+      "description": "Tita Mels makes desserts in small batches from her home kitchen. Ube halaya is made from real ube, stirred for hours.",
+      "area": "Sampaloc I",
+      "city": "Dasmariñas",
+      "lat": 14.296,
+      "lng": 120.956,
+      "pickup_address": "19 Ilang-Ilang St., Sampaloc I",
+      "contact_phone": "0900 123 4607",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 50,
+      "delivery_radius_km": 3,
+      "min_order": 150,
+      "prep_minutes": 60,
+      "is_open": true,
+      "daily_capacity": 10,
+      "hours_text": "8:00 AM – 5:00 PM, closed Sunday",
+      "operating_hours": [
+        {
+          "day_of_week": 1,
+          "opens": "08:00",
+          "closes": "17:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "08:00",
+          "closes": "17:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "08:00",
+          "closes": "17:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "08:00",
+          "closes": "17:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "08:00",
+          "closes": "17:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "08:00",
+          "closes": "17:00"
+        }
+      ]
+    },
+    {
+      "key": "c8",
+      "login_email": "liza@klows.test",
+      "name": "Ate Liza's Empanada at Pastillas",
+      "vendor_type": "Home baker",
+      "tagline": "Baked chicken empanada, pastillas and breads every morning",
+      "description": "Ate Liza bakes empanada and breads before sunrise and makes pastillas de leche by hand.",
+      "area": "Manggahan",
+      "city": "General Trias",
+      "lat": 14.293,
+      "lng": 120.91,
+      "pickup_address": "5 Rosal St., Manggahan",
+      "contact_phone": "0900 123 4608",
+      "offers_pickup": true,
+      "offers_delivery": true,
+      "delivery_fee": 40,
+      "delivery_radius_km": 2,
+      "min_order": 100,
+      "prep_minutes": 30,
+      "is_open": true,
+      "daily_capacity": 15,
+      "hours_text": "7:00 AM – 4:00 PM",
+      "operating_hours": [
+        {
+          "day_of_week": 0,
+          "opens": "07:00",
+          "closes": "16:00"
+        },
+        {
+          "day_of_week": 1,
+          "opens": "07:00",
+          "closes": "16:00"
+        },
+        {
+          "day_of_week": 2,
+          "opens": "07:00",
+          "closes": "16:00"
+        },
+        {
+          "day_of_week": 3,
+          "opens": "07:00",
+          "closes": "16:00"
+        },
+        {
+          "day_of_week": 4,
+          "opens": "07:00",
+          "closes": "16:00"
+        },
+        {
+          "day_of_week": 5,
+          "opens": "07:00",
+          "closes": "16:00"
+        },
+        {
+          "day_of_week": 6,
+          "opens": "07:00",
+          "closes": "16:00"
         }
       ]
     }
@@ -3613,6 +4083,915 @@
       "price": 25,
       "category": "drinks",
       "emoji": "🍋",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c1",
+      "name": "Bibingka",
+      "description": "Rice cake baked in banana leaf over coals, with butter and grated coconut.",
+      "price": 60,
+      "category": "merienda",
+      "emoji": "🥮",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Salted egg",
+              "extra_price": 15
+            },
+            {
+              "name": "Cheese",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c1",
+      "name": "Puto Bumbong (3 pcs)",
+      "description": "Purple sticky rice steamed in bamboo, with margarine, muscovado and coconut.",
+      "price": 70,
+      "category": "merienda",
+      "emoji": "🍠",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "c1",
+      "name": "Suman sa Lihiya (4 pcs)",
+      "description": "Sticky rice in banana leaves, served with latik.",
+      "price": 60,
+      "category": "merienda",
+      "emoji": "🍙",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c1",
+      "name": "Kutsinta (10 pcs)",
+      "description": "Brown rice cakes with grated coconut.",
+      "price": 50,
+      "category": "merienda",
+      "emoji": "🍮",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c1",
+      "name": "Salabat",
+      "description": "Hot ginger tea with brown sugar.",
+      "price": 25,
+      "category": "drinks",
+      "emoji": "🍵",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c2",
+      "name": "Pancit Malabon (solo)",
+      "description": "Thick rice noodles in shrimp sauce with squid, egg and chicharon.",
+      "price": 95,
+      "category": "noodles",
+      "emoji": "🍜",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            },
+            {
+              "name": "Extra chicharon",
+              "extra_price": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c2",
+      "name": "Pancit Malabon Bilao (good for 8–10)",
+      "description": "A full bilao of Pancit Malabon for parties.",
+      "price": 650,
+      "category": "trays",
+      "emoji": "🍲",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "c2",
+      "name": "Palabok (solo)",
+      "description": "Rice noodles with orange shrimp sauce, tinapa flakes and egg.",
+      "price": 90,
+      "category": "noodles",
+      "emoji": "🍝",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c2",
+      "name": "Pancit Canton Bilao (good for 8–10)",
+      "description": "Stir-fried egg noodles with pork, chicken and vegetables.",
+      "price": 550,
+      "category": "trays",
+      "emoji": "🥡",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c2",
+      "name": "Puto (12 pcs)",
+      "description": "Small steamed rice cakes with cheese.",
+      "price": 80,
+      "category": "merienda",
+      "emoji": "🧁",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c3",
+      "name": "Lechon Manok (whole)",
+      "description": "A whole charcoal-roasted chicken, stuffed with lemongrass.",
+      "price": 340,
+      "category": "trays",
+      "emoji": "🍗",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Sauce",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Liver sauce",
+              "extra_price": 0
+            },
+            {
+              "name": "Spiced vinegar",
+              "extra_price": 0
+            },
+            {
+              "name": "Both",
+              "extra_price": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c3",
+      "name": "Lechon Manok Rice Meal",
+      "description": "A quarter chicken with java rice and atchara.",
+      "price": 120,
+      "category": "rice",
+      "emoji": "🍛",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Sauce",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Liver sauce",
+              "extra_price": 0
+            },
+            {
+              "name": "Spiced vinegar",
+              "extra_price": 0
+            },
+            {
+              "name": "Both",
+              "extra_price": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c3",
+      "name": "Lechon Liempo (250 g)",
+      "description": "Charcoal-roasted pork belly, chopped.",
+      "price": 170,
+      "category": "trays",
+      "emoji": "🥓",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c3",
+      "name": "Java Rice",
+      "description": "Yellow fried rice with margarine and annatto.",
+      "price": 25,
+      "category": "rice",
+      "emoji": "🍚",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c3",
+      "name": "Chicken Isaw (5 sticks)",
+      "description": "Grilled chicken intestines with spiced vinegar.",
+      "price": 50,
+      "category": "street",
+      "emoji": "🍢",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c4",
+      "name": "Wintermelon Milk Tea",
+      "description": "Black tea with wintermelon syrup and milk.",
+      "price": 80,
+      "category": "drinks",
+      "emoji": "🧋",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Size",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular (16 oz)",
+              "extra_price": 0
+            },
+            {
+              "name": "Large (22 oz)",
+              "extra_price": 20
+            }
+          ]
+        },
+        {
+          "name": "Sugar level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "100%",
+              "extra_price": 0
+            },
+            {
+              "name": "75%",
+              "extra_price": 0
+            },
+            {
+              "name": "50%",
+              "extra_price": 0
+            },
+            {
+              "name": "25%",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 3,
+          "options": [
+            {
+              "name": "Pearls",
+              "extra_price": 10
+            },
+            {
+              "name": "Nata de coco",
+              "extra_price": 10
+            },
+            {
+              "name": "Cream cheese",
+              "extra_price": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c4",
+      "name": "Okinawa Milk Tea",
+      "description": "Milk tea with roasted brown sugar.",
+      "price": 85,
+      "category": "drinks",
+      "emoji": "🧋",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Size",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular (16 oz)",
+              "extra_price": 0
+            },
+            {
+              "name": "Large (22 oz)",
+              "extra_price": 20
+            }
+          ]
+        },
+        {
+          "name": "Sugar level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "100%",
+              "extra_price": 0
+            },
+            {
+              "name": "75%",
+              "extra_price": 0
+            },
+            {
+              "name": "50%",
+              "extra_price": 0
+            },
+            {
+              "name": "25%",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 3,
+          "options": [
+            {
+              "name": "Pearls",
+              "extra_price": 10
+            },
+            {
+              "name": "Nata de coco",
+              "extra_price": 10
+            },
+            {
+              "name": "Cream cheese",
+              "extra_price": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c4",
+      "name": "Taro Milk Tea",
+      "description": "Creamy taro milk tea.",
+      "price": 85,
+      "category": "drinks",
+      "emoji": "🧋",
+      "is_available": true,
+      "popular": false,
+      "options": [
+        {
+          "name": "Size",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular (16 oz)",
+              "extra_price": 0
+            },
+            {
+              "name": "Large (22 oz)",
+              "extra_price": 20
+            }
+          ]
+        },
+        {
+          "name": "Sugar level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "100%",
+              "extra_price": 0
+            },
+            {
+              "name": "75%",
+              "extra_price": 0
+            },
+            {
+              "name": "50%",
+              "extra_price": 0
+            },
+            {
+              "name": "25%",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 3,
+          "options": [
+            {
+              "name": "Pearls",
+              "extra_price": 10
+            },
+            {
+              "name": "Nata de coco",
+              "extra_price": 10
+            },
+            {
+              "name": "Cream cheese",
+              "extra_price": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c4",
+      "name": "Lychee Fruit Tea",
+      "description": "Green tea with lychee and fruit bits.",
+      "price": 75,
+      "category": "drinks",
+      "emoji": "🥤",
+      "is_available": true,
+      "popular": false,
+      "options": [
+        {
+          "name": "Size",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Regular (16 oz)",
+              "extra_price": 0
+            },
+            {
+              "name": "Large (22 oz)",
+              "extra_price": 20
+            }
+          ]
+        },
+        {
+          "name": "Sugar level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "100%",
+              "extra_price": 0
+            },
+            {
+              "name": "75%",
+              "extra_price": 0
+            },
+            {
+              "name": "50%",
+              "extra_price": 0
+            },
+            {
+              "name": "25%",
+              "extra_price": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c4",
+      "name": "Cheesy Fries",
+      "description": "Crispy fries with cheese sauce.",
+      "price": 70,
+      "category": "street",
+      "emoji": "🍟",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c5",
+      "name": "Beef Shawarma Rice",
+      "description": "Sliced beef over rice with garlic sauce, cucumber and tomato.",
+      "price": 99,
+      "category": "rice",
+      "emoji": "🥙",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Spice level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Mild",
+              "extra_price": 0
+            },
+            {
+              "name": "Spicy",
+              "extra_price": 0
+            },
+            {
+              "name": "Extra spicy",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra cheese",
+              "extra_price": 15
+            },
+            {
+              "name": "Extra meat",
+              "extra_price": 30
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c5",
+      "name": "Chicken Shawarma Rice",
+      "description": "Sliced chicken over rice with garlic sauce.",
+      "price": 89,
+      "category": "rice",
+      "emoji": "🍛",
+      "is_available": true,
+      "popular": false,
+      "options": [
+        {
+          "name": "Spice level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Mild",
+              "extra_price": 0
+            },
+            {
+              "name": "Spicy",
+              "extra_price": 0
+            },
+            {
+              "name": "Extra spicy",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra cheese",
+              "extra_price": 15
+            },
+            {
+              "name": "Extra meat",
+              "extra_price": 30
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c5",
+      "name": "Shawarma Wrap",
+      "description": "Beef shawarma in pita bread with garlic sauce.",
+      "price": 79,
+      "category": "street",
+      "emoji": "🌯",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Spice level",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Mild",
+              "extra_price": 0
+            },
+            {
+              "name": "Spicy",
+              "extra_price": 0
+            },
+            {
+              "name": "Extra spicy",
+              "extra_price": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c5",
+      "name": "Fries",
+      "description": "Plain salted fries.",
+      "price": 50,
+      "category": "street",
+      "emoji": "🍟",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c5",
+      "name": "Iced Tea (16 oz)",
+      "description": "House-brewed iced tea.",
+      "price": 25,
+      "category": "drinks",
+      "emoji": "🥤",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c6",
+      "name": "Sizzling Sisig",
+      "description": "Chopped pork with onion and chili on a hot plate, with egg and rice.",
+      "price": 150,
+      "category": "rice",
+      "emoji": "🍳",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Rice",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Garlic rice",
+              "extra_price": 0
+            },
+            {
+              "name": "Plain rice",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c6",
+      "name": "Sizzling Pork Chop",
+      "description": "Fried pork chop with gravy on a hot plate, with rice.",
+      "price": 140,
+      "category": "rice",
+      "emoji": "🥩",
+      "is_available": true,
+      "popular": false,
+      "options": [
+        {
+          "name": "Rice",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Garlic rice",
+              "extra_price": 0
+            },
+            {
+              "name": "Plain rice",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c6",
+      "name": "Tapsilog",
+      "description": "Beef tapa, fried egg and rice.",
+      "price": 110,
+      "category": "rice",
+      "emoji": "🍛",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Rice",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Garlic rice",
+              "extra_price": 0
+            },
+            {
+              "name": "Plain rice",
+              "extra_price": 0
+            }
+          ]
+        },
+        {
+          "name": "Add-ons",
+          "kind": "many",
+          "required": false,
+          "max_choices": 2,
+          "options": [
+            {
+              "name": "Extra rice",
+              "extra_price": 20
+            },
+            {
+              "name": "Extra egg",
+              "extra_price": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c6",
+      "name": "Bangsilog",
+      "description": "Fried milkfish, fried egg and rice.",
+      "price": 120,
+      "category": "rice",
+      "emoji": "🐟",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c6",
+      "name": "Calamansi Juice",
+      "description": "Cold calamansi juice.",
+      "price": 30,
+      "category": "drinks",
+      "emoji": "🍹",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c7",
+      "name": "Leche Flan (llanera)",
+      "description": "Smooth egg custard with caramel, one llanera.",
+      "price": 180,
+      "category": "cakes",
+      "emoji": "🍮",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "c7",
+      "name": "Ube Halaya",
+      "description": "Purple yam jam made from real ube.",
+      "price": 200,
+      "category": "cakes",
+      "emoji": "🍠",
+      "is_available": true,
+      "popular": true,
+      "options": [
+        {
+          "name": "Size",
+          "kind": "one",
+          "required": true,
+          "options": [
+            {
+              "name": "Small jar (250 g)",
+              "extra_price": 0
+            },
+            {
+              "name": "Big jar (500 g)",
+              "extra_price": 150
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "vendor_key": "c7",
+      "name": "Buko Pandan (tub)",
+      "description": "Young coconut and pandan jelly in cream.",
+      "price": 160,
+      "category": "cakes",
+      "emoji": "🥥",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c7",
+      "name": "Maja Blanca (tray)",
+      "description": "Coconut pudding with corn, topped with latik.",
+      "price": 250,
+      "category": "merienda",
+      "emoji": "🍰",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c7",
+      "name": "Yema Cake (slice)",
+      "description": "Chiffon cake with yema frosting and cheese.",
+      "price": 75,
+      "category": "cakes",
+      "emoji": "🍰",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c8",
+      "name": "Chicken Empanada",
+      "description": "Baked empanada with chicken, potato and raisins.",
+      "price": 45,
+      "category": "bread",
+      "emoji": "🥟",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "c8",
+      "name": "Pastillas de Leche (10 pcs)",
+      "description": "Soft milk candy rolled in sugar.",
+      "price": 80,
+      "category": "merienda",
+      "emoji": "🍬",
+      "is_available": true,
+      "popular": true
+    },
+    {
+      "vendor_key": "c8",
+      "name": "Ensaymada",
+      "description": "Soft bread with butter, sugar and cheese.",
+      "price": 35,
+      "category": "bread",
+      "emoji": "🥐",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c8",
+      "name": "Pan de Coco (6 pcs)",
+      "description": "Soft rolls filled with sweet coconut.",
+      "price": 60,
+      "category": "bread",
+      "emoji": "🍞",
+      "is_available": true,
+      "popular": false
+    },
+    {
+      "vendor_key": "c8",
+      "name": "Brazo de Mercedes (slice)",
+      "description": "Meringue roll with custard filling.",
+      "price": 70,
+      "category": "cakes",
+      "emoji": "🍰",
       "is_available": true,
       "popular": false
     }

@@ -13,10 +13,14 @@ All demo accounts use the password in `SEED_PASSWORD` (`.env.local`).
       tab if needed.
 - [ ] Open the Vercel link once on each phone; use mobile data if the Wi-Fi is weak.
 - [ ] Delivery spot (Step 16): delivery needs a real spot (GPS or a pin), never the default
-      location, and Ate Lorna delivers within 3 km. On phone A, tap the Location chip, "Pick a
-      spot on the map", and pin a spot about 1 km from Ate Lorna's store (Malagasang I-C,
-      Imus). This works even if the demo room is outside Imus. Don't tap "Use my location"
-      during the demo after that, or the GPS spot replaces the pin.
+      location. The demo is at the CvSU Imus campus; Ate Lorna is about 1.4 km away and
+      delivers within 3 km, so phone A just uses its real GPS: allow location when asked (or
+      Location chip, "Use my location"). The chip says "Your current location" with a GPS tag.
+      The Vercel link is HTTPS, so GPS works.
+- [ ] Fallback only, if GPS is off, refused or wrong indoors: Location chip, "Pick a spot on the
+      map", and pin a spot on the campus. Don't tap "Use my location" after that, or the GPS
+      spot replaces the pin.
+- [ ] Every seeded store is made up and shows a "Demo store" label; the landing page says so.
 - [ ] Admin (Step 17): `admin@klows.test` is seeded. If you hid or suspended something while
       rehearsing, undo it in `/admin` (the report's actions) or run `npm run seed`.
 - [ ] Open the app at least once a week until the demo (Supabase pauses idle free projects
@@ -26,9 +30,12 @@ All demo accounts use the password in `SEED_PASSWORD` (`.env.local`).
 
 1. [ ] Phone A: `customer@klows.test`. Phone B: `lorna@klows.test`.
 2. [ ] A: allow location, see vendors nearest first on the list and the map.
+   [ ] A: Browse, Filters, Distance: 1 km shows only the stalls around campus; 3, 5, 10 and
+       20 km each add more (20 km adds the Dasmariñas and General Trias stores). Set it back
+       to 10 km.
 3. [ ] A: open Ate Lorna's store, add 2 items, check the cart total.
-4. [ ] A: check out with delivery and cash, get the order number. (The pinned spot from
-        "Before the demo" shows as "Delivering to Pinned spot".)
+4. [ ] A: check out with delivery and cash, get the order number. (Checkout shows
+        "Delivering to Your current location"; "Pinned spot" if you used the fallback pin.)
 5. [ ] B: sees the new order within 10 seconds; customer address hidden.
 6. [ ] B: Accept; address appears. A shows "Accepted".
 7. [ ] B: Start preparing, Out for delivery, Completed; A shows each change.
@@ -113,7 +120,7 @@ allows the sound. Turn the phone's volume up. Store tab: "New order sound" is on
 
 ## Favorites and delivery area (Step 16)
 
-A on `customer@klows.test` (pinned spot about 1 km from Ate Lorna), B on `lorna@klows.test`.
+A on `customer@klows.test` (GPS on campus, about 1.4 km from Ate Lorna), B on `lorna@klows.test`.
 
 32. [ ] A: tap the heart on Ate Lorna's store card. It turns solid ube and "Saved … to your
         favorites" shows. Home now has "Your favorites" right after "Order again". Account,
@@ -123,10 +130,10 @@ A on `customer@klows.test` (pinned spot about 1 km from Ate Lorna), B on `lorna@
         out ("Doesn't deliver to your location (it delivers within 3 km)"). Pickup still works.
 34. [ ] A: Location chip, "Use default location", then checkout with Delivery: "Set your
         delivery spot" with "Use my GPS" and "Pick on map"; Place order stays off until a spot
-        is set. Tap "Pick on map", tap the map about 1 km from Ate Lorna: checkout opens again
-        with "Delivering to Pinned spot". Place the order.
+        is set (the default, "CvSU Imus", is never used for delivery). Tap "Pick on map", tap
+        the campus: checkout opens again with "Delivering to Pinned spot". Place the order.
 35. [ ] B: the new order hides the address and the spot until Accept. After Accept: the
-        address and "1.0 km from your store · Open map" (opens OpenStreetMap at the pin).
+        address and "1.4 km from your store · Open map" (about; opens OpenStreetMap at the pin).
 36. [ ] B: Store tab, "I deliver within 3 km": tap + to 6 km, Save store details. A (still
         5 km away, refresh): Delivery is available again.
 
@@ -156,3 +163,44 @@ her storefront (e.g. "★ 4.7 (19)") from a customer phone or a screenshot.
         available". "Unsuspend store" brings it back. Suspending an account (e.g. from an order
         report): that person sees only "Your account is suspended" after login. Unsuspend after
         the demo, or run `npm run seed`.
+
+## Where the stores are (CvSU Imus demo)
+
+Seen from the CvSU Imus campus (Palico IV, 14.4286, 120.9472). Customers get distances from
+each store's public point (100–200 m from its pin), so these can be off by up to 0.2 km;
+`npm run seed` prints the exact ones at the end. "To campus" = delivers to a customer there.
+
+| Store | Area | km | Delivery |
+|---|---|---|---|
+| Ate Grace's Isaw at BBQ (night) | Palico I | 0.4 | 3 km, to campus |
+| Kuya Ramil's Burger Cart (night) | Palico IV | 0.4 | pickup only |
+| Mang Ben's Binatog at Mais | Palico II | 0.5 | pickup only |
+| Ate Joy's Snack Corner | Palico II | 0.6 | 2 km, to campus |
+| Kuya Dan's Fishball Cart | Tanzang Luma I | 0.6 | pickup only |
+| Tito Boy's Taho & Merienda | Tanzang Luma I | 0.7 | pickup only |
+| Mang Isko's Balut at Penoy (night) | Tanzang Luma II | 0.7 | pickup only |
+| Rodel's Night Kapihan (night) | Palico I | 0.6 | pickup only |
+| **Ate Lorna's Homemade Meals** | Bayan Luma I | 1.4 | 3 km, to campus |
+| Gotohan ni Aling Lydia (night) | Tanzang Luma V | 1.6 | 3 km, to campus |
+| Nanay Pilar's Bulalo at Mami (night) | Medicion I-A | 1.7 | 5 km, to campus |
+| Tess's Carinderia & Longganisa | Medicion I-A | 1.7 | 5 km, to campus |
+| Kakanin ni Lola Ising | Medicion I-B | 2.0 | 3 km, to campus |
+| Lugawan ni Mang Romy (night) | Bayan Luma V | 2.0 | 3 km, to campus |
+| Ate Weng's Midnight Silog (night) | Tanzang Luma VI | 2.3 | 4 km, to campus |
+| Oven ni Carmi (closed) | Buhay na Tubig | 2.7 | 4 km |
+| Bakes by Mika | Pag-asa I | 3.3 | 2 km (pickup only for campus) |
+| Bert's Sisig at Pulutan (night) | Bucandala IV | 3.9 | 3 km (pickup only for campus) |
+| Kusina ni Aling Nena | Mariano Espeleta I | 4.1 | 5 km, to campus |
+| Aling Bebang's Ihaw-Ihaw | Malagasang I-A | 4.1 | pickup only |
+| Panaderya ni Mang Celso (night) | Magdalo | 4.2 | 2 km (pickup only for campus) |
+| Tita Baby's Lomi House (night) | Malagasang I-G | 6.1 | 5 km (pickup only for campus) |
+| Kuya Jun's Pares House (night) | Anabu II-D | 6.1 | 4 km (pickup only for campus) |
+| Aling Siony's Bibingka at Puto Bumbong | Santa Isabel, Kawit | 6.5 | 3 km |
+| JM's Silog House | Pasong Buaya I | 6.9 | 4 km (pickup only for campus) |
+| Ate Rose's Pancit Malabon | Molino IV, Bacoor | 7.3 | 5 km |
+| Mang Rudy's Lechon Manok | Pasong Camachile I, General Trias | 9.0 | 4 km |
+| Bea's Milk Tea Hub | Zone I, Dasmariñas | 11.0 | 3 km |
+| Kuya Paolo's Shawarma Rice (evening) | Burol I, Dasmariñas | 11.3 | 4 km |
+| Kusina ni Kuya Marvin (evening) | Buenavista I, General Trias | 13.1 | 5 km |
+| Tita Mels' Leche Flan at Ube Halaya | Sampaloc I, Dasmariñas | 14.8 | 3 km |
+| Ate Liza's Empanada at Pastillas | Manggahan, General Trias | 15.6 | 2 km |
