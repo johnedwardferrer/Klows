@@ -33,7 +33,7 @@ export default async function CustomerLayout({ children }: { children: React.Rea
           <FavoritesProvider initial={favorites}>
           <ChatUnreadProvider initial={[...unread]}>
             <NotificationProvider role="customer" userId={userId} initial={notifications}>
-              <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
+              <div className="app-wide mx-auto flex w-full max-w-(--app-w) flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
                 {children}
                 <Suspense>
                   <CartBar />

@@ -267,7 +267,7 @@ export function BrowseClient() {
           />
         </div>
       ) : loading ? (
-        <div className="mt-5 grid gap-4 px-4" aria-busy="true">
+        <div className="mt-5 grid gap-4 px-4 lg:grid-cols-2" aria-busy="true">
           <p className="text-sm text-muted">Finding vendors within {filters.km} km…</p>
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-[210px] animate-pulse rounded-card bg-surface shadow-card" />
@@ -362,13 +362,13 @@ export function BrowseClient() {
               {widen ? "Try a bigger distance, a different word, or clear the filters." : "Try a different word, or clear the filters to see everything nearby."}
             </EmptyState>
           ) : tab === "vendors" ? (
-            <div className="mt-4 grid gap-4 px-4">
+            <div className="mt-4 grid gap-4 px-4 lg:grid-cols-2">
               {results.vendors.map((v) => (
                 <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} serve={serves?.get(v.id)} when={when} />
               ))}
             </div>
           ) : (
-            <div className="mt-4 grid grid-cols-2 gap-3.5 px-4">
+            <div className="mt-4 grid grid-cols-2 gap-3.5 px-4 lg:grid-cols-3">
               {results.products.map((p) => (
                 <ProductCard key={p.id} product={p} vendor={vendorById.get(p.vendor_id)!} bestSeller={bestSellers.has(p.id)} />
               ))}
@@ -387,7 +387,7 @@ export function BrowseClient() {
                   Change time
                 </button>
               </p>
-              <div className="grid gap-4">
+              <div className="grid gap-4 lg:grid-cols-2">
                 {results.cantServe.map((v) => (
                   <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} serve={serves?.get(v.id)} when={when} />
                 ))}

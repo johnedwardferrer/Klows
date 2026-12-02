@@ -71,7 +71,7 @@ export default async function VendorLayout({ children }: { children: React.React
     <VendorProvider userId={userId} initialStore={store} initialOrders={orders}>
       <ChatUnreadProvider initial={[...unread]}>
         <NotificationProvider role="vendor" userId={userId} initial={notifications}>
-          <div className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
+          <div className="app-wide mx-auto flex w-full max-w-(--app-w) flex-1 flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
             {children}
           </div>
           <VendorTabBar />

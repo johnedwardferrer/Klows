@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
 
 const FADE = "36px";
 
@@ -8,6 +9,8 @@ const FADE = "36px";
 // scroll, so a half-faded item at the edge shows the row can be swiped. The right fade
 // goes away at the end of the row, and a left fade appears once it's scrolled. The fade
 // is a mask (transparency), so it works on any background with no colors.
+// With a mouse (pointer: fine) there is no swipe, so round ‹ › buttons appear at an edge
+// with more to scroll and move the row by most of its width. Touch phones never show them.
 export function ScrollRow({
   children,
   className = "",
@@ -42,15 +45,40 @@ export function ScrollRow({
     edges.start ? FADE : "0px"
   }, black calc(100% - ${edges.end ? FADE : "0px"}), ${edges.end ? "transparent" : "black"})`;
 
+  const scrollBy = (dir: 1 | -1) => {
+    const el = row.current;
+    if (el) el.scrollBy({ left: dir * Math.max(120, el.clientWidth * 0.8), behavior: "smooth" });
+  };
+
   return (
-    <div
-      ref={row}
-      role="group"
-      aria-label={label}
-      style={{ maskImage: mask, WebkitMaskImage: mask }}
-      className={`no-scrollbar flex overflow-x-auto overscroll-x-contain ${className}`}
-    >
-      {children}
+    <div className="relative min-w-0">
+      <div
+        ref={row}
+        role="group"
+        aria-label={label}
+        style={{ maskImage: mask, WebkitMaskImage: mask }}
+        className={`no-scrollbar flex overflow-x-auto overscroll-x-contain ${className}`}
+      >
+        {children}
+      </div>
+      {edges.start && <ArrowButton dir={-1} label={label} onClick={() => scrollBy(-1)} />}
+      {edges.end && <ArrowButton dir={1} label={label} onClick={() => scrollBy(1)} />}
     </div>
+  );
+}
+
+function ArrowButton({ dir, label, onClick }: { dir: 1 | -1; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-label={`${label}: scroll ${dir < 0 ? "left" : "right"}`}
+      onClick={onClick}
+      className={`absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line bg-surface text-ink shadow-raised hover:text-primary pointer-fine:grid ${
+        dir < 0 ? "left-1" : "right-1"
+      }`}
+    >
+      <Icon name={dir < 0 ? "back" : "chev"} className="h-[18px] w-[18px]" />
+    </button>
   );
 }

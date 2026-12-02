@@ -223,7 +223,7 @@ export function NotificationProvider({
       </div>
 
       {showSoundBar && (
-        <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[1000] mx-auto max-w-xl px-3 pb-2">
+        <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[1000] mx-auto max-w-(--app-w) px-3 pb-2">
           <button
             type="button"
             data-testid="sound-bar"

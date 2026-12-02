@@ -17,6 +17,8 @@
   --color-line: #eef0f2;
   --color-ink: #111827;
   --color-muted: #6b7280;
+  /* Desktop only: the backdrop on both sides of the app column. */
+  --color-desk: #e9e7ef;
 
   /* The customer's own location on the map ("you are here" blue dot). */
   --color-me: #2563eb;
@@ -72,7 +74,34 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Component classes are in a layer so Tailwind utilities (e.g. w-16) can override them. */
+/* Desktop: the app is a column in the middle, --app-w wide (phone width; on big screens
+   the customer and vendor app areas, marked .app-wide, get 48rem so lists show 2 cards per
+   row, lg:grid-cols-2). Paint the sides as a backdrop with a thin line at the column's
+   edges, so it looks deliberate. Body backgrounds paint the whole canvas and repeat down
+   the page, so this covers every page with no layout changes. The fixed bars (tab bar,
+   action bar, cart bar, chat) use the same width. */
+:root {
+  --app-w: 36rem;
+}
+@media (min-width: 64rem) {
+  :root:has(.app-wide) {
+    --app-w: 48rem;
+  }
+}
+@media (min-width: 40rem) {
+  body {
+    --edge: calc(var(--app-w) / 2);
+    background: linear-gradient(
+      to right,
+      var(--color-desk) calc(50% - var(--edge) - 1px),
+      var(--color-line) calc(50% - var(--edge) - 1px) calc(50% - var(--edge)),
+      var(--color-bg) calc(50% - var(--edge)) calc(50% + var(--edge)),
+      var(--color-line) calc(50% + var(--edge)) calc(50% + var(--edge) + 1px),
+      var(--color-desk) calc(50% + var(--edge) + 1px)
+    );
+  }
+}
+
 @layer components {
 /* ---- Food art: emoji on a woven bilao tray (reference/prototype.html) ---- */
 .art {

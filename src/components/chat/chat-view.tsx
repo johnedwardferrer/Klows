@@ -222,7 +222,7 @@ export function ChatView({
   return (
     <main
       data-testid="chat-screen"
-      className="fixed inset-x-0 top-0 z-[1100] flex h-dvh flex-col bg-bg"
+      className="fixed inset-x-0 top-0 z-[1100] mx-auto flex h-dvh max-w-(--app-w) flex-col bg-bg"
       style={viewport ? { top: viewport.top, height: viewport.height } : undefined}
     >
       <header className="flex-none border-b border-line bg-surface">

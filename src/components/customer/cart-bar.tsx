@@ -26,7 +26,7 @@ export function CartBar() {
       <div className="fixed inset-x-0 bottom-[calc(63px+env(safe-area-inset-bottom))] z-[950] px-3 pb-2.5">
         <Link
           href="/cart"
-          className="mx-auto flex min-h-[54px] max-w-xl items-center gap-3 rounded-card bg-accent px-3.5 font-bold text-on-accent shadow-raised active:scale-[.99]"
+          className="mx-auto flex min-h-[54px] max-w-(--app-w) items-center gap-3 rounded-card bg-accent px-3.5 font-bold text-on-accent shadow-raised active:scale-[.99]"
         >
           <span className="grid h-8 min-w-8 place-items-center rounded-full bg-on-accent px-2 text-[14px] text-accent">
             {count}

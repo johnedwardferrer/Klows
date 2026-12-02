@@ -207,7 +207,7 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
           link={{ href: "/browse", label: "See all" }}
         />
         {canServe.length ? (
-          <div className="no-scrollbar flex snap-x gap-4 overflow-x-auto px-4 pt-0.5 pb-3">
+          <ScrollRow label="Can serve you" className="snap-x gap-4 px-4 pt-0.5 pb-3">
             {canServe.map((v) => (
               <VendorCard
                 key={v.id}
@@ -218,7 +218,7 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
                 className="w-[272px] flex-none snap-start"
               />
             ))}
-          </div>
+          </ScrollRow>
         ) : (
           <div className="px-4">
             <div className={`${card} grid gap-3 p-4 text-sm text-muted`}>
@@ -288,7 +288,7 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
 
       <section className="mt-8">
         <SectionHead title="Nearest to you" link={{ href: "/browse?view=map", label: "Open map" }} />
-        <div className="grid gap-4 px-4">
+        <div className="grid gap-4 px-4 lg:grid-cols-2">
           {data.vendors.slice(0, 6).map((v) => (
             <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} serve={serves.get(v.id)} when={when} />
           ))}
@@ -309,7 +309,7 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
 
 function HomeSkeleton() {
   return (
-    <div className="mt-8 grid gap-4 px-4" aria-busy="true">
+    <div className="mt-8 grid gap-4 px-4 lg:grid-cols-2" aria-busy="true">
       <p className="text-sm text-muted">Finding vendors near you…</p>
       {[0, 1, 2].map((i) => (
         <div key={i} className={`${card} h-[210px] animate-pulse`} />

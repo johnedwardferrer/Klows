@@ -30,7 +30,7 @@ export function TabBar({ label, tabs }: { label: string; tabs: Tab[] }) {
   return (
     <nav
       aria-label={label}
-      className="fixed inset-x-0 bottom-0 z-[1000] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-[1000] mx-auto max-w-(--app-w) border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto flex max-w-xl px-1 pt-1.5 pb-1.5">
         {tabs.map((tab) => {
