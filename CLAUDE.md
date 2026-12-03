@@ -793,10 +793,12 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   stops, or the Reset demo data button. This file (CLAUDE.md) wins over the prototype.
 - Theme ("ube and mango"). All colors, radii, shadows and the font are Tailwind tokens in ONE
   place: `@theme` in `src/app/globals.css`. Never put hex/rgb values in components; use tokens.
-  - `primary` (ube) `#6D28D9`, `primary-dark` `#5B21B6`, `primary-soft` `#F3EEFE`
+  - `primary` (ube) `#6D28D9`, `primary-dark` `#5B21B6`, `primary-soft` `#F3EEFE`; `primary`
+    buttons are a soft `primary` → `primary-dark` gradient
   - `accent` (mango) `#FBBF24` with `on-accent` text `#3B2A00` — ONLY for the "+" add buttons
     and the View cart bar
-  - `bg` `#F7F7F8`, `surface` `#FFFFFF`, `line` (borders, grey fills) `#EEF0F2`
+  - `bg` `#F8F7FB`, `surface` `#FFFFFF`, `line` (borders, grey fills) `#EEECF3` (greys with a
+    faint ube tint: the Klows look)
   - `ink` (text) `#111827`, `muted` (secondary text) `#6B7280`
   - `me` `#2563EB` — ONLY for the customer's own location dot on the map
   - `star` `#F59E0B` — ONLY for rating stars and the rating bars (Step 11)
@@ -806,10 +808,16 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   - `tile-*` = soft food tile colors.
 - Font: Plus Jakarta Sans via `next/font` (400, 500, 600, 700) in `src/app/layout.tsx`. No
   `font-extrabold` (800 isn't loaded).
-- Shapes: cards `rounded-card` (16px) + `shadow-card` (very soft); buttons and inputs
-  `rounded-btn` (12px); pills `rounded-full`; floating panels `shadow-raised`.
-- White headers (no colored header bar). Active tab in ube. Generous space between sections
+- Shapes: cards `rounded-card` (16px) + `shadow-card` (very soft, ube-tinted); buttons and inputs
+  `rounded-btn` (12px); pills `rounded-full`; floating panels `shadow-raised`; primary buttons
+  `shadow-btn`.
+- White headers (no colored header bar), except the hero headers of the landing page,
+  login/sign-up and customer Home, which use `.hero-wash` (a faint ube-to-white fade, colors
+  only). Active tab in ube, its icon on a `primary-soft` pill. Generous space between sections
   (`mt-8`).
+- Logo (`Brand`, `src/components/brand.tsx`): the mango "K" on an ube square, the same mark
+  as `src/app/icon.svg`, next to "klows". Keyboard focus ring and selected text are ube
+  (`@layer base` in `globals.css`).
 - Buttons: use `Button` / `buttonClass()` from `src/components/ui/button.tsx` — `primary` (ube,
   white text), `secondary` (white, ube outline), `neutral` (grey). Pills: `Pill` / `StatusPill`
   (`open`, `busy`, `neutral`, `error`).

@@ -2,7 +2,8 @@ import type { ButtonHTMLAttributes } from "react";
 
 const variants = {
   // Main action: ube with white text.
-  primary: "bg-primary text-white active:bg-primary-dark",
+  // Soft ube gradient and shadow (Klows look); pressed = the darker ube.
+  primary: "bg-primary bg-linear-to-b from-primary to-primary-dark text-white shadow-btn active:from-primary-dark",
   // Second action: white with an ube outline.
   secondary: "bg-surface text-primary ring-[1.5px] ring-primary ring-inset",
   // Quiet action: grey fill.

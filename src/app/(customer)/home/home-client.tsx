@@ -78,7 +78,7 @@ export function HomeClient({ firstName, pastItems }: { firstName: string; pastIt
 
   return (
     <main>
-      <header className="border-b border-line bg-surface px-4 pt-3 pb-5">
+      <header className="hero-wash border-b border-line px-4 pt-3 pb-5">
         <div className="flex items-center justify-between gap-2">
           <Brand />
           <div className="flex min-w-0 items-center gap-1">
@@ -288,7 +288,7 @@ function HomeLists({ data, pastItems }: { data: NearbyData; pastItems: PastItem[
 
       <section className="mt-8">
         <SectionHead title="Nearest to you" link={{ href: "/browse?view=map", label: "Open map" }} />
-        <div className="grid gap-4 px-4 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 px-4 lg:grid-cols-2 xl:grid-cols-3">
           {data.vendors.slice(0, 6).map((v) => (
             <VendorCard key={v.id} vendor={v} emojis={emojis.get(v.id) ?? []} serve={serves.get(v.id)} when={when} />
           ))}

@@ -33,7 +33,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Notice tone="info">Your account was deleted. Thank you for using Klows.</Notice>
         </div>
       )}
-      <header className="border-b border-line bg-surface px-5 pt-6 pb-8">
+      <header className="hero-wash border-b border-line px-5 pt-6 pb-8">
         <Brand />
         <h1 className="mt-8 text-3xl leading-tight font-bold tracking-tight">
           Home-cooked food from your neighbors in Imus

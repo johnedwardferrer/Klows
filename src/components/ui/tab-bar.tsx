@@ -45,11 +45,13 @@ export function TabBar({ label, tabs }: { label: string; tabs: Tab[] }) {
                 on ? "text-primary" : "text-muted"
               }`}
             >
-              {on && (
-                <span aria-hidden="true" className="absolute -top-1.5 h-[3px] w-7 rounded-b-[3px] bg-primary" />
-              )}
               <span className="relative">
-                <Icon name={tab.icon} className="h-[23px] w-[23px]" />
+                {/* Active tab: the icon sits on a small ube-soft pill (behind it, so the tab
+                    keeps its size). */}
+                {on && (
+                  <span aria-hidden="true" className="absolute -inset-x-3.5 -inset-y-0.5 rounded-full bg-primary-soft" />
+                )}
+                <Icon name={tab.icon} className="relative h-[23px] w-[23px]" />
                 {badge > 0 && (
                   <span
                     aria-hidden="true"

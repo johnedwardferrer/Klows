@@ -5,7 +5,7 @@ import { Brand } from "@/components/brand";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col">
-      <header className="border-b border-line bg-surface px-4 py-2">
+      <header className="hero-wash border-b border-line px-4 py-2">
         <Link href="/" className="inline-flex min-h-11 items-center" aria-label="Klows home">
           <Brand />
         </Link>
