@@ -93,11 +93,15 @@ export function VendorHeader({ title }: { title?: string }) {
         <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-primary-soft text-primary">
           <Icon name="store" className="h-6 w-6" />
         </span>
+        {/* The status pill sits on the small line above the name, so the name gets the
+            whole width (and up to 2 lines) instead of "Ate Lorna'…" at 360 px. */}
         <div className="min-w-0 flex-1">
-          <div className="text-[12.5px] font-medium text-muted">{title ?? "Your store"}</div>
-          <h1 className="truncate text-lg leading-tight font-bold">{store.name}</h1>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-[12.5px] font-medium text-muted">{title ?? "Your store"}</span>
+            <StorePill store={store} />
+          </div>
+          <h1 className="mt-1 line-clamp-2 text-lg leading-tight font-bold break-words">{store.name}</h1>
         </div>
-        <StorePill store={store} />
         <BellButton className="-mr-2" />
       </div>
     </header>
