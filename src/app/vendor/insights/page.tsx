@@ -57,7 +57,7 @@ export default async function VendorInsightsPage() {
   return (
     <main className="pb-6">
       <TopBar title="Insights" fallback="/vendor" />
-      <div className="grid gap-4 px-4 pt-4">
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4">
         <SalesCard ins={ins} />
         {month.orders === 0 ? (
           <EmptyState emoji="📊" tone="lilac" title="No completed orders yet">
@@ -174,7 +174,7 @@ function TopItemsCard({ ins }: { ins: Insights }) {
         Top items
       </h2>
       <p className="text-[13px] text-muted">Most sold in the last 30 days.</p>
-      <ol className="mt-3 grid gap-3" data-testid="top-items">
+      <ol className="mt-3 grid grid-cols-1 gap-3" data-testid="top-items">
         {ins.top_items.map((t, i) => (
           <li key={`${t.name}-${i}`}>
             <div className="flex items-baseline justify-between gap-3">

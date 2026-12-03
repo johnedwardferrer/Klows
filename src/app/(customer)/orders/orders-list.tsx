@@ -52,7 +52,7 @@ function Group({ title, orders }: { title: string; orders: CustomerOrder[] }) {
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-[17px] font-bold tracking-tight">{title}</h2>
-      <ul className="grid gap-3">
+      <ul className="grid grid-cols-1 gap-3">
         {orders.map((o) => (
           <li key={o.id}>
             <Link href={o.status === "completed" && !o.review ? `/orders/${o.id}#rate` : `/orders/${o.id}`} className="block rounded-card bg-surface p-4 shadow-card active:scale-[.99]">

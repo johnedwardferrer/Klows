@@ -140,7 +140,7 @@ export default async function AdminReportPage({ params }: PageProps<"/admin/repo
   return (
     <main>
       <TopBar title={`Report #${r.id}`} fallback="/admin" />
-      <div className="grid gap-4 px-4 pt-4">
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4">
         <section className={card} data-testid="report-summary">
           <div className="flex flex-wrap items-center gap-1.5">
             <Pill tone="neutral">{TARGET_LABELS[r.target_type]}</Pill>

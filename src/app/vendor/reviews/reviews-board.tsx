@@ -13,7 +13,7 @@ export function ReviewsBoard({ reviews, timeZone, storeName }: { reviews: Review
   const shown = filter === "reply" ? needReply : reviews;
 
   return (
-    <div className="grid gap-4 px-4 pt-4">
+    <div className="grid grid-cols-1 gap-4 px-4 pt-4">
       <section className="rounded-card bg-surface p-4 shadow-card">
         <RatingSummary ratings={reviews.map((r) => r.rating)} />
         <p className="mt-3 text-[12.5px] text-muted">

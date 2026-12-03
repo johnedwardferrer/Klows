@@ -80,7 +80,7 @@ export function OrderTracker({
     <main>
       <TopBar title={`Order #${order.id}`} fallback="/orders" />
 
-      <div className="grid gap-4 px-4 pt-4">
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4">
         {placed && (
           <section className="rounded-card bg-surface px-4 py-6 text-center shadow-card">
             <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-open-soft text-open-ink">

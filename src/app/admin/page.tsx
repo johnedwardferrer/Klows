@@ -106,7 +106,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           ))}
         </ul>
       ) : (
-        <ul className="grid gap-3 px-4 pt-3" data-testid="admin-reports">
+        <ul className="grid grid-cols-1 gap-3 px-4 pt-3" data-testid="admin-reports">
           {(rows as AdminReportRow[]).map((r) => (
             <li key={r.id}>
               <ReportCard report={r} />

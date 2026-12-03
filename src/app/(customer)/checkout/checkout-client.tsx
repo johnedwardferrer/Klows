@@ -61,7 +61,7 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
     return (
       <main aria-busy="true">
         <TopBar title="Checkout" fallback="/cart" />
-        <div className="grid gap-4 px-4 pt-4">
+        <div className="grid grid-cols-1 gap-4 px-4 pt-4">
           <div className="h-[150px] animate-pulse rounded-card bg-surface shadow-card" />
           <div className="h-[150px] animate-pulse rounded-card bg-surface shadow-card" />
           <p className="text-center text-sm text-muted">Loading checkout…</p>
@@ -174,7 +174,7 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
     <main className="pb-[120px]">
       <TopBar title="Checkout" fallback="/cart" />
 
-      <div className="grid gap-4 px-4 pt-4">
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4">
         {serverError ? (
           <div className="grid gap-2">
             <Notice tone="error">{serverError}</Notice>

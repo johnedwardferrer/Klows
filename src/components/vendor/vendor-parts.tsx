@@ -294,7 +294,7 @@ export function OrderCards({ orders, empty }: { orders: VendorOrder[]; empty: st
     return <p className="rounded-card bg-surface p-4 text-[14px] text-muted shadow-card">{empty}</p>;
   }
   return (
-    <ul className="grid gap-3">
+    <ul className="grid grid-cols-1 gap-3">
       {orders.map((o) => (
         <OrderCard key={o.id} order={o} timeZone={store.timezone} />
       ))}

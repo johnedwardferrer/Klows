@@ -56,7 +56,7 @@ export function FavoritesClient() {
     <main>
       <TopBar title="Favorites" fallback="/account" />
       {!current ? (
-        <div className="grid gap-4 px-4 pt-4 lg:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        <div className="grid grid-cols-1 gap-4 px-4 pt-4 lg:grid-cols-2 xl:grid-cols-3" aria-busy="true">
           <p className="text-sm text-muted">Loading your favorites…</p>
           <div className="h-[220px] animate-pulse rounded-card bg-surface shadow-card" />
           <div className="h-[220px] animate-pulse rounded-card bg-surface shadow-card" />
@@ -88,7 +88,7 @@ export function FavoritesClient() {
           Tap the heart on a store to save it here.
         </EmptyState>
       ) : (
-        <div className="grid gap-4 px-4 pt-4 pb-6 lg:grid-cols-2 xl:grid-cols-3" data-testid="favorites-list">
+        <div className="grid grid-cols-1 gap-4 px-4 pt-4 pb-6 lg:grid-cols-2 xl:grid-cols-3" data-testid="favorites-list">
           {current.vendors
             .filter((v) => saved.has(v.id))
             .map((v) => (

@@ -71,7 +71,7 @@ export function CartClient() {
         }
       />
 
-      <div className="grid gap-4 px-4 pt-4">
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4">
         <Link href={`/store/${cart.vendorId}`} className="flex items-center gap-3 rounded-card bg-surface p-3.5 shadow-card">
           <FoodArt emoji={cart.items[0].emoji} tone={toneFor(cart.vendorId)} round className="w-12" />
           <div className="min-w-0 flex-1">
@@ -186,7 +186,7 @@ function CartLoading() {
   return (
     <main aria-busy="true">
       <TopBar title="Cart" bell />
-      <div className="grid gap-4 px-4 pt-4">
+      <div className="grid grid-cols-1 gap-4 px-4 pt-4">
         <div className="h-[76px] animate-pulse rounded-card bg-surface shadow-card" />
         <div className="h-[220px] animate-pulse rounded-card bg-surface shadow-card" />
         <p className="text-center text-sm text-muted">Loading your cart…</p>

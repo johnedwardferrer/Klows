@@ -81,7 +81,7 @@ export function NotificationList({ fallback }: { fallback: string }) {
       )}
 
       {data && data.list.length > 0 && (
-        <ul className="grid gap-2 px-4 pt-4 pb-6" data-testid="notification-list">
+        <ul className="grid grid-cols-1 gap-2 px-4 pt-4 pb-6" data-testid="notification-list">
           {data.list.map((n) => (
             <Row key={n.id} n={n} now={now} />
           ))}
