@@ -211,7 +211,7 @@ Clean UI like a normal food ordering app; nothing fancy.
   Protection), never in Vercel or the repo. Setup steps: `docs/account-safety-setup.md`.
 - `SEED_PASSWORD` â€” password for all demo accounts (seed script only)
 - Step 15b (push): `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser), `VAPID_PRIVATE_KEY`,
-  `VAPID_SUBJECT` (`mailto:klows.thesis@gmail.com`) and `PUSH_WEBHOOK_SECRET` (server only,
+  `VAPID_SUBJECT` (`mailto:klowsapp@gmail.com`) and `PUSH_WEBHOOK_SECRET` (server only,
   Vercel "Secret" type except the public key). Make the keys once with
   `npx web-push generate-vapid-keys`; changing them breaks every saved subscription (each
   phone must turn notifications on again). `PUSH_WEBHOOK_SECRET` must equal the Vault secret
@@ -737,7 +737,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
   never loaded or shown.
 - **Privacy, consent and account deletion (Step 18, RA 10173)**: rules in
   `src/lib/privacy.ts` (pure). Contact on the notice: "Klows project team, CvSU Imus",
-  klows.thesis@gmail.com (`PRIVACY_CONTACT`).
+  klowsapp@gmail.com (`PRIVACY_CONTACT`).
   - `/privacy` (`src/app/privacy/page.tsx`) describes exactly what the code and database keep
     (check it when a table or column changes). Linked from sign-up, the landing page and both
     roles' Account pages (`PrivacyLinks`: "Privacy Notice", "Delete my account").
@@ -787,7 +787,7 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
     actions pass `captchaToken` (`CAPTCHA_FIELD`, rules in `src/lib/captcha.ts`); a refused
     token says "The security check didn't work. Try it again." No widget when the site key
     is empty. Server-side password checks use the secret key (see Environment variables).
-  - Email confirmation through Gmail SMTP (klows.thesis@gmail.com, app password, set in
+  - Email confirmation through Gmail SMTP (klowsapp@gmail.com, app password, set in
     Supabase). Sign-up with no session â†’ `/check-email` ("Check your email", the address
     from a 1-hour httpOnly cookie `klows_check_email`, never the URL; "Send the link again"
     = `resendConfirmation`). Login before confirming: "Please confirm your email first" +

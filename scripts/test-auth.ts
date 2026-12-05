@@ -524,7 +524,7 @@ async function integrationTests() {
     for (const p of ["/", "/login", "/signup", "/privacy", "/credits"]) await expectRedirect("anon", p, anon, null);
     {
       const page = await request("/privacy", anon);
-      check("/privacy shows the notice with the contact", text(page).includes("Privacy Notice") && text(page).includes("klows.thesis@gmail.com") && text(page).includes("10173"));
+      check("/privacy shows the notice with the contact", text(page).includes("Privacy Notice") && text(page).includes("klowsapp@gmail.com") && text(page).includes("10173"));
       const landing = await request("/", anon);
       check("landing page links to /privacy", landing.body.includes('href="/privacy"'));
       check("landing page links to /credits", landing.body.includes('href="/credits"'));

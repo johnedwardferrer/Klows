@@ -85,7 +85,7 @@ The database rules behind these screens also have their own automated tests
 
 | ID | Test | Steps | Expected result | Android | Desktop |
 |---|---|---|---|---|---|
-| TC-41 | Privacy Notice | Open /privacy logged out. | The notice and the contact (klows.thesis@gmail.com) show. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+| TC-41 | Privacy Notice | Open /privacy logged out. | The notice and the contact (klowsapp@gmail.com) show. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
 | TC-42 | Consent screen | Log in with an account that never accepted the notice. | "Review and accept the Privacy Notice"; after Accept and continue, Home opens. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
 | TC-43 | Delete blocked by an active order | With an unfinished order, Account → Delete my account. | "You have 1 order that isn't finished yet…" and no form. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
 | TC-44 | Delete my account | A new account with no orders → Delete my account → password → Delete my account; then log in again. | "Your account was deleted"; the old login no longer works. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |

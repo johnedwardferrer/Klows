@@ -8,7 +8,7 @@ export const PRIVACY_VERSION = "2026-12-06";
 
 export const PRIVACY_CONTACT = {
   name: "Klows project team, CvSU Imus",
-  email: "klows.thesis@gmail.com",
+  email: "klowsapp@gmail.com",
 } as const;
 
 // The sign-up checkbox's name and value.

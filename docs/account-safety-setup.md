@@ -7,11 +7,11 @@ off again (part 7).
 In these steps, `<your domain>` means your production Vercel domain, without `https://`
 and without a `/` at the end, e.g. `klows.vercel.app`.
 
-## 1. Gmail app password (klows.thesis@gmail.com)
+## 1. Gmail app password (klowsapp@gmail.com)
 
 Supabase sends the "Confirm your email" messages through this Gmail account.
 
-1. On a computer, log in to Google as **klows.thesis@gmail.com** and open
+1. On a computer, log in to Google as **klowsapp@gmail.com** and open
    <https://myaccount.google.com/security>.
 2. Under **How you sign in to Google**, open **2-Step Verification** and turn it on (Google
    asks for a phone number). App passwords exist only when this is on.
@@ -27,12 +27,12 @@ In the Supabase dashboard, open the **Klows** project.
 
 1. **Authentication → Emails**, tab **SMTP Settings**. Turn on **Enable custom SMTP**.
 2. Fill in:
-   - **Sender email address:** `klows.thesis@gmail.com`
+   - **Sender email address:** `klowsapp@gmail.com`
    - **Sender name:** `Klows`
    - **Host:** `smtp.gmail.com`
    - **Port number:** `465`
    - **Minimum interval per user:** leave the default (60 seconds)
-   - **Username:** `klows.thesis@gmail.com`
+   - **Username:** `klowsapp@gmail.com`
    - **Password:** the app password from part 1
 3. **Save changes**.
 4. **Authentication → Rate Limits**: check **Rate limit for sending emails** (30 per hour is
@@ -64,7 +64,7 @@ because some mail apps open links by themselves to scan them.
 ## 4. Cloudflare Turnstile (the security check)
 
 1. Open <https://dash.cloudflare.com> and log in, or make a free account
-   (klows.thesis@gmail.com is fine). You don't need to add a website or domain to Cloudflare.
+   (klowsapp@gmail.com is fine). You don't need to add a website or domain to Cloudflare.
 2. In the left menu open **Turnstile** (it may be under **Application security**), then
    **Add widget**.
 3. Fill in:
