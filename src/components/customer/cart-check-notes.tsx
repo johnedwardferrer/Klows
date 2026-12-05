@@ -8,17 +8,18 @@ import type { CartCheck } from "./use-cart-check";
 
 // The cart's store was removed or (Step 17) suspended: get_vendor() returns nothing. The
 // message comes from cartProblems(); this adds the way out, so checkout never just fails.
-function StoreGone() {
-  const { clear } = useCart();
+function StoreGone({ vendorId }: { vendorId: string }) {
+  const { clear, carts } = useCart();
   return (
-    <Button variant="secondary" block onClick={clear} data-testid="clear-gone-store">
-      Clear cart
+    <Button variant="secondary" block onClick={() => clear(vendorId)} data-testid="clear-gone-store">
+      {carts.length > 1 ? "Remove this store's food" : "Clear cart"}
     </Button>
   );
 }
 
-// Messages from the fresh check: problems that stop checkout, or a price change.
-export function CheckNotes({ check }: { check: CartCheck }) {
+// Messages from the fresh check of one store's cart: problems that stop checkout, or a
+// price change.
+export function CheckNotes({ check, vendorId }: { check: CartCheck; vendorId: string }) {
   if (check.state === "loading") {
     return <p className="text-sm text-muted" role="status">Checking your cart with the store…</p>;
   }
@@ -44,7 +45,7 @@ export function CheckNotes({ check }: { check: CartCheck }) {
           <span>{m}</span>
         </div>
       ))}
-      {!check.vendor && <StoreGone />}
+      {!check.vendor && <StoreGone vendorId={vendorId} />}
       {check.pricesChanged && <Notice tone="info">Some prices changed since you added the food. Your cart shows the current prices.</Notice>}
     </>
   );

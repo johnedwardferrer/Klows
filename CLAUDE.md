@@ -327,7 +327,8 @@ Clean UI like a normal food ordering app; nothing fancy.
   page shows "Hidden by Klows", so the rate card never comes back) and admins, count in no
   rating, and can't be replied to; `loadStoreReviews()` also filters them. Unlisted stores
   are left out of `nearby_vendors()`, `my_favorites()`, `get_vendor()` (storefront "This
-  store isn't available"; cart/checkout "no longer available" + "Clear cart"),
+  store isn't available"; cart/checkout "no longer available" + "Clear cart", or "Remove this
+  store's food" when the cart has other stores),
   `best_sellers()`, `store_best_sellers()`, `popular_near_you()`; `place_order()` refuses
   them (STORE_SUSPENDED); orders already placed can still be handled; the vendor's
   Dashboard shows "Your store is suspended". A suspended account can't place orders
@@ -668,15 +669,28 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   off; with GPS or a pin it shows "Delivering to …" with Change. Checkout sends the spot and
   its source. The vendor's order page shows "2.4 km from your store · Open map"
   (OpenStreetMap) after accepting.
-- One vendor per cart. Adding from another vendor asks to start a new cart.
-  - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1–99 per item, money in centavos);
-    saved in localStorage per user (`src/lib/cart-store.ts`, key `klows.cart.v1.<userId>`) and
-    shared by `CartProvider` (customer layout), which also shows the "Start a new cart?" sheet
-    and the "Added" toast. The mango "+" adds 1 at once; the product page adds the chosen qty.
+- **One cart per store, one order per store** (changed 2026-12-05; was one vendor per cart
+  with a "Start a new cart?" sheet). The cart holds food from several stores, each store's
+  food in its own `Cart`; adding from another store just adds (no question). Each store is
+  checked out on its own (`/checkout?store=<vendor id>`), so `place_order()` still gets ONE
+  store's items and decides everything as before; after ordering only that store's food is
+  removed. The cart page shows a section per store (its checks, subtotal, minimum and a
+  "Check out {store}" button, a trash button "Remove this store's food"), with the note
+  "Each store is a separate order…"; with one store it looks as before ("Go to checkout"
+  in the bottom bar). The "View cart" bar and the Cart tab count all stores' food; the bar
+  shows "2 stores" instead of a total (no single total: separate orders). `/checkout`
+  without `?store=` uses the only store, or with several says "Choose a store to check out".
+  - As built (Step 6): rules in `src/lib/cart.ts` (pure, 1–99 per item, money in centavos;
+    several stores: `Carts`, `addToCarts`, `updateCart`, `removeCart`, `cartOf`,
+    `parseCarts`); saved in localStorage per user (`src/lib/cart-store.ts`, key
+    `klows.cart.v1.<userId>`, a list of carts; a single cart saved before 2026-12-05 still
+    loads) and shared by `CartProvider` (customer layout; `carts`, `cartFor(id)`, and
+    `setQty`/`remove`/`clear`/`refresh` take the store id), which also shows the "Added"
+    toast. The mango "+" adds 1 at once; the product page adds the chosen qty.
     Step 10b: each line has a `key` (`lineKey`: product id + sorted option ids) and an `options`
     copy; the same product with other options is another line. Carts saved before Step 10b
     (no `key`/`options`) still load. `orderItems()` sends product ids, qty and option ids only.
-  - Cart and checkout re-check the store and products from the database (`useCartCheck`) and
+  - Cart and checkout re-check each store and its products from the database (`useCartCheck`, one per store) and
     block checkout when the store is closed/full, an item is gone or unavailable, or the
     subtotal is below the minimum. `place_order()` still checks everything.
   - Checkout calls the `placeOrder` Server Action (`src/app/(customer)/checkout/actions.ts`),

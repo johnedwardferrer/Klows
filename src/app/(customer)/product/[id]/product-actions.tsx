@@ -31,12 +31,12 @@ export function ProductActions({
   vendor: { id: string; name: string };
   groups: OptionGroup[];
 }) {
-  const { add, cart } = useCart();
+  const { add, cartFor } = useCart();
   const [qty, setQty] = useState(1);
   // Required 'one' groups start on their free option ("Regular"), so one tap adds it.
   const [chosen, setChosen] = useState<string[]>(() => defaultChoice(groups));
   const step = (d: number) => setQty((q) => Math.min(MAX_QTY, Math.max(MIN_QTY, q + d)));
-  const inCart = cart?.vendorId === vendor.id ? productQty(cart, product.id) : 0;
+  const inCart = productQty(cartFor(vendor.id), product.id);
 
   const options = chosenOptions(groups, chosen);
   const unit = unitPrice(product.price, options);

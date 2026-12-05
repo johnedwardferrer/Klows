@@ -1,4 +1,5 @@
-// The customer's cart: one vendor, a list of items with quantities. Pure functions (the only
+// The customer's cart: one Cart per store (Carts), each a list of items with quantities,
+// checked out one store at a time (each store's food is its own order). Pure functions (the only
 // import is the pure options rules), so scripts/test-orders.ts can unit-test them directly.
 // The cart is stored in the browser (see cart-store.ts); place_order() re-checks everything
 // and uses database prices.
@@ -46,8 +47,9 @@ export function clampQty(qty: number): number {
   return Math.min(MAX_QTY, Math.max(MIN_QTY, Math.round(qty)));
 }
 
-// Adds qty of an item (a product with its chosen options). Returns "OTHER_VENDOR" when the
-// cart holds another vendor's food (the UI then asks to start a new cart). Adding the same
+// Adds qty of an item (a product with its chosen options) to ONE store's cart. Returns
+// "OTHER_VENDOR" when that cart holds another vendor's food (the app uses addToCarts(),
+// which always picks the store's own cart). Adding the same
 // product with the same options adds up, up to MAX_QTY; other options make a new line.
 export function addItem(
   cart: Cart | null,
@@ -71,7 +73,7 @@ export function addItem(
   return { ...cart, vendorName: vendor.name, items };
 }
 
-// A new cart with only this item (after the customer agreed to replace the old cart).
+// A new cart with only this item.
 export function newCartWith(vendor: CartVendor, item: NewCartItem, qty: number): Cart {
   return addItem(null, vendor, item, qty) as Cart;
 }
@@ -195,6 +197,68 @@ export function parseCart(value: unknown): Cart | null {
     else items.push(line);
   }
   return items.length ? { vendorId: c.vendorId, vendorName: c.vendorName, items } : null;
+}
+
+// --- Several stores: one Cart per store, each checked out as its own order ---
+// The customer can keep food from several stores; each store's food is a separate order
+// (its own fee, minimum, ready time and pickup place), placed one store at a time.
+
+// Newest store first; at most one Cart per store; never an empty Cart.
+export type Carts = Cart[];
+
+export function cartOf(carts: Carts, vendorId: string | null | undefined): Cart | null {
+  return (vendorId && carts.find((c) => c.vendorId === vendorId)) || null;
+}
+
+// Adds food to that store's cart, or starts a cart for the store at the top of the list.
+export function addToCarts(carts: Carts, vendor: CartVendor, item: NewCartItem, qty: number): Carts {
+  const current = cartOf(carts, vendor.id);
+  // The same store: addItem() never says OTHER_VENDOR here.
+  const next = addItem(current, vendor, item, qty) as Cart;
+  return current ? carts.map((c) => (c === current ? next : c)) : [next, ...carts];
+}
+
+// Changes one store's cart (quantity, remove a line, refresh). A cart that becomes empty
+// (null) is dropped. Other stores' carts stay the same objects.
+export function updateCart(carts: Carts, vendorId: string, change: (cart: Cart) => Cart | null): Carts {
+  return carts.flatMap((c) => {
+    if (c.vendorId !== vendorId) return [c];
+    const next = change(c);
+    return next && next.items.length ? [next] : [];
+  });
+}
+
+export function removeCart(carts: Carts, vendorId: string): Carts {
+  return carts.filter((c) => c.vendorId !== vendorId);
+}
+
+export function cartsCount(carts: Carts): number {
+  return carts.reduce((n, c) => n + cartCount(c), 0);
+}
+
+export function cartsSubtotal(carts: Carts): number {
+  return carts.reduce((sum, c) => sum + cents(cartSubtotal(c)), 0) / 100;
+}
+
+// Checks a value read back from storage: a list of carts, or one cart saved before carts
+// could hold several stores. A broken store's cart is dropped and the others kept; two
+// carts for the same store (should not happen) are merged.
+export function parseCarts(value: unknown): Carts {
+  const list = Array.isArray(value) ? value : value ? [value] : [];
+  const carts: Carts = [];
+  for (const raw of list) {
+    const cart = parseCart(raw);
+    if (!cart) continue;
+    const same = carts.findIndex((c) => c.vendorId === cart.vendorId);
+    if (same < 0) {
+      carts.push(cart);
+      continue;
+    }
+    let merged = carts[same];
+    for (const line of cart.items) merged = addItem(merged, { id: merged.vendorId, name: merged.vendorName }, line, line.qty) as Cart;
+    carts[same] = merged;
+  }
+  return carts;
 }
 
 // --- Is the cart still orderable? (checked against fresh data before checkout) ---

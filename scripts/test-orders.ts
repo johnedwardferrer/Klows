@@ -1,6 +1,6 @@
 // Cart, checkout and order tracking test. Run with: npm run test:orders
 //
-// Part 1 (unit): the cart rules (src/lib/cart.ts) and the order texts, timeline and error
+// Part 1 (unit): the cart rules (src/lib/cart.ts: one cart per store, several stores) and the order texts, timeline and error
 //   messages (src/lib/orders.ts).
 // Part 2 (database): places real orders the way checkout does, as a logged-in customer
 //   with the publishable key, and reads them back the way the tracking page does.
@@ -13,17 +13,25 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   MAX_QTY,
   addItem,
+  addToCarts,
   cartCount,
+  cartOf,
+  cartsCount,
+  cartsSubtotal,
   cartProblems,
   cartSubtotal,
   newCartWith,
   orderItems,
   orderTotal,
   parseCart,
+  parseCarts,
   refreshItems,
+  removeCart,
   removeItem,
   setItemQty,
+  updateCart,
   type Cart,
+  type Carts,
 } from "../src/lib/cart.ts";
 import {
   PLACE_ORDER_CODES,
@@ -93,9 +101,9 @@ function unitTests() {
   check("adding the same food again adds up the quantity", cart.items.length === 1 && cart.items[0].qty === 3);
   cart = addItem(cart, store, tea, 3) as Cart;
   check("adding other food from the same store adds a line", cart.items.length === 2 && cartCount(cart) === 6);
-  check("adding from another store asks first (OTHER_VENDOR)", addItem(cart, other, rice, 1) === "OTHER_VENDOR");
+  check("one store's cart never takes another store's food (OTHER_VENDOR)", addItem(cart, other, rice, 1) === "OTHER_VENDOR");
   const fresh = newCartWith(other, rice, 2);
-  check("starting a new cart keeps only the new store's food", fresh.vendorId === "store-b" && cartCount(fresh) === 2);
+  check("a new cart holds only that store's food", fresh.vendorId === "store-b" && cartCount(fresh) === 2);
   check("quantity never goes above 99", (addItem(cart, store, rice, 500) as Cart).items[0].qty === MAX_QTY);
   check("quantity never goes below 1", setItemQty(cart, "p-rice", 0).items[0].qty === 1);
   check("setting a quantity changes only that line", setItemQty(cart, "p-tea", 5).items[1].qty === 5 && setItemQty(cart, "p-tea", 5).items[0].qty === 3);
@@ -111,6 +119,28 @@ function unitTests() {
   const refreshed = refreshItems(cart, [{ id: "p-rice", name: "Adobo rice", price: 130, emoji: "🍛", category: "rice" }]);
   check("price changes from the database update the cart", refreshed.changed && refreshed.cart.items[0].price === 130);
   check("no change means the same cart", refreshItems(cart, [{ id: "p-tea", ...tea }]).changed === false);
+
+  console.log("\nCarts from several stores");
+  let carts: Carts = addToCarts([], store, rice, 1);
+  carts = addToCarts(carts, other, tea, 2);
+  check("food from another store goes in its own cart, no question asked", carts.length === 2 && cartOf(carts, "store-a")?.items.length === 1 && cartOf(carts, "store-b")?.items[0].qty === 2);
+  check("the newest store is first", carts[0].vendorId === "store-b");
+  carts = addToCarts(carts, store, rice, 2);
+  check("adding to a store already in the cart adds up in its own cart", carts.length === 2 && cartOf(carts, "store-a")?.items[0].qty === 3 && carts[0].vendorId === "store-b");
+  check("no store's cart ever holds another store's food", carts.every((c) => c.items.every((i) => (c.vendorId === "store-a" ? i.productId === "p-rice" : i.productId === "p-tea"))));
+  check("count and subtotal add up over all stores (3 × 120 + 2 × 12.50 = 385)", cartsCount(carts) === 5 && cartsSubtotal(carts) === 385, cartsSubtotal(carts));
+  const bChanged = updateCart(carts, "store-b", (c) => setItemQty(c, "p-tea", 7));
+  check("changing one store's cart leaves the other one as it was", cartOf(bChanged, "store-b")?.items[0].qty === 7 && cartOf(bChanged, "store-a") === cartOf(carts, "store-a"));
+  check("a store's cart that becomes empty is dropped", updateCart(carts, "store-b", (c) => removeItem(c, "p-tea")).map((c) => c.vendorId).join() === "store-a");
+  check("ordering (or removing) one store keeps the other store's food", removeCart(carts, "store-b").map((c) => c.vendorId).join() === "store-a" && cartsCount(removeCart(carts, "store-b")) === 3);
+  check("each store is sent as its own order", JSON.stringify(orderItems(cartOf(carts, "store-b")!)) === JSON.stringify([{ product_id: "p-tea", qty: 2, options: [] }]));
+  check("saved carts read back the same", JSON.stringify(parseCarts(JSON.parse(JSON.stringify(carts)))) === JSON.stringify(carts));
+  check("a cart saved before several stores (one cart, not a list) still loads", JSON.stringify(parseCarts(JSON.parse(JSON.stringify(cart)))) === JSON.stringify([cart]));
+  check("a broken store's cart is dropped, the others kept", parseCarts([{ vendorId: 1 }, fresh]).length === 1 && parseCarts([{ vendorId: 1 }, fresh])[0].vendorId === "store-b");
+  check("nothing saved or junk means no carts", parseCarts(null).length === 0 && parseCarts("x").length === 0 && parseCarts([]).length === 0);
+  const twice = parseCarts([fresh, newCartWith(other, rice, 3), newCartWith(other, tea, 1)]);
+  check("two saved carts for one store are merged", twice.length === 1 && twice[0].items.length === 2 && twice[0].items[0].qty === 5, twice);
+  check("cartOf: no store, or a store not in the cart, gives no cart", cartOf(carts, null) === null && cartOf(carts, "store-x") === null);
 
   console.log("\nCart checks before checkout");
   const why = { open: "", full: "FULL", closed_now: "HOURS", closed: "CLOSED" };

@@ -12,7 +12,7 @@ const SHOW_ON = ["/home", "/browse", "/store/"];
 export function CartBar() {
   const pathname = usePathname();
   const params = useSearchParams();
-  const { count, subtotal } = useCart();
+  const { count, subtotal, carts } = useCart();
 
   const onPage = SHOW_ON.some((p) => (p.endsWith("/") ? pathname.startsWith(p) : pathname === p));
   // The Browse map fills the screen; the bar would cover it.
@@ -32,7 +32,8 @@ export function CartBar() {
             {count}
           </span>
           <span className="flex-1">View cart</span>
-          <span>{formatPrice(subtotal)}</span>
+          {/* Several stores are several orders: no single total. */}
+          <span>{carts.length > 1 ? `${carts.length} stores` : formatPrice(subtotal)}</span>
         </Link>
       </div>
     </>

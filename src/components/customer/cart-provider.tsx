@@ -3,36 +3,46 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
-import { Button } from "@/components/ui/button";
 import {
-  addItem,
-  cartCount,
-  cartSubtotal,
-  newCartWith,
+  addToCarts,
+  cartOf,
+  cartsCount,
+  cartsSubtotal,
   refreshItems,
+  removeCart,
   removeItem,
   setItemQty,
+  updateCart,
   type Cart,
+  type Carts,
   type CartVendor,
   type NewCartItem,
 } from "@/lib/cart";
-import { getCart, getServerCart, saveCart, subscribe } from "@/lib/cart-store";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { getCarts, getServerCarts, saveCarts, subscribe } from "@/lib/cart-store";
 
 type CartContextValue = {
-  // false until the saved cart has been read in the browser
+  // false until the saved carts have been read in the browser
   ready: boolean;
-  cart: Cart | null;
+  // One cart per store, newest store first. Each store's food is its own order.
+  carts: Carts;
+  // That store's cart, or null.
+  cartFor: (vendorId: string | null | undefined) => Cart | null;
+  // All stores together (the cart bar and the Cart tab badge).
   count: number;
   subtotal: number;
-  // Adds food. If the cart holds another vendor's food, asks first ("Start a new cart?").
+  // Adds food to that store's cart (a store not in the cart yet gets its own cart).
   add: (vendor: CartVendor, item: NewCartItem, qty: number) => void;
   // `key` = the line (CartItem.key): the same product with other options is another line.
-  setQty: (key: string, qty: number) => void;
-  remove: (key: string) => void;
-  clear: () => void;
-  // Updates names and prices to the current ones; true when something changed.
-  refresh: (current: Parameters<typeof refreshItems>[1], options?: Parameters<typeof refreshItems>[2]) => boolean;
+  setQty: (vendorId: string, key: string, qty: number) => void;
+  remove: (vendorId: string, key: string) => void;
+  // One store's food, or (no id) everything.
+  clear: (vendorId?: string) => void;
+  // Updates one store's names and prices to the current ones; true when something changed.
+  refresh: (
+    vendorId: string,
+    current: Parameters<typeof refreshItems>[1],
+    options?: Parameters<typeof refreshItems>[2],
+  ) => boolean;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -43,14 +53,11 @@ export function useCart(): CartContextValue {
   return ctx;
 }
 
-type Pending = { vendor: CartVendor; item: NewCartItem; qty: number; oldVendor: string };
-
 export function CartProvider({ userId, children }: { userId: string; children: React.ReactNode }) {
-  const stored = useSyncExternalStore(subscribe, () => getCart(userId), getServerCart);
+  const stored = useSyncExternalStore(subscribe, () => getCarts(userId), getServerCarts);
   const ready = stored !== undefined;
-  const cart = stored ?? null;
+  const carts = useMemo(() => stored ?? [], [stored]);
 
-  const [pending, setPending] = useState<Pending | null>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
   useEffect(() => {
@@ -59,81 +66,43 @@ export function CartProvider({ userId, children }: { userId: string; children: R
     return () => clearTimeout(t);
   }, [toast]);
 
-  const added = useCallback((item: NewCartItem, qty: number) => {
-    setToast({ id: Date.now(), text: qty > 1 ? `Added ${qty}× ${item.name}` : `Added ${item.name}` });
-  }, []);
-
   const add = useCallback(
     (vendor: CartVendor, item: NewCartItem, qty: number) => {
-      const current = getCart(userId);
-      const next = addItem(current, vendor, item, qty);
-      if (next === "OTHER_VENDOR") {
-        setPending({ vendor, item, qty, oldVendor: current?.vendorName ?? "another store" });
-        return;
-      }
-      saveCart(userId, next);
-      added(item, qty);
+      saveCarts(userId, addToCarts(getCarts(userId), vendor, item, qty));
+      setToast({ id: Date.now(), text: qty > 1 ? `Added ${qty}× ${item.name}` : `Added ${item.name}` });
     },
-    [userId, added],
+    [userId],
   );
 
   const value = useMemo<CartContextValue>(
     () => ({
       ready,
-      cart,
-      count: cartCount(cart),
-      subtotal: cartSubtotal(cart),
+      carts,
+      cartFor: (vendorId) => cartOf(carts, vendorId),
+      count: cartsCount(carts),
+      subtotal: cartsSubtotal(carts),
       add,
-      setQty: (key, qty) => {
-        const c = getCart(userId);
-        if (c) saveCart(userId, setItemQty(c, key, qty));
-      },
-      remove: (key) => {
-        const c = getCart(userId);
-        if (c) saveCart(userId, removeItem(c, key));
-      },
-      clear: () => saveCart(userId, null),
-      refresh: (current, options) => {
-        const c = getCart(userId);
-        if (!c) return false;
-        const r = refreshItems(c, current, options);
-        if (r.changed) saveCart(userId, r.cart);
-        return r.changed;
+      setQty: (vendorId, key, qty) =>
+        saveCarts(userId, updateCart(getCarts(userId), vendorId, (c) => setItemQty(c, key, qty))),
+      remove: (vendorId, key) => saveCarts(userId, updateCart(getCarts(userId), vendorId, (c) => removeItem(c, key))),
+      clear: (vendorId) => saveCarts(userId, vendorId ? removeCart(getCarts(userId), vendorId) : []),
+      refresh: (vendorId, current, options) => {
+        let changed = false;
+        const next = updateCart(getCarts(userId), vendorId, (c) => {
+          const r = refreshItems(c, current, options);
+          changed = r.changed;
+          return r.cart;
+        });
+        if (changed) saveCarts(userId, next);
+        return changed;
       },
     }),
-    [ready, cart, add, userId],
+    [ready, carts, add, userId],
   );
 
   return (
     <CartContext.Provider value={value}>
       {children}
-
-      <BottomSheet open={!!pending} onClose={() => setPending(null)} title="Start a new cart?">
-        {pending && (
-          <>
-            <p className="mb-5 text-muted">
-              Your cart has food from <b className="text-ink">{pending.oldVendor}</b>. You can order from one
-              store at a time. Start a new cart with food from{" "}
-              <b className="text-ink">{pending.vendor.name}</b>?
-            </p>
-            <div className="grid gap-2.5">
-              <Button
-                block
-                onClick={() => {
-                  saveCart(userId, newCartWith(pending.vendor, pending.item, pending.qty));
-                  added(pending.item, pending.qty);
-                  setPending(null);
-                }}
-              >
-                Start new cart
-              </Button>
-              <Button block variant="neutral" onClick={() => setPending(null)}>
-                Keep my cart
-              </Button>
-            </div>
-          </>
-        )}
-      </BottomSheet>
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[62px] z-[1500] flex justify-center px-4">
         {toast && (

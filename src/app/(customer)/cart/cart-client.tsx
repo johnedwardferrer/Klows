@@ -15,20 +15,22 @@ import { BudgetNote } from "@/components/customer/budget-bits";
 import { FoodArt } from "@/components/food-art";
 import { Icon } from "@/components/icons";
 import { Button, buttonClass } from "@/components/ui/button";
-import { cartCount, orderTotal } from "@/lib/cart";
+import { cartCount, cartSubtotal, orderTotal, type Cart } from "@/lib/cart";
 import { categoryOf, toneFor } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { optionsText } from "@/lib/product-options";
 import { fulfillmentText } from "@/lib/vendors";
 
+// The cart: food from one or more stores. Each store's food is its own order, checked out
+// on its own (/checkout?store=<id>); place_order() is called once per store.
 export function CartClient() {
-  const { ready, cart, subtotal, setQty, remove, clear } = useCart();
-  const check = useCartCheck(cart);
-  const [confirmClear, setConfirmClear] = useState(false);
+  const { ready, carts, clear } = useCart();
+  // Which food the "Clear" sheet removes: one store's ("Remove"), or everything ("all").
+  const [confirmClear, setConfirmClear] = useState<string | null>(null);
 
   if (!ready) return <CartLoading />;
 
-  if (!cart) {
+  if (!carts.length) {
     return (
       <main>
         <TopBar title="Cart" bell />
@@ -48,22 +50,18 @@ export function CartClient() {
     );
   }
 
-  const blocked = check.state !== "ready" || check.problems.messages.length > 0;
-  const count = cartCount(cart);
-  // For the budget note: the subtotal, plus the delivery fee when the store only delivers
-  // (otherwise the customer picks pickup or delivery at checkout, which notes it again).
-  const deliveryOnly = check.state === "ready" && check.vendor && !check.vendor.offers_pickup;
-  const budgetAmount = deliveryOnly && check.vendor ? orderTotal(subtotal, check.vendor.delivery_fee) : subtotal;
+  const single = carts.length === 1;
+  const clearing = confirmClear && confirmClear !== "all" ? carts.find((c) => c.vendorId === confirmClear) : null;
 
   return (
-    <main className="pb-[120px]">
+    <main className={single ? "pb-[120px]" : "pb-6"}>
       <TopBar
         title="Cart"
         bell
         end={
           <button
             type="button"
-            onClick={() => setConfirmClear(true)}
+            onClick={() => setConfirmClear("all")}
             className="min-h-11 rounded-btn px-3 text-sm font-semibold text-muted active:bg-line"
           >
             Clear
@@ -71,114 +69,166 @@ export function CartClient() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 px-4 pt-4">
-        <Link href={`/store/${cart.vendorId}`} className="flex items-center gap-3 rounded-card bg-surface p-3.5 shadow-card">
-          <FoodArt emoji={cart.items[0].emoji} tone={toneFor(cart.vendorId)} round className="w-12" />
-          <div className="min-w-0 flex-1">
-            <div className="text-xs text-muted">Ordering from</div>
-            <div className="truncate font-bold">{cart.vendorName}</div>
-          </div>
-          <span className="text-sm font-semibold text-primary">Add more</span>
-        </Link>
-
-        <CheckNotes check={check} />
-
-        <section aria-label="Items" className="divide-y divide-line rounded-card bg-surface shadow-card">
-          {cart.items.map((item) => {
-            const issue = check.state === "ready" ? check.problems.items[item.key] : undefined;
-            return (
-              <div key={item.key} className="flex gap-3 p-3.5">
-                <FoodArt
-                  emoji={item.emoji}
-                  tone={categoryOf(item.category)?.tone ?? "mint"}
-                  dim={!!issue}
-                  className="w-16"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="leading-tight font-semibold">{item.name}</div>
-                  {item.options.length > 0 && (
-                    <div data-testid="item-options" className="mt-0.5 text-[13px] text-ink">
-                      {optionsText(item.options)}
-                    </div>
-                  )}
-                  <div className="mt-0.5 text-[13px] text-muted">{formatPrice(item.price)} each</div>
-                  {issue && (
-                    <div className="mt-1">
-                      <Pill tone="busy">{issue}</Pill>
-                    </div>
-                  )}
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <QtyStepper qty={item.qty} name={item.name} onChange={(q) => setQty(item.key, q)} />
-                    <span className="font-bold">{formatPrice(item.price * item.qty)}</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => remove(item.key)}
-                  aria-label={`Remove ${item.name}`}
-                  className="-mt-1.5 -mr-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
-                >
-                  <Icon name="trash" className="h-5 w-5" />
-                </button>
-              </div>
-            );
-          })}
-        </section>
-
-        <section className="rounded-card bg-surface p-4 shadow-card">
-          <dl className="grid gap-2 text-[15px]">
-            <div className="flex justify-between">
-              <dt className="text-muted">Subtotal ({count} {count === 1 ? "item" : "items"})</dt>
-              <dd className="font-semibold">{formatPrice(subtotal)}</dd>
-            </div>
-            {check.state === "ready" && check.vendor && check.vendor.min_order > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-muted">Minimum order</dt>
-                <dd className="font-semibold">{formatPrice(check.vendor.min_order)}</dd>
-              </div>
-            )}
-          </dl>
-          <BudgetNote amount={budgetAmount} className="mt-2.5" />
-          <p className="mt-3 text-[13px] text-muted">
-            {check.state === "ready" && check.vendor
-              ? `${fulfillmentText(check.vendor)}. You choose at checkout. Cash only.`
-              : "You choose pickup or delivery at checkout. Cash only."}
+      <div className={`grid grid-cols-1 px-4 pt-4 ${single ? "gap-4" : "gap-8"}`}>
+        {!single && (
+          <p className="rounded-btn bg-primary-soft px-3.5 py-3 text-[13.5px] leading-snug text-primary-dark" data-testid="many-stores">
+            Your cart has food from {carts.length} stores. Each store is a separate order with its own fee and
+            pickup or delivery, so check out one store at a time.
           </p>
-        </section>
+        )}
+        {carts.map((cart) => (
+          <StoreCart key={cart.vendorId} cart={cart} single={single} onRemove={() => setConfirmClear(cart.vendorId)} />
+        ))}
       </div>
 
-      <ActionBar>
-        {blocked ? (
-          <Button block disabled className="justify-between! px-4">
-            Go to checkout
-            <span>{formatPrice(subtotal)}</span>
-          </Button>
-        ) : (
-          <Link href="/checkout" className={buttonClass("primary", "flex w-full justify-between! px-4")}>
-            Go to checkout
-            <span>{formatPrice(subtotal)}</span>
-          </Link>
-        )}
-      </ActionBar>
-
-      <BottomSheet open={confirmClear} onClose={() => setConfirmClear(false)} title="Clear your cart?">
-        <p className="mb-5 text-muted">This removes all the food from your cart.</p>
+      <BottomSheet
+        open={!!confirmClear}
+        onClose={() => setConfirmClear(null)}
+        title={clearing ? `Remove ${clearing.vendorName}?` : "Clear your cart?"}
+      >
+        <p className="mb-5 text-muted">
+          {clearing
+            ? `This removes the food from ${clearing.vendorName}. Food from other stores stays in your cart.`
+            : "This removes all the food from your cart."}
+        </p>
         <div className="grid gap-2.5">
           <Button
             block
             onClick={() => {
-              clear();
-              setConfirmClear(false);
+              clear(clearing ? clearing.vendorId : undefined);
+              setConfirmClear(null);
             }}
           >
-            Clear cart
+            {clearing ? "Remove this store's food" : "Clear cart"}
           </Button>
-          <Button block variant="neutral" onClick={() => setConfirmClear(false)}>
+          <Button block variant="neutral" onClick={() => setConfirmClear(null)}>
             Keep my cart
           </Button>
         </div>
       </BottomSheet>
     </main>
+  );
+}
+
+// One store's food: the store, its checks, the items, its subtotal and its own checkout.
+// With one store the checkout button is the sticky bottom bar, as before; with several,
+// each store has its button at the end of its section.
+function StoreCart({ cart, single, onRemove }: { cart: Cart; single: boolean; onRemove: () => void }) {
+  const { setQty, remove } = useCart();
+  const check = useCartCheck(cart);
+  const subtotal = cartSubtotal(cart);
+  const blocked = check.state !== "ready" || check.problems.messages.length > 0;
+  const count = cartCount(cart);
+  // For the budget note: the subtotal, plus the delivery fee when the store only delivers
+  // (otherwise the customer picks pickup or delivery at checkout, which notes it again).
+  const deliveryOnly = check.state === "ready" && check.vendor && !check.vendor.offers_pickup;
+  const budgetAmount = deliveryOnly && check.vendor ? orderTotal(subtotal, check.vendor.delivery_fee) : subtotal;
+  const href = `/checkout?store=${encodeURIComponent(cart.vendorId)}`;
+  const label = single ? "Go to checkout" : `Check out ${cart.vendorName}`;
+
+  const checkout = blocked ? (
+    <Button block disabled className="justify-between! gap-3 px-4">
+      <span className="min-w-0 truncate">{label}</span>
+      <span>{formatPrice(subtotal)}</span>
+    </Button>
+  ) : (
+    <Link href={href} className={buttonClass("primary", "flex w-full justify-between! gap-3 px-4")}>
+      <span className="min-w-0 truncate">{label}</span>
+      <span>{formatPrice(subtotal)}</span>
+    </Link>
+  );
+
+  return (
+    <section aria-label={cart.vendorName} className="grid grid-cols-1 gap-4" data-testid="store-cart">
+      <div className="flex items-center gap-3 rounded-card bg-surface p-3.5 shadow-card">
+        <Link href={`/store/${cart.vendorId}`} className="flex min-w-0 flex-1 items-center gap-3">
+          <FoodArt emoji={cart.items[0].emoji} tone={toneFor(cart.vendorId)} round className="w-12" />
+          <div className="min-w-0 flex-1">
+            <div className="text-xs text-muted">Ordering from</div>
+            <div className="truncate font-bold">{cart.vendorName}</div>
+          </div>
+          <span className="flex-none text-sm font-semibold text-primary">Add more</span>
+        </Link>
+        {!single && (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Remove ${cart.vendorName} from your cart`}
+            className="-my-1.5 -mr-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
+          >
+            <Icon name="trash" className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+
+      <CheckNotes check={check} vendorId={cart.vendorId} />
+
+      <div role="group" aria-label="Items" className="divide-y divide-line rounded-card bg-surface shadow-card">
+        {cart.items.map((item) => {
+          const issue = check.state === "ready" ? check.problems.items[item.key] : undefined;
+          return (
+            <div key={item.key} className="flex gap-3 p-3.5">
+              <FoodArt
+                emoji={item.emoji}
+                tone={categoryOf(item.category)?.tone ?? "mint"}
+                dim={!!issue}
+                className="w-16"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="leading-tight font-semibold">{item.name}</div>
+                {item.options.length > 0 && (
+                  <div data-testid="item-options" className="mt-0.5 text-[13px] text-ink">
+                    {optionsText(item.options)}
+                  </div>
+                )}
+                <div className="mt-0.5 text-[13px] text-muted">{formatPrice(item.price)} each</div>
+                {issue && (
+                  <div className="mt-1">
+                    <Pill tone="busy">{issue}</Pill>
+                  </div>
+                )}
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <QtyStepper qty={item.qty} name={item.name} onChange={(q) => setQty(cart.vendorId, item.key, q)} />
+                  <span className="font-bold">{formatPrice(item.price * item.qty)}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => remove(cart.vendorId, item.key)}
+                aria-label={`Remove ${item.name}`}
+                className="-mt-1.5 -mr-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
+              >
+                <Icon name="trash" className="h-5 w-5" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="rounded-card bg-surface p-4 shadow-card">
+        <dl className="grid gap-2 text-[15px]">
+          <div className="flex justify-between">
+            <dt className="text-muted">Subtotal ({count} {count === 1 ? "item" : "items"})</dt>
+            <dd className="font-semibold">{formatPrice(subtotal)}</dd>
+          </div>
+          {check.state === "ready" && check.vendor && check.vendor.min_order > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-muted">Minimum order</dt>
+              <dd className="font-semibold">{formatPrice(check.vendor.min_order)}</dd>
+            </div>
+          )}
+        </dl>
+        <BudgetNote amount={budgetAmount} className="mt-2.5" />
+        <p className="mt-3 text-[13px] text-muted">
+          {check.state === "ready" && check.vendor
+            ? `${fulfillmentText(check.vendor)}. You choose at checkout. Cash only.`
+            : "You choose pickup or delivery at checkout. Cash only."}
+        </p>
+        {!single && <div className="mt-4">{checkout}</div>}
+      </div>
+
+      {single && <ActionBar>{checkout}</ActionBar>}
+    </section>
   );
 }
 

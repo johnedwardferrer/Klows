@@ -19,7 +19,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { ItemLines } from "@/components/ui/order-parts";
 import { TextAreaField } from "@/components/ui/text-field";
-import { orderItems, orderTotal } from "@/lib/cart";
+import { cartSubtotal, orderItems, orderTotal } from "@/lib/cart";
 import { formatMinutes, formatPrice } from "@/lib/format";
 import { paymentText, placeOrderMessage, type Fulfillment } from "@/lib/orders";
 import { canServe, clock, reasonText, whenLabel } from "@/lib/serve-time";
@@ -30,9 +30,12 @@ type Profile = { full_name: string | null; phone: string | null; address: string
 
 const card = "rounded-card bg-surface p-4 shadow-card";
 
-export function CheckoutClient({ profile }: { profile: Profile }) {
+export function CheckoutClient({ storeId, profile }: { storeId: string | null; profile: Profile }) {
   const router = useRouter();
-  const { ready, cart, subtotal, clear } = useCart();
+  const { ready, carts, cartFor, clear } = useCart();
+  // The store being checked out; with no ?store= (an old link) the only store in the cart.
+  const cart = storeId ? cartFor(storeId) : carts.length === 1 ? carts[0] : null;
+  const subtotal = cartSubtotal(cart);
   const check = useCartCheck(cart);
   const delivery = useDeliveryCheck(cart?.vendorId ?? null, check.state === "ready" && Boolean(check.vendor?.offers_delivery));
   const { when, now, lapsed, openPicker } = useWhen();
@@ -66,6 +69,27 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
           <div className="h-[150px] animate-pulse rounded-card bg-surface shadow-card" />
           <p className="text-center text-sm text-muted">Loading checkout…</p>
         </div>
+      </main>
+    );
+  }
+
+  if (!cart && carts.length > 0) {
+    // The store's food was ordered or removed meanwhile, or no store was picked.
+    return (
+      <main>
+        <TopBar title="Checkout" fallback="/cart" />
+        <EmptyState
+          emoji="🛍️"
+          tone="yellow"
+          title="Choose a store to check out"
+          actions={
+            <Link href="/cart" className={buttonClass()}>
+              Go to cart
+            </Link>
+          }
+        >
+          Your cart has food from {carts.length === 1 ? "another store" : `${carts.length} stores`}. Each store is a separate order.
+        </EmptyState>
       </main>
     );
   }
@@ -152,7 +176,8 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
     if (result.ok) {
       setPlacedId(result.orderId);
       router.replace(`/orders/${result.orderId}?placed=1`);
-      clear();
+      // Only this store's food: other stores' food stays in the cart for their own orders.
+      clear(cart.vendorId);
       return;
     }
     setSending(false);
@@ -183,7 +208,7 @@ export function CheckoutClient({ profile }: { profile: Profile }) {
             </Link>
           </div>
         ) : (
-          <CheckNotes check={check} />
+          <CheckNotes check={check} vendorId={cart.vendorId} />
         )}
 
         <section className={card}>

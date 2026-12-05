@@ -64,8 +64,10 @@ Tap the **heart** to save the store to your favorites (**Account → Favorites**
 
 1. Tap the yellow **+** to add food. Food with choices (size, add-ons) opens its page: pick
    what you want, the price updates, then tap **Add to cart**.
-2. A cart holds food from one store. Adding from another store asks to start a new cart.
-3. Open **Cart**, check the items and total, tap **Checkout**.
+2. You can add food from more than one store. Each store is a **separate order** (its own
+   fee, minimum, pickup or delivery), so the cart shows each store on its own.
+3. Open **Cart**, check the items and total, tap **Checkout** (with several stores:
+   **Check out** under the store you want first; the other stores' food stays in the cart).
 4. Choose **Pickup** or **Seller delivery**. For delivery, Klows needs your real spot (GPS
    or a pin on the map), and the store must deliver that far. If not, it says why.
 5. Check **When do you want it?** (ASAP or a time), then tap **Place order**. You pay cash

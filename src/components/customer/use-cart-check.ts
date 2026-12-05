@@ -33,7 +33,7 @@ export type CartCheck =
       recheck: () => void;
     };
 
-// Loads the cart's store and products fresh from the database and says whether the cart
+// Loads one store's cart: its store and products fresh from the database and says whether the cart
 // can be ordered: store open, every item still on the menu and available, its chosen
 // options still valid (Step 10b), minimum order reached. Also updates names and prices in the cart. place_order() checks all of this
 // again; this is so the customer sees problems before pressing "Place order".
@@ -88,7 +88,7 @@ export function useCartCheck(cart: Cart | null): CartCheck {
         const options = [...groups.values()].flat().flatMap((group) =>
           group.options.map((o) => ({ id: o.id, group: group.name, name: o.name, extra: o.extra_price })),
         );
-        const pricesChanged = refresh(products.filter((x) => x.vendor_id === vendorId), options);
+        const pricesChanged = refresh(vendorId, products.filter((x) => x.vendor_id === vendorId), options);
         setData({
           key,
           vendor: row ? numericVendor(row) : null,

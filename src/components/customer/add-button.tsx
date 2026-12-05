@@ -9,7 +9,7 @@ const PLUS =
   "relative z-[2] grid h-11 w-11 flex-none place-items-center rounded-full bg-accent text-on-accent active:scale-95";
 
 // The mango "+" button: adds one of this food to the cart straight away.
-// If the cart holds another store's food, the cart asks first.
+// Food from another store goes in its own cart (each store is a separate order).
 // A product with options (size, add-ons...) opens its page instead, to choose them.
 export function AddButton({ product, vendor }: { product: Product; vendor: { id: string; name: string } }) {
   const { add } = useCart();
