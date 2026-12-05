@@ -38,6 +38,8 @@ functions; the screens only show them.
    functions from `supabase/migrations/`).
 5. `npm run seed` (demo stores, products, past orders and accounts; prints the logins).
 6. `npm run dev` and open http://localhost:3000
+7. Optional, phone notifications when Klows is closed: see "Push notifications (Step 15b)" in
+   `CLAUDE.md` (VAPID keys, a webhook secret and two Supabase Vault secrets).
 
 ## Tests
 

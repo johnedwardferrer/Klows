@@ -154,6 +154,21 @@ Clean UI like a normal food ordering app; nothing fancy.
   everything. Own throwaway users and stores (`@klows-privacytest.test`), deleted afterwards
   (the "Deleted user" profiles and photos too) even on failure. Run it after any change to
   consent, account deletion, `delete_account()` or the tables it touches.
+- `npm run test:push` — runs `scripts/test-push.ts`: unit tests for `src/lib/push.ts` (push
+  service addresses only, keys, the card's states, iPhone detection, tags, payload, 404/410),
+  the webhook checks in `src/lib/push-server.ts`, the service worker `public/sw.js` in a
+  sandbox (alert with a safe link, none while Klows is in front except Safari, a tap opens
+  or moves to the page, never another site) and the proxy matcher; then
+  `save_push_subscription()` (own rows, bad addresses/keys, logged out/suspended/deleted
+  refused, an endpoint moves to the account that saves it, 10 per account), the RLS and
+  grants, a deleted account's rows removed, `sendPushFor()` with a fake sender (404/410
+  removed, others kept, read/unknown not sent); then `/api/push` on a running app
+  (`PUSH_TEST_URL`, default `http://localhost:3000`: secret, body, sent/skipped, `/sw.js`,
+  the manifest and icons served without login); then, ONLY when the Vault secrets are set,
+  the trigger really calling the deployed route (new row, grouped update, not mark-read, no
+  phones = no call), read with a read-only `supabase db query` on `net._http_response`
+  (otherwise SKIP). Own throwaway users (`@klows-pushtest.test`), deleted afterwards. Run it
+  after any change to push, notifications, logout or `proxy.ts`.
 
 ## Environment variables
 
@@ -162,8 +177,15 @@ Clean UI like a normal food ordering app; nothing fancy.
   code. Never import it into client components, never prefix it with `NEXT_PUBLIC_`.
   Step 18: the app server needs it too (Vercel, "Secret" type) for "Delete my account":
   `src/lib/supabase/admin.ts` (`import "server-only"`), used only by
-  `src/lib/account-delete-action.ts` and the login action's "finish a half-done deletion".
+  `src/lib/account-delete-action.ts`, the login action's "finish a half-done deletion" and
+  (Step 15b) `src/app/api/push/route.ts`.
 - `SEED_PASSWORD` — password for all demo accounts (seed script only)
+- Step 15b (push): `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser), `VAPID_PRIVATE_KEY`,
+  `VAPID_SUBJECT` (`mailto:klows.thesis@gmail.com`) and `PUSH_WEBHOOK_SECRET` (server only,
+  Vercel "Secret" type except the public key). Make the keys once with
+  `npx web-push generate-vapid-keys`; changing them breaks every saved subscription (each
+  phone must turn notifications on again). `PUSH_WEBHOOK_SECRET` must equal the Vault secret
+  `klows_push_secret`.
 - `NEXT_PUBLIC_DEFAULT_LAT`, `NEXT_PUBLIC_DEFAULT_LNG`, `NEXT_PUBLIC_DEFAULT_LOCATION_LABEL` —
   optional default customer location. When empty, the app uses the Imus demo location
   (see "Location and privacy"). Read them in one config module only.
@@ -182,7 +204,8 @@ Clean UI like a normal food ordering app; nothing fancy.
   are sent to their home). A suspended account (Step 17, `profiles.suspended_at`) is sent to
   `/suspended` ("Your account is suspended", Log out) from every page, and `requireRole()`
   sends it there too. Step 18: `/privacy` (the Privacy Notice) is open to everyone, logged
-  in or not, suspended or not; Step 19: so is `/credits` (Photo credits, `CREDITS_PATH`). An account whose `profiles.privacy_version` isn't the
+  in or not, suspended or not; Step 19: so is `/credits` (Photo credits, `CREDITS_PATH`); Step 15b:
+  `proxy.ts` skips `/sw.js`, `/manifest.webmanifest` and `/api/push` entirely. An account whose `profiles.privacy_version` isn't the
   current `PRIVACY_VERSION` (`src/lib/privacy.ts`) is sent to `/consent` ("Review and
   accept the Privacy Notice", tick + "Accept and continue", Log out) from every other page
   (suspension wins), by `proxy.ts`, `requireRole()` and the login action.
@@ -278,6 +301,15 @@ Clean UI like a normal food ordering app; nothing fancy.
   title "Juan D.: 3 new messages", latest text shortened to 100 characters, `created_at` =
   now); once read, the next message makes a new row. No prices in the texts (money is only
   formatted by `formatPrice`). In the Realtime publication.
+- `push_subscriptions` (Step 15b) (user_id, endpoint unique, p256dh, auth, created_at): one
+  row per browser that turned phone notifications on. The endpoint must be a push service
+  (CHECK: `googleapis.com`, `push.services.mozilla.com`, `push.apple.com`,
+  `notify.windows.com`; `PUSH_HOSTS` in `src/lib/push.ts`), so our server never posts
+  anywhere else. Users read and delete only their own rows; no insert or update grant: rows
+  come only from `save_push_subscription(endpoint, p256dh, auth)` (security definer;
+  NOT_ALLOWED for logged out/suspended/deleted, INVALID_SUBSCRIPTION), which moves an
+  endpoint already saved by another account to the caller and keeps the newest 10 per
+  account. A trigger removes an account's rows when `profiles.deleted_at` is set.
 - `reviews` (Step 11) (order_id unique, customer_id, vendor_id, rating 1–5, comment ≤ 500 or null,
   reviewer_name, created_at, vendor_reply ≤ 500, replied_at). One per completed order, by that
   order's customer; the store's owner adds one reply. Both are final (no edit, no delete).
@@ -606,6 +638,45 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     until the first tap: any tap turns it on; until then "Tap to turn on sound for new
     orders" shows above the tab bar (not on the chat screen). The bar handles `pointerdown`,
     and the page-wide unlock skips it (otherwise the bar vanishes before its own tap lands).
+- **Push notifications (Step 15b)**: the in-app notifications, also as phone alerts when
+  Klows is closed. Rules in `src/lib/push.ts` (pure), browser side in `src/lib/push-client.ts`,
+  sending in `src/lib/push-server.ts`.
+  - Installable: `src/app/manifest.ts` (standalone, icons in `public/icons/`, `apple-icon.png`,
+    `appleWebApp`). `public/sw.js` handles ONLY `push` and `notificationclick` (no fetch
+    handler, no offline caching): it shows the alert (skipped while a Klows tab is visible and
+    focused, since the toast shows it; Safari always shows, or it stops pushes), and a tap
+    moves an open Klows tab to the link or opens a window; only same-site paths, else `/`.
+  - "Phone notifications" card (`PushCard`, `src/components/notifications/push-card.tsx`) on
+    customer Account and the vendor Store tab: "Turn on notifications" asks the browser ONLY
+    from that tap (never on page load), then "Turn off notifications". iPhone outside the
+    Home Screen app: "tap Share, then Add to Home Screen…" and no button; blocked: how to
+    allow it; no push: "Try Chrome on Android".
+  - A shared phone: `klows.push.v1.<user id>` (localStorage) marks that this account turned
+    it on in this browser. `syncPush()` (NotificationProvider, every page load, never asks)
+    re-saves this account's subscription (or makes a new one if the browser dropped it), and
+    drops a subscription it doesn't own, so nobody gets another account's alerts. Log out
+    (`LogoutButton`: `onSubmit` cleans up for at most 3 s, then submits the same Server
+    Action, so it still works without JavaScript) deletes this browser's row and
+    unsubscribes; the mark stays, so the same account gets alerts again after logging in.
+    Deleting an account: the database removes its rows, `ClearDeletedData` unsubscribes.
+  - Sending: `private.push_notification()` triggers on `notifications` AFTER INSERT and AFTER
+    UPDATE OF `created_at` (a grouped chat row's new message; marking read never sends),
+    only when the user has a subscription, call `net.http_post` (pg_net, after commit) to the
+    Vault secret `klows_push_url` with `Authorization: Bearer <klows_push_secret>` and body
+    `{"id": <notification id>}`. No Vault secrets = nothing sent (in-app still works).
+    `/api/push` (`src/app/api/push/route.ts`, skipped by `proxy.ts` like `sw.js` and the
+    manifest) checks the secret in constant time, reads the row with the secret key (never
+    trusts the body), skips read rows, sends `{title, body, link, tag}` with web-push (tag:
+    one alert per order `klows-order-<id>`, per chat `klows-chat-<id>`, else per row; TTL
+    6 h urgent for orders/chat, 24 h normal for reviews) and deletes subscriptions that
+    answer 404/410. Answers `{id, status, sent, gone, failed}` (pg_net keeps it in
+    `net._http_response`, which test:push reads).
+  - By hand, once per Supabase project / deployment (repo is public, so never in a
+    migration): Vercel env vars (above), then in the Supabase SQL editor
+    `select vault.create_secret('https://<the Vercel domain>/api/push', 'klows_push_url');`
+    and `select vault.create_secret('<PUSH_WEBHOOK_SECRET>', 'klows_push_secret');`
+    (change one with `vault.update_secret(id, value)`). The demo: an Android phone as the
+    vendor (iPhones only from the Home Screen, iOS 16.4+).
 - **Favorites (Step 16)**: rules in `src/lib/favorites.ts` (pure + loaders).
   `FavoritesProvider` (customer layout, first ids loaded by the layout) holds the ids;
   `HeartButton` (44 px, filled ube when saved, `aria-pressed`) on `VendorCard` (next to the
@@ -974,7 +1045,11 @@ One step per session, in this order. The full prompts are in `docs/prompts.md` (
   vendor, live, unread badges, vendor quick replies; `orders.ended_at` for the 24-hour limit.
 - **Step 15 — Notifications** (done): in-app bell, Notifications screen, toasts, "(N)" tab
   title, new-order sound and vibration for vendors; created by database triggers; chat
-  notifications grouped per order. Push optional (Step 15b, after Step 19).
+  notifications grouped per order.
+- **Step 15b — Push notifications** (done, after Step 19): installable app (manifest, icons,
+  a service worker for push and taps only), "Turn on notifications" on Account and the Store
+  tab, `push_subscriptions`, the notifications trigger -> pg_net -> `/api/push` (shared
+  secret in Vault) -> web-push; gone subscriptions removed; log out stops them on that phone.
 - **Step 16 — Favorites and delivery area** (done): heart on store cards, the storefront and
   the map preview; "Your favorites" on Home and Account > Favorites; each vendor sets "I deliver
   within X km"; orders save the delivery spot (GPS or a pin, never the default location),

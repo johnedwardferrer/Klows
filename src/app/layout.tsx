@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   title: "Klows",
   description:
     "Order home-cooked food from local vendors in Imus, Cavite. Pickup or seller delivery, cash only.",
+  // Step 15b: opened from the iPhone Home Screen it runs like an app (needed for push there).
+  appleWebApp: { capable: true, title: "Klows", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

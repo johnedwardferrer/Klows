@@ -4,8 +4,9 @@ import { fetchWithTimeout } from "@/lib/timeout";
 
 // Step 18: a Supabase client with the SECRET key, which bypasses Row Level Security.
 // Server only ("server-only" makes the build fail if a client component imports this).
-// Used for exactly two things: delete_account() (only the service role may run it) and
-// deleting the login and the vendor's photos. Never prefix the key with NEXT_PUBLIC_.
+// Used for exactly three things: delete_account() (only the service role may run it),
+// deleting the login and the vendor's photos, and (Step 15b) /api/push reading a
+// notification and its user's push subscriptions. Never prefix the key with NEXT_PUBLIC_.
 export function createAdminClient(): SupabaseClient {
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!key) throw new Error("SUPABASE_SECRET_KEY is not set on the server.");

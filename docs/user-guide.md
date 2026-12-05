@@ -84,6 +84,10 @@ Tap the **heart** to save the store to your favorites (**Account → Favorites**
   ends.
 - The **bell** shows new notifications (order updates, messages, replies). Tap one to open it,
   or **Mark all as read**.
+- To get them on your phone even when Klows is closed, go to **Account** and tap **Turn on
+  notifications**, then **Allow**. Android (Chrome) works right away. On an iPhone, first tap
+  **Share → Add to Home Screen**, open Klows from the Home Screen icon, then turn them on.
+  Logging out stops them on that phone.
 
 <img src="user-guide/16-notifications.jpg" width="240" alt="Notifications">
 
@@ -135,6 +139,8 @@ store as "Deleted user".
 
 - A new order beeps (tap the screen once after opening Klows so the phone allows sound),
   shows a message and a count on the bell and the **Orders** tab.
+- So new orders reach you even when Klows is closed, open the **Store** tab and tap **Turn on
+  notifications** (Android phones work best; on an iPhone, add Klows to the Home Screen first).
 - Open the order and tap **Accept order** or **Decline order** (pick a reason). The
   customer's phone and delivery address show only after you accept.
 - Then tap **Start preparing**, **Ready for pickup** (or **Out for delivery**) and
@@ -158,7 +164,7 @@ size or add-ons, each with an extra price.
 <img src="user-guide/27-vendor-store.jpg" width="240" alt="Store tab"> <img src="user-guide/28-hours-overnight.jpg" width="240" alt="Opening hours">
 
 The **Store** tab has the **Taking orders** switch, orders per day, store details, delivery
-area, the map pin, the new-order sound, your opening hours and your account.
+area, the map pin, the new-order sound, phone notifications, your opening hours and your account.
 
 Opening hours can have up to 4 time ranges per day. For a night store, enter it as one range,
 for example **5:00 PM – 6:00 AM**: Klows shows "Closes 6 AM on Tuesday" and keeps the next

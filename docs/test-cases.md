@@ -1,6 +1,6 @@
 # Klows — test cases
 
-One test case per feature. Each has steps, the expected result, and a Pass/Fail result with
+One test case per feature (TC-48 to TC-50, phone notifications, added 2026-12-06 with Step 15b). Each has steps, the expected result, and a Pass/Fail result with
 the date for each browser:
 
 - **Android**: Chrome on a real Android phone, on the Vercel link. Fill in by hand (Pass or
@@ -91,6 +91,14 @@ The database rules behind these screens also have their own automated tests
 | TC-44 | Delete my account | A new account with no orders → Delete my account → password → Delete my account; then log in again. | "Your account was deleted"; the old login no longer works. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
 | TC-45 | Photos and credits | Open a storefront and /credits. | Product photos show; /credits lists each photo with its author and licence. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
 | TC-47 | No page errors | Every screen above. | No crash or script error on any page; no sideways scrolling at 360 px (phone). | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-03 |
+
+## Phone notifications (Step 15b)
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-48 | New order alert with Klows closed | Vendor phone: Store → Turn on notifications → Allow, then close Klows. Customer phone: place an order at that store. Tap the alert. | Within a few seconds the vendor phone shows "New order #…" as a phone notification; tapping it opens that order. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-06 (scripted Chrome, 360 px: a real push through Google's push service was received and shown, with the order's link; sent by `/api/push` directly because the Vault secrets aren't set locally) |
+| TC-49 | Log out stops alerts | On a phone with notifications on, Log out; place an order for that account from another phone. | No phone notification on the logged-out phone. Logging in again with the same account turns them back on. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-06 (scripted: the subscription is removed on Log out and saved again after logging in) |
+| TC-50 | iPhone | On an iPhone in Safari, open Account (or the Store tab). Then Share → Add to Home Screen, open Klows from the icon, Turn on notifications. | In Safari: "On iPhone: tap Share, then Add to Home Screen…" and no button. From the Home Screen (iOS 16.4+): the button works and alerts arrive. | ☐ Pass ☐ Fail<br>Date: | Safari message checked 2026-12-06 (scripted, iPhone user agent); the Home Screen part needs a real iPhone |
 
 ## Notes
 

@@ -93,6 +93,7 @@ export default function PrivacyPage() {
             items={[
               "Chat messages inside an order.",
               "Your notifications in the app.",
+              "If you turn on phone notifications: for each phone, the address your browser's push service gives for it and the keys that lock the message so only that phone can read it. Nothing else about the phone.",
               "Reports you send about a store, review, order or person.",
             ]}
           />
@@ -103,8 +104,16 @@ export default function PrivacyPage() {
           </p>
           <p>
             <span className="font-semibold">Saved only on your phone</span> (in the browser): your
-            cart, your chosen location, the time you want your food, your Browse filters and the new
-            order sound setting.
+            cart, your chosen location, the time you want your food, your Browse filters, the new
+            order sound setting and whether you turned on phone notifications on that phone.
+          </p>
+          <p>
+            <span className="font-semibold">Phone notifications</span> are off until you tap
+            &quot;Turn on notifications&quot; (customers in Account, vendors in the Store tab). Klows
+            then sends each new notification&apos;s title and text, locked so only your phone can
+            read it, through your browser&apos;s push service (Google for Chrome and Android, Apple
+            for iPhone, Mozilla for Firefox, Microsoft for Edge). Logging out, or &quot;Turn off
+            notifications&quot;, stops them on that phone.
           </p>
           <p>
             Klows has no payments (cash only), no ads and doesn&apos;t sell or share your details for
@@ -145,7 +154,7 @@ export default function PrivacyPage() {
             items={[
               "Your account details: until you delete your account.",
               "Orders, reviews and chat messages: kept for the records of both the customer and the store. A chat closes 24 hours after the order ends, but its messages stay.",
-              "Notifications and favorites: until you delete your account.",
+              "Notifications and favorites: until you delete your account. A phone's notification address: until you turn notifications off, log out on that phone, the push service says it no longer works, or you delete your account.",
               "Reports and the admin's actions: kept as Klows' safety records.",
               "Our providers keep short technical logs (such as internet address and time of each request) to run and protect the service.",
             ]}
@@ -161,7 +170,7 @@ export default function PrivacyPage() {
           </p>
           <List
             items={[
-              "Removed: your name, phone number, address, email and login, your favorites and notifications, and the delivery address, spot and note on your orders.",
+              "Removed: your name, phone number, address, email and login, your favorites, notifications and phone notification addresses, and the delivery address, spot and note on your orders.",
               "Your past orders stay for the other side's records, shown as \"Deleted user\" with no personal details. Your star ratings stay, without your comment. Your chat messages are replaced by \"Message removed\".",
               "For a vendor: the store is removed from the map and lists, with its food, photos, hours, pin, pickup address and phone. Customers' past orders keep only the store's name. Your replies to reviews are removed.",
             ]}

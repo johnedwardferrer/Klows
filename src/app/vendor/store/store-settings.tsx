@@ -15,6 +15,7 @@ import { PinPickerSheet } from "@/components/vendor/pin-picker";
 import { PlaceLine, type Place } from "@/components/vendor/place-picker";
 import { VendorHeader } from "@/components/vendor/vendor-parts";
 import { useNotifications } from "@/components/notifications/notification-provider";
+import { PushCard } from "@/components/notifications/push-card";
 import { useVendor } from "@/components/vendor/vendor-provider";
 import {
   MAX_CAPACITY,
@@ -38,6 +39,7 @@ export function StoreSettings({ initialHours }: { initialHours: HoursRange[] }) 
       <div className="grid grid-cols-1 gap-4 px-4 pt-4 pb-6">
         <OpenSwitchCard />
         <SoundCard />
+        <PushCard text="Get new orders and messages on this phone even when Klows is closed." />
         <CapacityCard />
         <HoursCard initial={initialHours} />
         <DetailsCard />

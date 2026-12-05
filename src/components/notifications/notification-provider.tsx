@@ -19,11 +19,13 @@ import {
   type Notification,
   type NotificationData,
 } from "@/lib/notifications";
+import { syncPush } from "@/lib/push-client";
 import { loadSoundOn, playNewOrderSound, saveSoundOn, soundReady, subscribeSound, unlockSound } from "@/lib/sound";
 import { createClient } from "@/lib/supabase/client";
 
 type NotificationContext = {
   role: Role;
+  userId: string;
   // null until the first load worked.
   data: NotificationData | null;
   failed: boolean;
@@ -141,6 +143,11 @@ export function NotificationProvider({
 
   useLive(refresh, [{ table: "notifications" }], { pollHidden: true });
 
+  // Step 15b: keep this phone's push subscription in step with the account (never asks).
+  useEffect(() => {
+    void syncPush(createClient(), userId);
+  }, [userId]);
+
   // Opening a page, or a notification arriving while you are on its page, marks it read
   // (each id asked for once; a hidden tab waits until it is visible and refreshes).
   useEffect(() => {
@@ -210,7 +217,7 @@ export function NotificationProvider({
   const showSoundBar = vendor && soundOn && !soundOk && !inChat;
 
   return (
-    <Ctx.Provider value={{ role, data, failed, refresh, markRead, href, soundOn, setSoundOn }}>
+    <Ctx.Provider value={{ role, userId, data, failed, refresh, markRead, href, soundOn, setSoundOn }}>
       {children}
 
       <div
