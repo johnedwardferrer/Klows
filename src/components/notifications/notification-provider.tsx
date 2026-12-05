@@ -215,7 +215,7 @@ export function NotificationProvider({
 
       <div
         aria-live="assertive"
-        className="pointer-events-none fixed inset-x-0 top-3 z-[1500] mx-auto grid max-w-sm gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 top-3 z-[1500] mx-auto grid max-w-sm grid-cols-1 gap-2 px-4"
       >
         {toasts.map(({ n }) => (
           <Toast key={toastKey(n)} n={n} onClose={() => setToasts((list) => list.filter((x) => x.n !== n))} />
