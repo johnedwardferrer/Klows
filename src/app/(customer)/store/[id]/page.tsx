@@ -13,6 +13,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { loadStoreReviews, type Review } from "@/lib/reviews";
 import { bestSellerIds, type ProductRank } from "@/lib/recommendations";
 import { StoreReviews } from "@/components/customer/store-reviews";
+import { StoreHoursButton } from "@/components/customer/store-hours-button";
 import { ReportButton } from "@/components/reports/report-button";
 import { submitReport } from "../../actions";
 import { RatingBadge } from "@/components/ui/stars";
@@ -20,7 +21,6 @@ import { CATEGORIES, toneFor } from "@/lib/categories";
 import { formatMinutes, formatPrice } from "@/lib/format";
 import { buttonClass } from "@/components/ui/button";
 import {
-  DAY_NAMES,
   PRODUCT_COLUMNS,
   STATUS_WHY,
   fulfillmentText,
@@ -39,7 +39,7 @@ export const metadata: Metadata = { title: "Store · Klows" };
 
 type Props = { params: Promise<{ id: string }> };
 
-// Storefront: store details, rating, hours, open/closed, the menu grouped by category
+// Storefront: store details, rating, hours (the week in a sheet), open/closed, the menu grouped by category
 // (Step 12: "Best seller" on the store's top 3), and reviews (Step 11).
 export default async function StorePage({ params }: Props) {
   const { supabase } = await requireRole("customer");
@@ -168,33 +168,18 @@ export default async function StorePage({ params }: Props) {
             The exact pickup address is shown after the vendor accepts your order.
           </p>
 
-          <Link
-            href={`/browse?view=map&focus=${vendor.id}`}
-            className={buttonClass("neutral", "mt-3.5 min-h-11 px-3.5 text-sm")}
-          >
-            <Icon name="map" className="h-[19px] w-[19px]" />
-            See on map
-          </Link>
+          <div className="mt-3.5 flex flex-wrap gap-2.5">
+            <Link
+              href={`/browse?view=map&focus=${vendor.id}`}
+              className={buttonClass("neutral", "min-h-11 px-3.5 text-sm")}
+            >
+              <Icon name="map" className="h-[19px] w-[19px]" />
+              See on map
+            </Link>
+            <StoreHoursButton hours={hours} today={today} timeZone={vendor.timezone} />
+          </div>
         </div>
       </div>
-
-      <section className="mx-4 mt-6 rounded-card bg-surface p-4 shadow-card">
-        <h2 className="mb-2.5 text-[17px] font-bold">Opening hours</h2>
-        <dl className="grid gap-1.5 text-[14.5px]">
-          {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-            <div key={d} className={`flex justify-between gap-3 ${d === today ? "font-bold" : ""}`}>
-              <dt className={d === today ? "text-ink" : "text-muted"}>
-                {DAY_NAMES[d]}
-                {d === today && " (today)"}
-              </dt>
-              <dd className="text-right">{hoursText(hours.filter((h) => h.day_of_week === d))}</dd>
-            </div>
-          ))}
-        </dl>
-        {vendor.timezone && (
-          <p className="mt-2 text-[12.5px] text-muted">Times are local to the store ({vendor.timezone}).</p>
-        )}
-      </section>
 
       {groups.length ? (
         groups.map(({ category, items }) => (
