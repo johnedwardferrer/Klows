@@ -674,8 +674,9 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
   food in its own `Cart`; adding from another store just adds (no question). Each store is
   checked out on its own (`/checkout?store=<vendor id>`), so `place_order()` still gets ONE
   store's items and decides everything as before; after ordering only that store's food is
-  removed. The cart page shows a section per store (its checks, subtotal, minimum and a
-  "Check out {store}" button, a trash button "Remove this store's food"), with the note
+  removed. The cart page shows ONE card per store (ube header band "Order 1 of 2" + store
+  name, its checks, items, then a tinted footer with subtotal, minimum and a "Check out this
+  order" button; a trash button "Remove this store's food"), with the note
   "Each store is a separate orderâ€¦"; with one store it looks as before ("Go to checkout"
   in the bottom bar). The "View cart" bar and the Cart tab count all stores' food; the bar
   shows "2 stores" instead of a total (no single total: separate orders). `/checkout`

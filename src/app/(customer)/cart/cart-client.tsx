@@ -69,15 +69,21 @@ export function CartClient() {
         }
       />
 
-      <div className={`grid grid-cols-1 px-4 pt-4 ${single ? "gap-4" : "gap-8"}`}>
+      <div className={`grid grid-cols-1 px-4 pt-4 ${single ? "gap-4" : "gap-6"}`}>
         {!single && (
           <p className="rounded-btn bg-primary-soft px-3.5 py-3 text-[13.5px] leading-snug text-primary-dark" data-testid="many-stores">
             Your cart has food from {carts.length} stores. Each store is a separate order with its own fee and
             pickup or delivery, so check out one store at a time.
           </p>
         )}
-        {carts.map((cart) => (
-          <StoreCart key={cart.vendorId} cart={cart} single={single} onRemove={() => setConfirmClear(cart.vendorId)} />
+        {carts.map((cart, i) => (
+          <StoreCart
+            key={cart.vendorId}
+            cart={cart}
+            single={single}
+            label={single ? undefined : `Order ${i + 1} of ${carts.length}`}
+            onRemove={() => setConfirmClear(cart.vendorId)}
+          />
         ))}
       </div>
 
@@ -111,9 +117,20 @@ export function CartClient() {
 }
 
 // One store's food: the store, its checks, the items, its subtotal and its own checkout.
-// With one store the checkout button is the sticky bottom bar, as before; with several,
-// each store has its button at the end of its section.
-function StoreCart({ cart, single, onRemove }: { cart: Cart; single: boolean; onRemove: () => void }) {
+// With one store: three cards and the checkout button in the sticky bottom bar, as before.
+// With several: ONE card per store (ube header band "Order 1 of 2", items, a tinted footer
+// with its own checkout button), so it is clear where one store's order ends.
+function StoreCart({
+  cart,
+  single,
+  label,
+  onRemove,
+}: {
+  cart: Cart;
+  single: boolean;
+  label?: string;
+  onRemove: () => void;
+}) {
   const { setQty, remove } = useCart();
   const check = useCartCheck(cart);
   const subtotal = cartSubtotal(cart);
@@ -124,110 +141,136 @@ function StoreCart({ cart, single, onRemove }: { cart: Cart; single: boolean; on
   const deliveryOnly = check.state === "ready" && check.vendor && !check.vendor.offers_pickup;
   const budgetAmount = deliveryOnly && check.vendor ? orderTotal(subtotal, check.vendor.delivery_fee) : subtotal;
   const href = `/checkout?store=${encodeURIComponent(cart.vendorId)}`;
-  const label = single ? "Go to checkout" : `Check out ${cart.vendorName}`;
+  // With several stores the card's header already names the store, so the button stays short.
+  const buttonText = single ? "Go to checkout" : "Check out this order";
 
   const checkout = blocked ? (
     <Button block disabled className="justify-between! gap-3 px-4">
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 truncate">{buttonText}</span>
       <span>{formatPrice(subtotal)}</span>
     </Button>
   ) : (
     <Link href={href} className={buttonClass("primary", "flex w-full justify-between! gap-3 px-4")}>
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 truncate">{buttonText}</span>
       <span>{formatPrice(subtotal)}</span>
     </Link>
   );
 
-  return (
-    <section aria-label={cart.vendorName} className="grid grid-cols-1 gap-4" data-testid="store-cart">
-      <div className="flex items-center gap-3 rounded-card bg-surface p-3.5 shadow-card">
-        <Link href={`/store/${cart.vendorId}`} className="flex min-w-0 flex-1 items-center gap-3">
-          <FoodArt emoji={cart.items[0].emoji} tone={toneFor(cart.vendorId)} round className="w-12" />
-          <div className="min-w-0 flex-1">
-            <div className="text-xs text-muted">Ordering from</div>
-            <div className="truncate font-bold">{cart.vendorName}</div>
-          </div>
-          <span className="flex-none text-sm font-semibold text-primary">Add more</span>
-        </Link>
-        {!single && (
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label={`Remove ${cart.vendorName} from your cart`}
-            className="-my-1.5 -mr-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
-          >
-            <Icon name="trash" className="h-5 w-5" />
-          </button>
-        )}
+  const storeLink = (
+    <Link href={`/store/${cart.vendorId}`} className="flex min-w-0 flex-1 items-center gap-3">
+      <FoodArt emoji={cart.items[0].emoji} tone={toneFor(cart.vendorId)} round className={single ? "w-12" : "w-11"} />
+      <div className="min-w-0 flex-1">
+        <div className={single ? "text-xs text-muted" : "text-xs font-semibold text-primary"}>{label ?? "Ordering from"}</div>
+        <div className={single ? "truncate font-bold" : "line-clamp-2 leading-snug font-bold"}>{cart.vendorName}</div>
       </div>
+      <span className="flex-none text-sm font-semibold text-primary">Add more</span>
+    </Link>
+  );
 
-      <CheckNotes check={check} vendorId={cart.vendorId} />
-
-      <div role="group" aria-label="Items" className="divide-y divide-line rounded-card bg-surface shadow-card">
-        {cart.items.map((item) => {
-          const issue = check.state === "ready" ? check.problems.items[item.key] : undefined;
-          return (
-            <div key={item.key} className="flex gap-3 p-3.5">
-              <FoodArt
-                emoji={item.emoji}
-                tone={categoryOf(item.category)?.tone ?? "mint"}
-                dim={!!issue}
-                className="w-16"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="leading-tight font-semibold">{item.name}</div>
-                {item.options.length > 0 && (
-                  <div data-testid="item-options" className="mt-0.5 text-[13px] text-ink">
-                    {optionsText(item.options)}
-                  </div>
-                )}
-                <div className="mt-0.5 text-[13px] text-muted">{formatPrice(item.price)} each</div>
-                {issue && (
-                  <div className="mt-1">
-                    <Pill tone="busy">{issue}</Pill>
-                  </div>
-                )}
-                <div className="mt-2 flex items-center justify-between gap-2">
-                  <QtyStepper qty={item.qty} name={item.name} onChange={(q) => setQty(cart.vendorId, item.key, q)} />
-                  <span className="font-bold">{formatPrice(item.price * item.qty)}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => remove(cart.vendorId, item.key)}
-                aria-label={`Remove ${item.name}`}
-                className="-mt-1.5 -mr-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
-              >
-                <Icon name="trash" className="h-5 w-5" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="rounded-card bg-surface p-4 shadow-card">
-        <dl className="grid gap-2 text-[15px]">
-          <div className="flex justify-between">
-            <dt className="text-muted">Subtotal ({count} {count === 1 ? "item" : "items"})</dt>
-            <dd className="font-semibold">{formatPrice(subtotal)}</dd>
-          </div>
-          {check.state === "ready" && check.vendor && check.vendor.min_order > 0 && (
-            <div className="flex justify-between">
-              <dt className="text-muted">Minimum order</dt>
-              <dd className="font-semibold">{formatPrice(check.vendor.min_order)}</dd>
+  const items = cart.items.map((item) => {
+    const issue = check.state === "ready" ? check.problems.items[item.key] : undefined;
+    return (
+      <div key={item.key} className="flex gap-3 p-3.5">
+        <FoodArt
+          emoji={item.emoji}
+          tone={categoryOf(item.category)?.tone ?? "mint"}
+          dim={!!issue}
+          className="w-16"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="leading-tight font-semibold">{item.name}</div>
+          {item.options.length > 0 && (
+            <div data-testid="item-options" className="mt-0.5 text-[13px] text-ink">
+              {optionsText(item.options)}
             </div>
           )}
-        </dl>
-        <BudgetNote amount={budgetAmount} className="mt-2.5" />
-        <p className="mt-3 text-[13px] text-muted">
-          {check.state === "ready" && check.vendor
-            ? `${fulfillmentText(check.vendor)}. You choose at checkout. Cash only.`
-            : "You choose pickup or delivery at checkout. Cash only."}
-        </p>
-        {!single && <div className="mt-4">{checkout}</div>}
+          <div className="mt-0.5 text-[13px] text-muted">{formatPrice(item.price)} each</div>
+          {issue && (
+            <div className="mt-1">
+              <Pill tone="busy">{issue}</Pill>
+            </div>
+          )}
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <QtyStepper qty={item.qty} name={item.name} onChange={(q) => setQty(cart.vendorId, item.key, q)} />
+            <span className="font-bold">{formatPrice(item.price * item.qty)}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => remove(cart.vendorId, item.key)}
+          aria-label={`Remove ${item.name}`}
+          className="-mt-1.5 -mr-1.5 grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
+        >
+          <Icon name="trash" className="h-5 w-5" />
+        </button>
       </div>
+    );
+  });
 
-      {single && <ActionBar>{checkout}</ActionBar>}
+  const summary = (
+    <>
+      <dl className="grid gap-2 text-[15px]">
+        <div className="flex justify-between">
+          <dt className="text-muted">Subtotal ({count} {count === 1 ? "item" : "items"})</dt>
+          <dd className="font-semibold">{formatPrice(subtotal)}</dd>
+        </div>
+        {check.state === "ready" && check.vendor && check.vendor.min_order > 0 && (
+          <div className="flex justify-between">
+            <dt className="text-muted">Minimum order</dt>
+            <dd className="font-semibold">{formatPrice(check.vendor.min_order)}</dd>
+          </div>
+        )}
+      </dl>
+      <BudgetNote amount={budgetAmount} className="mt-2.5" />
+      <p className="mt-3 text-[13px] text-muted">
+        {check.state === "ready" && check.vendor
+          ? `${fulfillmentText(check.vendor)}. You choose at checkout. Cash only.`
+          : "You choose pickup or delivery at checkout. Cash only."}
+      </p>
+    </>
+  );
+
+  if (single) {
+    return (
+      <section aria-label={cart.vendorName} className="grid grid-cols-1 gap-4" data-testid="store-cart">
+        <div className="flex items-center gap-3 rounded-card bg-surface p-3.5 shadow-card">{storeLink}</div>
+        <CheckNotes check={check} vendorId={cart.vendorId} />
+        <div role="group" aria-label="Items" className="divide-y divide-line rounded-card bg-surface shadow-card">
+          {items}
+        </div>
+        <div className="rounded-card bg-surface p-4 shadow-card">{summary}</div>
+        <ActionBar>{checkout}</ActionBar>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      aria-label={cart.vendorName}
+      className="overflow-hidden rounded-card bg-surface shadow-card ring-1 ring-line"
+      data-testid="store-cart"
+    >
+      <div className="flex items-center gap-3 border-b border-line bg-primary-soft py-3 pr-2 pl-3.5">
+        {storeLink}
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove ${cart.vendorName} from your cart`}
+          className="grid h-11 w-11 flex-none place-items-center rounded-full text-muted active:bg-line"
+        >
+          <Icon name="trash" className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="grid grid-cols-1 gap-2.5 px-3.5 pt-3.5 empty:hidden">
+        <CheckNotes check={check} vendorId={cart.vendorId} />
+      </div>
+      <div role="group" aria-label="Items" className="divide-y divide-line">
+        {items}
+      </div>
+      <div className="border-t border-line bg-bg p-4">
+        {summary}
+        <div className="mt-4">{checkout}</div>
+      </div>
     </section>
   );
 }
