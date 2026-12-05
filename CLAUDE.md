@@ -869,11 +869,14 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
   All made up; every seeded store gets `is_demo` (the "Demo store" label), and the landing
   page says "Stores shown are made-up examples for demonstration."
   One vendor is closed (Oven ni Carmi) and one product is unavailable.
-- **Photos (Step 19)**: 127 products have `"photo": "<file>.jpg"`, one of 87 photos in
-  `seed/photos/` (640 px JPEG, ~4 MB in all), all from Wikimedia Commons under public domain,
-  CC0, CC BY or CC BY-SA only (no NC/ND), each picked by hand: the same dish, no faces, logos,
-  store names, text or watermarks, approved by the user on a contact sheet. The other 39
-  products keep the emoji tile. Credits: `seed/photos/credits.json` (file, title, author,
+- **Photos (Step 19; all products since 2026-12-05)**: every one of the 166 products has
+  `"photo": "<file>.jpg"`, one of 113 photos in `seed/photos/` (640 px JPEG). Rule: no two
+  products of the same store share a photo; stores may share one. 87 are from Wikimedia
+  Commons under public domain, CC0, CC BY or CC BY-SA only (no NC/ND), each picked by hand:
+  the same dish, no faces, logos, store names, text or watermarks, approved by the user on a
+  contact sheet. 26 (added 2026-12-05 for the products that had none or repeated a photo in
+  their store) are from Pexels (Pexels License, 640 Ã— 640 crop): the dish or something
+  similar-looking, same no faces/logos/text rule. Credits: `seed/photos/credits.json` (file, title, author,
   licence, link, source; also read by `src/lib/photo-credits.ts`) and `seed/photos/CREDITS.md`
   (resized CC BY-SA photos stay CC BY-SA; how to swap in our own photo: `"license": "Own
   photo"`); the seed refuses a photo with no file, no credits entry or no CREDITS.md row.

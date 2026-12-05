@@ -25,10 +25,10 @@ export default function CreditsPage() {
         <div>
           <h1 className="text-[26px] leading-tight font-bold tracking-tight">Photo credits</h1>
           <p className="mt-3 text-[15px] leading-relaxed">
-            The food photos on the demo stores show each dish; they are not photos of food from those
-            stores (the demo stores are made up).{" "}
+            The food photos on the demo stores show each dish or a similar one; they are not photos of
+            food from those stores (the demo stores are made up).{" "}
             {ownCount < rows.length
-              ? "They come from Wikimedia Commons, under the licences below."
+              ? "They come from Wikimedia Commons and Pexels, under the licences below."
               : ""}
           </p>
           <p className="mt-2 text-[15px] leading-relaxed">

@@ -2610,7 +2610,7 @@
       "price": 420,
       "category": "trays",
       "emoji": "🥘",
-      "photo": "adobo.jpg",
+      "photo": "adobo-tray.jpg",
       "is_available": true,
       "popular": false
     },
@@ -2632,6 +2632,7 @@
       "price": 45,
       "category": "merienda",
       "emoji": "🍓",
+      "photo": "strawberry-taho.jpg",
       "is_available": true,
       "popular": false
     },
@@ -2642,6 +2643,7 @@
       "price": 45,
       "category": "merienda",
       "emoji": "🍠",
+      "photo": "ube-taho.jpg",
       "is_available": true,
       "popular": false
     },
@@ -2696,6 +2698,7 @@
       "price": 150,
       "category": "bread",
       "emoji": "🍞",
+      "photo": "pandesal.jpg",
       "is_available": true,
       "popular": false
     },
@@ -2805,7 +2808,7 @@
       "price": 85,
       "category": "noodles",
       "emoji": "🍜",
-      "photo": "palabok.jpg",
+      "photo": "pancit-malabon.jpg",
       "is_available": true,
       "popular": false
     },
@@ -2816,6 +2819,7 @@
       "price": 90,
       "category": "merienda",
       "emoji": "🍘",
+      "photo": "puto.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3024,6 +3028,7 @@
       "price": 105,
       "category": "rice",
       "emoji": "🍗",
+      "photo": "lechon-manok-rice.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3056,6 +3061,7 @@
       "price": 90,
       "category": "bread",
       "emoji": "🥐",
+      "photo": "ensaymada.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3099,6 +3105,7 @@
       "price": 20,
       "category": "street",
       "emoji": "🍢",
+      "photo": "lumpiang-shanghai.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3109,6 +3116,7 @@
       "price": 25,
       "category": "street",
       "emoji": "🍡",
+      "photo": "squid-balls.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3130,6 +3138,7 @@
       "price": 25,
       "category": "street",
       "emoji": "🍗",
+      "photo": "chicken-balls.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3228,6 +3237,7 @@
       "price": 45,
       "category": "street",
       "emoji": "🍗",
+      "photo": "adidas.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3238,6 +3248,7 @@
       "price": 40,
       "category": "street",
       "emoji": "🌭",
+      "photo": "grilled-hotdog.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3259,6 +3270,7 @@
       "price": 50,
       "category": "merienda",
       "emoji": "🧀",
+      "photo": "lumpiang-shanghai.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3341,6 +3353,7 @@
       "price": 60,
       "category": "drinks",
       "emoji": "🥤",
+      "photo": "iced-coffee.jpg",
       "is_available": true,
       "popular": true,
       "options": [
@@ -3403,6 +3416,7 @@
       "price": 105,
       "category": "rice",
       "emoji": "🌭",
+      "photo": "longsilog.jpg",
       "is_available": true,
       "popular": true
     },
@@ -3552,6 +3566,7 @@
       "price": 100,
       "category": "noodles",
       "emoji": "🍜",
+      "photo": "beef-mami.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3562,6 +3577,7 @@
       "price": 160,
       "category": "rice",
       "emoji": "🍖",
+      "photo": "bulalo.jpg",
       "is_available": true,
       "popular": true
     },
@@ -3678,6 +3694,7 @@
       "price": 20,
       "category": "street",
       "emoji": "🥚",
+      "photo": "penoy.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3699,6 +3716,7 @@
       "price": 35,
       "category": "street",
       "emoji": "🟧",
+      "photo": "tokneneng.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3720,7 +3738,7 @@
       "price": 320,
       "category": "trays",
       "emoji": "🥘",
-      "photo": "sisig.jpg",
+      "photo": "sisig-platter.jpg",
       "is_available": true,
       "popular": true
     },
@@ -3742,6 +3760,7 @@
       "price": 160,
       "category": "street",
       "emoji": "🦑",
+      "photo": "calamares.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3752,6 +3771,7 @@
       "price": 45,
       "category": "drinks",
       "emoji": "🥒",
+      "photo": "calamansi-juice.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3784,6 +3804,7 @@
       "price": 55,
       "category": "rice",
       "emoji": "🥣",
+      "photo": "lugaw.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3838,6 +3859,7 @@
       "price": 55,
       "category": "bread",
       "emoji": "🧀",
+      "photo": "ensaymada.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3859,6 +3881,7 @@
       "price": 75,
       "category": "bread",
       "emoji": "🥯",
+      "photo": "bread-rolls.jpg",
       "is_available": true,
       "popular": true
     },
@@ -3880,6 +3903,7 @@
       "price": 65,
       "category": "drinks",
       "emoji": "🧊",
+      "photo": "iced-latte.jpg",
       "is_available": true,
       "popular": false,
       "options": [
@@ -3953,6 +3977,7 @@
       "price": 45,
       "category": "merienda",
       "emoji": "🍡",
+      "photo": "puto.jpg",
       "is_available": true,
       "popular": false
     },
@@ -3996,7 +4021,7 @@
       "price": 300,
       "category": "trays",
       "emoji": "🥘",
-      "photo": "lomi.jpg",
+      "photo": "beef-mami.jpg",
       "is_available": true,
       "popular": true
     },
@@ -4018,6 +4043,7 @@
       "price": 15,
       "category": "drinks",
       "emoji": "💧",
+      "photo": "water.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4039,6 +4065,7 @@
       "price": 70,
       "category": "street",
       "emoji": "🍔",
+      "photo": "cheeseburger.jpg",
       "is_available": true,
       "popular": true
     },
@@ -4071,6 +4098,7 @@
       "price": 20,
       "category": "drinks",
       "emoji": "🥤",
+      "photo": "softdrink.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4114,6 +4142,7 @@
       "price": 120,
       "category": "rice",
       "emoji": "🍗",
+      "photo": "lechon-manok-rice.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4146,7 +4175,7 @@
       "price": 650,
       "category": "trays",
       "emoji": "🥘",
-      "photo": "bulalo.jpg",
+      "photo": "sinigang.jpg",
       "is_available": true,
       "popular": true
     },
@@ -4179,6 +4208,7 @@
       "price": 25,
       "category": "drinks",
       "emoji": "🍋",
+      "photo": "salabat.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4229,6 +4259,7 @@
       "price": 60,
       "category": "merienda",
       "emoji": "🍙",
+      "photo": "suman.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4290,7 +4321,7 @@
       "price": 650,
       "category": "trays",
       "emoji": "🍲",
-      "photo": "pancit-malabon.jpg",
+      "photo": "pancit-bilao.jpg",
       "is_available": true,
       "popular": true
     },
@@ -4323,6 +4354,7 @@
       "price": 80,
       "category": "merienda",
       "emoji": "🧁",
+      "photo": "puto.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4397,6 +4429,7 @@
       "price": 170,
       "category": "trays",
       "emoji": "🥓",
+      "photo": "lechon-kawali.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4407,6 +4440,7 @@
       "price": 25,
       "category": "rice",
       "emoji": "🍚",
+      "photo": "garlic-rice.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4499,7 +4533,7 @@
       "price": 85,
       "category": "drinks",
       "emoji": "🧋",
-      "photo": "milk-tea.jpg",
+      "photo": "okinawa-milk-tea.jpg",
       "is_available": true,
       "popular": true,
       "options": [
@@ -4570,6 +4604,7 @@
       "price": 85,
       "category": "drinks",
       "emoji": "🧋",
+      "photo": "taro-milk-tea.jpg",
       "is_available": true,
       "popular": false,
       "options": [
@@ -4691,6 +4726,7 @@
       "price": 70,
       "category": "street",
       "emoji": "🍟",
+      "photo": "fries.jpg",
       "is_available": true,
       "popular": false
     },
@@ -4749,7 +4785,7 @@
       "price": 89,
       "category": "rice",
       "emoji": "🍛",
-      "photo": "shawarma-rice.jpg",
+      "photo": "chicken-rice.jpg",
       "is_available": true,
       "popular": false,
       "options": [
@@ -4797,6 +4833,7 @@
       "price": 79,
       "category": "street",
       "emoji": "🌯",
+      "photo": "shawarma-wrap.jpg",
       "is_available": true,
       "popular": true,
       "options": [
@@ -4894,6 +4931,7 @@
       "price": 140,
       "category": "rice",
       "emoji": "🥩",
+      "photo": "pork-chop.jpg",
       "is_available": true,
       "popular": false,
       "options": [
@@ -5119,6 +5157,7 @@
       "price": 70,
       "category": "cakes",
       "emoji": "🍰",
+      "photo": "brazo.jpg",
       "is_available": true,
       "popular": false
     }

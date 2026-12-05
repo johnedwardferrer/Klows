@@ -7,7 +7,7 @@ export type PhotoCredit = {
   file: string;
   title: string;
   author: string;
-  license: string; // "CC BY-SA 4.0", "CC0", "Public domain", or "Own photo"
+  license: string; // "CC BY-SA 4.0", "CC0", "Public domain", "Pexels License" or "Own photo"
   license_url: string | null;
   source: string | null;
 };
