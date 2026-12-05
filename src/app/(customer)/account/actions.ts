@@ -1,7 +1,8 @@
 "use server";
 
 import { requireRole } from "@/lib/auth/require-role";
-import { changePasswordWith, passwordCheckClient, saveProfile } from "@/lib/account-server";
+import { changePasswordWith, saveProfile } from "@/lib/account-server";
+import { createPasswordCheckClient } from "@/lib/supabase/admin";
 import { runDeleteAccount, type DeleteAccountState } from "@/lib/account-delete-action";
 
 // Customer account (Step 13). The vendor side has the same two actions in
@@ -16,7 +17,7 @@ export async function changePassword(input: unknown) {
   const { supabase } = await requireRole("customer");
   return changePasswordWith(
     supabase,
-    () => passwordCheckClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!),
+    createPasswordCheckClient,
     input,
   );
 }

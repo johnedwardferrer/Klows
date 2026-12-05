@@ -18,6 +18,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { cartCount, cartSubtotal, orderTotal, type Cart } from "@/lib/cart";
 import { categoryOf, toneFor } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
+import { MAX_PENDING_ORDERS } from "@/lib/orders";
 import { optionsText } from "@/lib/product-options";
 import { fulfillmentText } from "@/lib/vendors";
 
@@ -73,7 +74,8 @@ export function CartClient() {
         {!single && (
           <p className="rounded-btn bg-primary-soft px-3.5 py-3 text-[13.5px] leading-snug text-primary-dark" data-testid="many-stores">
             Your cart has food from {carts.length} stores. Each store is a separate order with its own fee and
-            pickup or delivery, so check out one store at a time.
+            pickup or delivery, so check out one store at a time. You can have {MAX_PENDING_ORDERS} orders waiting for a
+            store to accept at a time.
           </p>
         )}
         {carts.map((cart, i) => (

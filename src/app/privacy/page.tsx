@@ -69,6 +69,7 @@ export default function PrivacyPage() {
               "Your name, mobile number and, if you add one, your address.",
               "Whether you use Klows to order food or to sell food.",
               "When you agreed to this notice, and which version.",
+              "Whether you confirmed your email address, and when.",
             ]}
           />
           <p className="font-semibold">Customers</p>
@@ -86,6 +87,7 @@ export default function PrivacyPage() {
               "Your store: its name, type, description, area, city, country and time zone, the exact map pin, pickup address and contact phone.",
               "Opening hours, food, prices, options and food photos, your daily order limit, your delivery area and your \"Sold outside Klows\" counts.",
               "Your replies to reviews.",
+              "The customers you block from your store, and the order you blocked them from.",
             ]}
           />
           <p className="font-semibold">Also</p>
@@ -116,6 +118,13 @@ export default function PrivacyPage() {
             notifications&quot;, stops them on that phone.
           </p>
           <p>
+            <span className="font-semibold">Security check.</span> The log-in, sign-up and &quot;Send
+            the link again&quot; forms use Cloudflare Turnstile to tell people from bots. Cloudflare
+            sees your internet address and some details about your browser and device for this check
+            only; Klows doesn&apos;t keep them. When you sign up, Klows sends you one email with a link
+            to confirm your address.
+          </p>
+          <p>
             Klows has no payments (cash only), no ads and doesn&apos;t sell or share your details for
             advertising.
           </p>
@@ -129,7 +138,7 @@ export default function PrivacyPage() {
               "To send your order to the store, and the store's updates to you.",
               "So the customer and the store can reach each other about an order (chat, and the phone number after the store accepts).",
               "To show ratings and reviews.",
-              "To keep Klows safe: to check reports and stop fake accounts, spam and abuse.",
+              "To keep Klows safe: to check reports and stop fake accounts, spam and abuse (the security check, email confirmation, a limit of 2 orders waiting for a store at a time, and stores blocking a customer).",
             ]}
           />
         </Section>
@@ -142,9 +151,10 @@ export default function PrivacyPage() {
               "Customers see a store's location only roughly: the map shows a spot 100 to 200 m from the real pin. They see the pickup address only after the store accepts their order.",
               "Anyone logged in can read reviews: the stars, the comment, the short name (\"Juan D.\") and the store's reply.",
               "Only the customer and the store of an order can read its chat.",
+              "If a store blocks you, only that store sees it; you can't place new orders there. The store can unblock you at any time.",
               "Only you see your favorites. Stores never see who saved them, and customers never see how many orders or favorites a store has.",
               "The Klows admin (the project team) sees reports and the details needed to check them: the reported store, review, order or account.",
-              "Our service providers store and run the app for us: Supabase (database, login and photo storage, in Singapore) and Vercel (website hosting). Map pictures come from OpenStreetMap, which sees your internet address and the part of the map you look at.",
+              "Our service providers store and run the app for us: Supabase (database, login and photo storage, in Singapore) and Vercel (website hosting). Map pictures come from OpenStreetMap, which sees your internet address and the part of the map you look at. Cloudflare runs the security check. The confirmation email is sent through Google's Gmail from " + PRIVACY_CONTACT.email + ".",
             ]}
           />
         </Section>
@@ -154,6 +164,7 @@ export default function PrivacyPage() {
             items={[
               "Your account details: until you delete your account.",
               "Orders, reviews and chat messages: kept for the records of both the customer and the store. A chat closes 24 hours after the order ends, but its messages stay.",
+              "A store's block: until the store unblocks you, or either account is deleted.",
               "Notifications and favorites: until you delete your account. A phone's notification address: until you turn notifications off, log out on that phone, the push service says it no longer works, or you delete your account.",
               "Reports and the admin's actions: kept as Klows' safety records.",
               "Our providers keep short technical logs (such as internet address and time of each request) to run and protect the service.",
@@ -170,7 +181,7 @@ export default function PrivacyPage() {
           </p>
           <List
             items={[
-              "Removed: your name, phone number, address, email and login, your favorites, notifications and phone notification addresses, and the delivery address, spot and note on your orders.",
+              "Removed: your name, phone number, address, email and login, your favorites, notifications and phone notification addresses, blocks involving you, and the delivery address, spot and note on your orders.",
               "Your past orders stay for the other side's records, shown as \"Deleted user\" with no personal details. Your star ratings stay, without your comment. Your chat messages are replaced by \"Message removed\".",
               "For a vendor: the store is removed from the map and lists, with its food, photos, hours, pin, pickup address and phone. Customers' past orders keep only the store's name. Your replies to reviews are removed.",
             ]}

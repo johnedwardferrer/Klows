@@ -28,3 +28,7 @@ export const DEFAULT_LOCATION: { lat: number; lng: number; label: string } = use
 
 // "Nearby" radius for nearby_vendors(). Home, Browse and the map all use this.
 export const NEARBY_RADIUS_M = 10_000;
+
+// Step 20: the Cloudflare Turnstile site key (public). Empty = no CAPTCHA widget; then
+// Supabase Auth's CAPTCHA protection must be off too, or nobody can log in.
+export const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();

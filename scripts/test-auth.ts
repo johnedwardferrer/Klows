@@ -7,11 +7,29 @@
 //   sign-up and logout forms, like a browser without JavaScript.
 //   Creates throwaway users (@klows-authtest.test) and deletes them afterwards.
 //   SUPABASE_SECRET_KEY is used only here, for setup and cleanup.
+// Step 20: works with Supabase Auth's CAPTCHA and "Confirm email" on or off (it checks
+//   which, and says so). With CAPTCHA on, a script can't post the login form (no token), so
+//   it logs in by writing the app's login cookie itself (testSession) and lets proxy.ts
+//   send it on; the checks that only the login action can show are SKIPPED, and new checks
+//   make sure the forms refuse a missing token. The email confirmation link is tested with
+//   links made by the admin API (no email is sent). AUTH_TEST_LOGIN=cookie uses the cookie
+//   login even with CAPTCHA off (to check that path before turning CAPTCHA on).
 
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { parseRole, parseSignupRole, redirectFor, type Viewer } from "../src/lib/auth/roles.ts";
+import { createServerClient } from "@supabase/ssr";
+import { captchaIsOn, emailConfirmIsOn, testSession, testSignIn } from "./test-session.ts";
+import { CHECK_EMAIL_PATH, CONFIRM_EMAIL_PATH, areaFor, parseRole, parseSignupRole, redirectFor, type Viewer } from "../src/lib/auth/roles.ts";
+import {
+  CAPTCHA_FAILED,
+  CHECK_EMAIL_COOKIE,
+  captchaTokenFrom,
+  cleanEmail,
+  isCaptchaError,
+  parseConfirmLink,
+  turnstileSize,
+} from "../src/lib/captcha.ts";
 import { getViewer } from "../src/lib/auth/viewer.ts";
 import { PRIVACY_VERSION } from "../src/lib/privacy.ts";
 
@@ -34,6 +52,17 @@ const admin = createClient(url, secretKey, noSession);
 
 let passed = 0;
 let failed = 0;
+let skipped = 0;
+// Step 20: Supabase Auth settings, read at the start of the integration tests.
+let CAPTCHA = false;
+let CONFIRM = false;
+// Log in by cookie instead of the login form: needed with CAPTCHA on, or asked for.
+let COOKIE_LOGIN = false;
+
+function skip(name: string, why: string) {
+  skipped++;
+  console.log(`  SKIP  ${name} (${why})`);
+}
 
 function check(name: string, ok: boolean, detail?: unknown) {
   if (ok) {
@@ -224,6 +253,27 @@ function fakeClient(opts: {
   } as unknown as SupabaseClient;
 }
 
+// Step 20: src/lib/captcha.ts and the two new pages' routing.
+function captchaUnitTests() {
+  console.log("\nCAPTCHA and email confirmation rules (Step 20)");
+  check("captchaTokenFrom: a token", captchaTokenFrom(" abc.def ") === "abc.def");
+  check("captchaTokenFrom: none, empty, not text, too long", [undefined, "", "  ", 42, "x".repeat(4097)].every((v) => captchaTokenFrom(v) === undefined));
+  check("isCaptchaError: Supabase's captcha_failed", isCaptchaError({ code: "captcha_failed", message: "captcha protection: request disallowed (no captcha response)" }));
+  check("isCaptchaError: other errors aren't", !isCaptchaError({ code: "invalid_credentials", message: "Invalid login credentials" }) && !isCaptchaError(null));
+  check("turnstileSize: 300 px or more = flexible, less = compact (360 px phone card)", turnstileSize(300) === "flexible" && turnstileSize(288) === "compact");
+  check("parseConfirmLink: a token hash with type email or signup", parseConfirmLink("a1b2c3d4e5f6a7b8c9d0", "email")?.tokenHash === "a1b2c3d4e5f6a7b8c9d0" && !!parseConfirmLink("pkce_0123456789abcdef", "signup"));
+  check(
+    "parseConfirmLink: refuses short, odd characters, other types, missing",
+    [["short", "email"], ["abc<script>defghij", "email"], ["a1b2c3d4e5f6a7b8c9d0", "recovery"], ["a1b2c3d4e5f6a7b8c9d0", undefined], [undefined, "email"], [["a1b2c3d4e5f6a7b8c9d0"], "email"]].every(([t, ty]) => parseConfirmLink(t, ty) === null),
+  );
+  check("cleanEmail: an address, trimmed", cleanEmail(" juan@example.com ") === "juan@example.com");
+  check("cleanEmail: refuses non-emails", [null, "", "juan", "a b@c.d", "<script>@x.y z", 5].every((v) => cleanEmail(v) === null));
+  check("/check-email is a logged-out page, /confirm-email is open to everyone", areaFor(CHECK_EMAIL_PATH) === "public" && areaFor(CONFIRM_EMAIL_PATH) === "open");
+  const vendorViewer: Viewer = { kind: "user", userId: "u", role: "vendor" };
+  check("logged in: /check-email -> home, /confirm-email stays", redirectFor(CHECK_EMAIL_PATH, vendorViewer) === "/vendor" && redirectFor(CONFIRM_EMAIL_PATH, vendorViewer) === null);
+  check("suspended: /confirm-email still opens", redirectFor(CONFIRM_EMAIL_PATH, { ...vendorViewer, suspended: true }) === null);
+}
+
 async function viewerTests() {
   console.log("\ngetViewer (fail closed)");
   const quiet = console.error;
@@ -408,9 +458,40 @@ async function makeUser(name: string, role: "customer" | "vendor", agreed = true
 }
 
 async function login(email: string, jar = new Jar()) {
-  const r = await submitForm("/login", jar, { email, password: PASSWORD });
+  if (!COOKIE_LOGIN) {
+    const r = await submitForm("/login", jar, { email, password: PASSWORD });
+    return { jar, r };
+  }
+  // Step 20: CAPTCHA on. Log in with the real password (secret-key client, no token), write
+  // the session into the app's login cookie the way the app does (@supabase/ssr), then open
+  // /login: proxy.ts sends a logged-in viewer on (home, /consent or /suspended).
+  await cookieLogin(email, jar);
+  const r = await request("/login", jar);
   return { jar, r };
 }
+
+async function cookieLogin(email: string, jar: Jar) {
+  const session = await testSession({ email, password: PASSWORD });
+  const ssr = createServerClient(url!, publishableKey!, {
+    cookies: {
+      getAll: () => [],
+      setAll: (list) => {
+        for (const c of list) {
+          if (c.value) jar.cookies.set(c.name, c.value);
+          else jar.cookies.delete(c.name);
+        }
+      },
+    },
+  });
+  const { error } = await ssr.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+  if (error) throw error;
+  for (let i = 0; i < 20 && jar.authCookieNames().length === 0; i++) await new Promise((r) => setTimeout(r, 25));
+  if (jar.authCookieNames().length === 0) throw new Error("cookie login: no login cookie was written");
+}
+
+// A redirect after logging in: the login action answers 303; with CAPTCHA on the test logs
+// in by cookie and proxy.ts answers 307.
+const moved = (r: Result) => r.status === 303 || (COOKIE_LOGIN && r.status === 307);
 
 async function profileRole(userId: string) {
   const { data } = await admin.from("profiles").select("role, full_name, phone").eq("id", userId).maybeSingle();
@@ -425,6 +506,11 @@ async function integrationTests() {
     failed++;
     return;
   }
+
+  CAPTCHA = await captchaIsOn();
+  CONFIRM = await emailConfirmIsOn();
+  COOKIE_LOGIN = CAPTCHA || process.env.AUTH_TEST_LOGIN === "cookie";
+  console.log(`\nSupabase Auth: CAPTCHA ${CAPTCHA ? "ON" : "off"}, Confirm email ${CONFIRM ? "ON" : "off"}${COOKIE_LOGIN ? " (logging in by cookie)" : ""}`);
 
   await deleteTestUsers();
   try {
@@ -452,8 +538,15 @@ async function integrationTests() {
 
     console.log("\nlogin form");
     {
-      const r = await submitForm("/login", new Jar(), { email: customer.email, password: "wrong-password" });
-      check("wrong password shows an error", r.status === 200 && text(r).includes("Wrong email or password."), r.status);
+      const jar = new Jar();
+      const r = await submitForm("/login", jar, { email: customer.email, password: "wrong-password" });
+      if (CAPTCHA) {
+        check("CAPTCHA on: the login form without a token is refused (security check)", r.status === 200 && text(r).includes(CAPTCHA_FAILED) && jar.authCookieNames().length === 0, r.status);
+        const r2 = await submitForm("/login", new Jar(), { email: customer.email, password: PASSWORD, "cf-turnstile-response": "made-up-token" });
+        check("CAPTCHA on: a made-up token is refused, even with the right password", r2.status === 200 && text(r2).includes(CAPTCHA_FAILED), r2.status);
+      } else {
+        check("wrong password shows an error", r.status === 200 && text(r).includes("Wrong email or password."), r.status);
+      }
     }
     {
       const jar = new Jar();
@@ -464,7 +557,7 @@ async function integrationTests() {
 
     console.log("\ncustomer");
     const c = await login(customer.email);
-    check("customer login -> /home", c.r.status === 303 && c.r.location === "/home", `${c.r.status} ${c.r.location}`);
+    check("customer login -> /home", moved(c.r) && c.r.location === "/home", `${c.r.status} ${c.r.location}`);
     for (const p of ["/home", "/browse", "/browse?view=map", "/cart", "/orders", "/account", "/account/delete", "/privacy", "/credits"]) {
       await expectRedirect("customer", p, c.jar, null);
     }
@@ -479,7 +572,7 @@ async function integrationTests() {
 
     console.log("\nvendor");
     const v = await login(vendor.email);
-    check("vendor login -> /vendor", v.r.status === 303 && v.r.location === "/vendor", `${v.r.status} ${v.r.location}`);
+    check("vendor login -> /vendor", moved(v.r) && v.r.location === "/vendor", `${v.r.status} ${v.r.location}`);
     for (const p of ["/vendor", "/vendor/orders", "/vendor/orders/1001", "/vendor/products", "/vendor/products/new", "/vendor/store", "/vendor/account/delete", "/privacy", "/credits"]) {
       await expectRedirect("vendor", p, v.jar, null);
     }
@@ -493,7 +586,7 @@ async function integrationTests() {
       const { error: promoteError } = await admin.from("profiles").update({ role: "admin" }).eq("id", boss.id);
       check("admin role set with the secret key (setup)", !promoteError, promoteError);
       const a = await login(boss.email);
-      check("admin login -> /admin", a.r.status === 303 && a.r.location === "/admin", `${a.r.status} ${a.r.location}`);
+      check("admin login -> /admin", moved(a.r) && a.r.location === "/admin", `${a.r.status} ${a.r.location}`);
       await expectRedirect("admin", "/admin", a.jar, null);
       const page = await request("/admin", a.jar);
       check("admin: /admin shows the reports screen", text(page).includes("Klows admin") && text(page).includes("Open"));
@@ -514,7 +607,7 @@ async function integrationTests() {
       const page = await request("/suspended", b.jar);
       check("/suspended says 'Your account is suspended'", page.status === 200 && text(page).includes("Your account is suspended"), page.status);
       const again = await login(banned.email);
-      check("logging in again -> /suspended", again.r.status === 303 && again.r.location === "/suspended", `${again.r.status} ${again.r.location}`);
+      check("logging in again -> /suspended", moved(again.r) && again.r.location === "/suspended", `${again.r.status} ${again.r.location}`);
       const out = await submitForm("/suspended", b.jar, {}, "Log out");
       check("suspended: Log out -> /login", out.location === "/login", `${out.status} ${out.location}`);
       await expectRedirect("active customer", "/suspended", c.jar, "/home");
@@ -529,7 +622,7 @@ async function integrationTests() {
       const { data: before } = await admin.from("profiles").select("privacy_consent_at, privacy_version").eq("id", older.id).single();
       check("an account made without consent has none saved", before?.privacy_consent_at === null && before?.privacy_version === null, before);
       const o = await login(older.email);
-      check("login -> /consent", o.r.status === 303 && o.r.location === "/consent", `${o.r.status} ${o.r.location}`);
+      check("login -> /consent", moved(o.r) && o.r.location === "/consent", `${o.r.status} ${o.r.location}`);
       for (const p of ["/home", "/orders", "/account", "/account/delete", "/"]) await expectRedirect("not agreed", p, o.jar, "/consent");
       await expectRedirect("not agreed", "/privacy", o.jar, null);
       const page = await request("/consent", o.jar);
@@ -547,7 +640,7 @@ async function integrationTests() {
 
       // Users can't write the consent columns themselves.
       const client = createClient(url!, publishableKey!, noSession);
-      await client.auth.signInWithPassword({ email: older.email, password: PASSWORD });
+      await testSignIn(client, { email: older.email, password: PASSWORD });
       const { error: forge } = await client.from("profiles").update({ privacy_version: "2099-01-01" }).eq("id", older.id);
       check("a user can't change privacy_version directly", !!forge, forge);
       const { error: badVersion } = await client.rpc("accept_privacy_notice", { p_version: "yes" });
@@ -564,7 +657,8 @@ async function integrationTests() {
     }
 
     console.log("\na deletion that stopped half-way (Step 18)");
-    {
+    if (COOKIE_LOGIN) skip("login finishes a half-done deletion", "only the login form shows it; logging in by cookie");
+    else {
       const half = await makeUser("halfdeleted", "customer");
       // As delete_account() leaves it, but the login wasn't deleted yet.
       const { error } = await admin.from("profiles").update({ full_name: "Deleted user", phone: null, deleted_at: new Date().toISOString() }).eq("id", half.id);
@@ -583,7 +677,7 @@ async function integrationTests() {
     console.log("\nrole in user_metadata is ignored");
     {
       const client = createClient(url!, publishableKey!, noSession);
-      const { error: signInError } = await client.auth.signInWithPassword({ email: tamper.email, password: PASSWORD });
+      const { error: signInError } = await testSignIn(client, { email: tamper.email, password: PASSWORD });
       const { error: updError } = await client.auth.updateUser({ data: { role: "vendor" } });
       check("user can edit their own metadata (setup)", !signInError && !updError, signInError ?? updError);
       const t = await login(tamper.email);
@@ -631,9 +725,12 @@ async function integrationTests() {
       await expectRedirect("no profile", "/", o.jar, null);
 
       // Logging in again fails closed and leaves no session behind.
-      const again = await login(orphan.email);
-      check("no profile: login shows an error", again.r.status === 200 && text(again.r).includes("load your account"), `${again.r.status} ${again.r.location}`);
-      check("no profile: login leaves no session", again.jar.authCookieNames().length === 0, again.jar.authCookieNames());
+      if (COOKIE_LOGIN) skip("no profile: the login form shows an error and leaves no session", "only the login form shows it; logging in by cookie");
+      else {
+        const again = await login(orphan.email);
+        check("no profile: login shows an error", again.r.status === 200 && text(again.r).includes("load your account"), `${again.r.status} ${again.r.location}`);
+        check("no profile: login leaves no session", again.jar.authCookieNames().length === 0, again.jar.authCookieNames());
+      }
 
       // The "Log out" button on the error page works.
       const out = await submitForm("/login?error=account", o.jar, {}, 0);
@@ -683,12 +780,22 @@ async function integrationTests() {
       const r = await submitForm("/signup", jar, { ...signupFields(`short${DOMAIN}`, "customer"), password: "12345" });
       check("short password is rejected", r.status === 200 && text(r).includes("at least 6 characters"), r.status);
     }
-    {
+    if (CAPTCHA) {
+      const email = `nocaptcha${DOMAIN}`;
+      const r = await submitForm("/signup", new Jar(), signupFields(email, "customer"));
+      const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      const created = data.users.some((u) => u.email === email);
+      check("CAPTCHA on: sign-up without a token is refused and makes no account", r.status === 200 && text(r).includes(CAPTCHA_FAILED) && !created, `${r.status} created=${created}`);
+      skip("existing email / new customer / new vendor through the sign-up form", "the form needs a real CAPTCHA token; the account checks run below through the email link");
+    } else {
       const jar = new Jar();
       const r = await submitForm("/signup", jar, signupFields(customer.email, "customer"));
       check("existing email shows an error", r.status === 200 && text(r).includes("already exists"), `${r.status} ${r.location}`);
     }
-    for (const role of ["vendor", "customer"] as const) {
+    if (CONFIRM && !CAPTCHA) {
+      skip("new customer / new vendor through the sign-up form", "Confirm email is on: it would send an email to a .test address");
+    }
+    for (const role of CAPTCHA || CONFIRM ? [] : (["vendor", "customer"] as const)) {
       const email = `new${role}${DOMAIN}`;
       const jar = new Jar();
       const r = await submitForm("/signup", jar, signupFields(email, role));
@@ -706,9 +813,86 @@ async function integrationTests() {
         check("new vendor sees 'Set up your store' (Step 13)", text(page).includes("Set up your store") && !text(page).includes("No store yet"));
       }
     }
+
+    await emailConfirmTests(signupFields);
   } finally {
     await deleteTestUsers();
     for (const id of leftoverProfiles) await admin.from("profiles").delete().eq("id", id);
+  }
+}
+
+// Step 20: "Check your email", "Send the link again" and the confirmation link. The links are
+// made with the admin API (generateLink: an unconfirmed account and its link, no email sent),
+// exactly what the "Confirm signup" email holds, so this runs with the settings on or off.
+async function emailConfirmTests(signupFields: (email: string, role: string) => Record<string, string>) {
+  console.log("\ncheck your email (Step 20)");
+  {
+    const anon = new Jar();
+    const page = await request(CHECK_EMAIL_PATH, anon);
+    check("/check-email opens logged out, with the resend form", page.status === 200 && text(page).includes("Check your email") && text(page).includes("Send the link again"), page.status);
+    const withCookie = new Jar();
+    withCookie.cookies.set(CHECK_EMAIL_COOKIE, encodeURIComponent(`someone${DOMAIN}`));
+    const shown = await request(CHECK_EMAIL_PATH, withCookie);
+    check("/check-email shows the address from the cookie (not the URL)", text(shown).includes(`someone${DOMAIN}`));
+    const bad = new Jar();
+    bad.cookies.set(CHECK_EMAIL_COOKIE, encodeURIComponent("<script>x</script>"));
+    check("/check-email ignores a cookie that isn't an email", !text(await request(CHECK_EMAIL_PATH, bad)).includes("<script>x"));
+    if (CAPTCHA) {
+      const r = await submitForm(CHECK_EMAIL_PATH, new Jar(), { email: `someone${DOMAIN}` });
+      check("CAPTCHA on: Send the link again without a token is refused", r.status === 200 && text(r).includes(CAPTCHA_FAILED), r.status);
+    } else {
+      skip("Send the link again", "CAPTCHA off: it would send an email to a .test address");
+    }
+    const r = await submitForm(CHECK_EMAIL_PATH, new Jar(), { email: "not-an-email" });
+    check("Send the link again: a bad address is refused", r.status === 200 && text(r).includes("valid email address"), r.status);
+  }
+
+  console.log("\nconfirmation link (Step 20)");
+  {
+    const incomplete = await request(`${CONFIRM_EMAIL_PATH}?token_hash=x&type=email`, new Jar());
+    check("an incomplete link says so (no button)", incomplete.status === 200 && text(incomplete).includes("isn't complete") && !text(incomplete).includes("Confirm my email"), incomplete.status);
+
+    for (const role of ["vendor", "customer"] as const) {
+      const email = `confirm${role}${DOMAIN}`;
+      const f = signupFields(email, role);
+      const { data, error } = await admin.auth.admin.generateLink({
+        type: "signup",
+        email,
+        password: PASSWORD,
+        options: { data: { role, full_name: f.full_name, phone: f.phone, privacy_version: PRIVACY_VERSION } },
+      });
+      if (error || !data.properties?.hashed_token) {
+        check(`${role}: confirmation link made (setup)`, false, error?.message);
+        continue;
+      }
+      check(`${role}: the account starts unconfirmed (setup)`, !data.user.email_confirmed_at, data.user.email_confirmed_at);
+      const link = `${CONFIRM_EMAIL_PATH}?token_hash=${data.properties.hashed_token}&type=email`;
+      const jar = new Jar();
+      const page = await request(link, jar);
+      check(`${role}: opening the link only shows the button (a link scanner can't use it)`, page.status === 200 && text(page).includes("Confirm my email") && jar.authCookieNames().length === 0, page.status);
+      const { data: still } = await admin.auth.admin.getUserById(data.user.id);
+      check(`${role}: still unconfirmed after only opening the link`, !still.user?.email_confirmed_at);
+
+      const home = role === "vendor" ? "/vendor" : "/home";
+      const r = await submitForm(link, jar, {}, "Confirm my email");
+      check(`${role}: Confirm my email -> ${home}, logged in`, r.status === 303 && r.location === home && jar.authCookieNames().length > 0, `${r.status} ${r.location}`);
+      const { data: after } = await admin.auth.admin.getUserById(data.user.id);
+      check(`${role}: the email is confirmed`, !!after.user?.email_confirmed_at);
+      const profile = await profileRole(data.user.id);
+      check(`${role}: profile saved from the sign-up data`, profile?.role === role && profile?.full_name === "Test Signup", profile);
+      const { data: consent } = await admin.from("profiles").select("privacy_version, privacy_consent_at").eq("id", data.user.id).maybeSingle();
+      check(`${role}: consent saved`, consent?.privacy_version === PRIVACY_VERSION && !!consent?.privacy_consent_at, consent);
+      await expectRedirect(`confirmed ${role}`, home, jar, null);
+
+      const again = await submitForm(link, new Jar(), {}, "Confirm my email");
+      check(`${role}: the same link a second time says it was used, and logs nobody in`, again.status === 200 && text(again).includes("expired or was already used"), again.status);
+    }
+
+    // A logged-in viewer can still open a link (someone else may be logged in on that phone).
+    const other = await makeUser("confirmviewer", "customer");
+    const o = await login(other.email);
+    await expectRedirect("logged-in customer", `${CONFIRM_EMAIL_PATH}?token_hash=abcdefghijklmnop&type=email`, o.jar, null);
+    await expectRedirect("logged-in customer", CHECK_EMAIL_PATH, o.jar, "/home");
   }
 }
 
@@ -736,9 +920,10 @@ function bundleTest() {
 }
 
 unitTests();
+captchaUnitTests();
 await viewerTests();
 bundleTest();
 await integrationTests();
 
-console.log(`\n${passed} passed, ${failed} failed`);
+console.log(`\n${passed} passed, ${failed} failed${skipped ? `, ${skipped} skipped` : ""}`);
 process.exit(failed ? 1 : 0);

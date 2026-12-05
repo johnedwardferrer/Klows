@@ -15,6 +15,7 @@
 //   SUPABASE_SECRET_KEY is used only for setup and cleanup.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import { checkAccount, checkPasswordChange, passwordMessage } from "../src/lib/account.ts";
 import { changePasswordWith, passwordCheckClient, saveProfile } from "../src/lib/account-server.ts";
 import {
@@ -195,7 +196,7 @@ async function makeUser(name: string, role: "customer" | "vendor") {
   });
   if (created.error) throw created.error;
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   return { id: created.data.user.id, email, client };
 }
@@ -355,15 +356,16 @@ async function databaseTests() {
   check("an empty name is refused", !badSave.ok && !!badSave.errors?.full_name);
 
   console.log("\nPassword change");
-  const makeCheck = () => passwordCheckClient(url!, publishableKey!);
+  // Step 20: like the app, the current password is checked with the secret key (no CAPTCHA).
+  const makeCheck = () => passwordCheckClient(url!, secretKey!);
   const wrong = await changePasswordWith(customer.client, makeCheck, { current: "wrong-password", next: "brand-new-1", confirm: "brand-new-1" });
   check("a wrong current password is refused", !wrong.ok && !!wrong.errors?.current, wrong);
   const newPassword = `New-${crypto.randomUUID()}`;
   const changed = await changePasswordWith(customer.client, makeCheck, { current: PASSWORD, next: newPassword, confirm: newPassword });
   check("the right current password changes it", changed.ok, changed);
-  const withNew = await createClient(url!, publishableKey!, noSession).auth.signInWithPassword({ email: customer.email, password: newPassword });
+  const withNew = await testSignIn(createClient(url!, publishableKey!, noSession), { email: customer.email, password: newPassword });
   check("the new password logs in", !withNew.error, withNew.error?.message);
-  const withOld = await createClient(url!, publishableKey!, noSession).auth.signInWithPassword({ email: customer.email, password: PASSWORD });
+  const withOld = await testSignIn(createClient(url!, publishableKey!, noSession), { email: customer.email, password: PASSWORD });
   check("the old password doesn't", !!withOld.error);
   const stillIn = await customer.client.auth.getUser();
   const refreshed = await customer.client.auth.refreshSession();

@@ -27,10 +27,19 @@ import { VendorReview } from "@/components/vendor/review-reply";
 import { ChatButton } from "@/components/chat/chat-button";
 import { ReportButton } from "@/components/reports/report-button";
 import { submitReport } from "@/app/vendor/actions";
+import { BlockCustomerButton } from "@/components/vendor/block-customer";
 
 const card = "rounded-card bg-surface p-4 shadow-card";
 
-export function VendorOrderView({ initial, hasMessages }: { initial: VendorOrderDetail; hasMessages: boolean }) {
+export function VendorOrderView({
+  initial,
+  hasMessages,
+  blocked,
+}: {
+  initial: VendorOrderDetail;
+  hasMessages: boolean;
+  blocked: boolean;
+}) {
   const { store, userId } = useVendor();
   const [order, setOrder] = useState(initial);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -204,6 +213,8 @@ export function VendorOrderView({ initial, hasMessages }: { initial: VendorOrder
         <div className="flex flex-col items-center pb-2">
           {/* Step 17: no-show, abusive or fake customer -> the Klows team checks it. */}
           <ReportButton targetType="order" targetId={order.id} action={submitReport} label="Report a problem" />
+          {/* Step 20: no more orders from this customer at this store. */}
+          <BlockCustomerButton orderId={order.id} customerName={order.customer_name} initialBlocked={blocked} />
           {isActive(order.status) && (
             <p className="text-center text-[12.5px] text-muted">
               {live ? "Live updates are on." : "Updates every 10 seconds."}

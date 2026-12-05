@@ -35,9 +35,13 @@ export async function saveProfile(
 }
 
 // A Supabase client that keeps no session anywhere (used only to check a password).
-export function passwordCheckClient(url: string, key: string): SupabaseClient {
+// Step 20: the app server passes the SECRET key (createPasswordCheckClient() in
+// src/lib/supabase/admin.ts): with CAPTCHA on, Supabase Auth asks every other password
+// login for a CAPTCHA token, and the person here is already logged in.
+export function passwordCheckClient(url: string, key: string, fetchImpl?: typeof fetch): SupabaseClient {
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    ...(fetchImpl ? { global: { fetch: fetchImpl } } : {}),
   });
 }
 
@@ -73,8 +77,13 @@ export async function changePasswordWith(
 
   let { error } = await session.auth.updateUser({ password: next });
   if (error?.code === "reauthentication_needed") {
-    const again = await session.auth.signInWithPassword({ email, password: current });
-    if (!again.error) ({ error } = await session.auth.updateUser({ password: next }));
+    // A fresh login for the own session: made on the check client (no CAPTCHA token needed,
+    // Step 20), then handed to the own session.
+    const again = await makeCheckClient().auth.signInWithPassword({ email, password: current });
+    if (!again.error && again.data.session) {
+      const moved = await session.auth.setSession(again.data.session);
+      if (!moved.error) ({ error } = await session.auth.updateUser({ password: next }));
+    }
   }
   if (error) {
     if (error.code === "same_password" || error.code === "weak_password") {

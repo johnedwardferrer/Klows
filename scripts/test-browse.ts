@@ -12,6 +12,7 @@
 //   SUPABASE_SECRET_KEY is used only for setup and cleanup.
 
 import { createClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import {
   DEFAULT_FILTERS,
   activeFilterCount,
@@ -407,7 +408,7 @@ async function databaseTests() {
   const customerId = await makeUser("customer", "customer");
   check("test customer created", !!customerId);
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email: `customer${DOMAIN}`, password: PASSWORD });
+  const signIn = await testSignIn(client, { email: `customer${DOMAIN}`, password: PASSWORD });
   if (signIn.error) throw signIn.error;
 
   console.log("\nnearby_vendors() with each distance");

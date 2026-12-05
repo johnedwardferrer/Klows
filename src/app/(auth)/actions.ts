@@ -1,16 +1,30 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { CONSENT_PATH, SUSPENDED_PATH, homeFor, parseSignupRole } from "@/lib/auth/roles";
+import { CHECK_EMAIL_PATH, CONSENT_PATH, SUSPENDED_PATH, homeFor, parseSignupRole } from "@/lib/auth/roles";
 import { fetchAccount, fetchRole, getViewer } from "@/lib/auth/viewer";
 import { finishAccountDeletion } from "@/lib/account-delete-server";
 import { PRIVACY_FIELD, PRIVACY_VERSION, agreedToPrivacy } from "@/lib/privacy";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  CAPTCHA_FAILED,
+  CAPTCHA_FIELD,
+  CHECK_EMAIL_COOKIE,
+  CHECK_EMAIL_MAX_AGE,
+  captchaTokenFrom,
+  cleanEmail,
+  isCaptchaError,
+  parseConfirmLink,
+} from "@/lib/captcha";
 
 export type AuthFormState = {
   error?: string;
   notice?: string;
+  // Step 20: the login failed because the email isn't confirmed yet ("Send the link again").
+  unconfirmed?: boolean;
   // Typed values, sent back so the form keeps them after an error (never the password).
   values?: { email?: string; full_name?: string; phone?: string; role?: string; privacy?: boolean };
 };
@@ -33,11 +47,13 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Turns Supabase Auth errors into short, plain messages.
 function authMessage(error: { code?: string; message: string; status?: number }): string {
+  // Step 20: the CAPTCHA token was missing, used already or wrong.
+  if (isCaptchaError(error)) return CAPTCHA_FAILED;
   switch (error.code) {
     case "invalid_credentials":
       return "Wrong email or password.";
     case "email_not_confirmed":
-      return "Please confirm your email first. Check your inbox for the link.";
+      return "Please confirm your email first. Tap the link in the email we sent you.";
     case "user_already_exists":
     case "email_exists":
       return "An account with this email already exists. Log in instead.";
@@ -72,13 +88,26 @@ export async function login(
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password: pw,
+    options: { captchaToken: captchaTokenFrom(formData.get(CAPTCHA_FIELD)) },
   });
   if (error || !data.user) {
+    if (error?.code === "email_not_confirmed") {
+      await rememberCheckEmail(email);
+      return { error: authMessage(error), values, unconfirmed: true };
+    }
     return { error: error ? authMessage(error) : ACCOUNT_PROBLEM, values };
   }
+  return finishLogin(supabase, data.user.id, values);
+}
 
+// After a password login or a confirmed email (Step 20): the same rules for both.
+async function finishLogin(
+  supabase: SupabaseClient,
+  userId: string,
+  values: AuthFormState["values"],
+): Promise<AuthFormState> {
   // Fail closed: no valid role in profiles means no session.
-  const account = await fetchAccount(supabase, data.user.id);
+  const account = await fetchAccount(supabase, userId);
   if (!account) {
     await supabase.auth.signOut({ scope: "local" });
     return { error: ACCOUNT_PROBLEM, values };
@@ -89,7 +118,7 @@ export async function login(
   if (account.deleted) {
     let finished = false;
     try {
-      finished = await finishAccountDeletion(createAdminClient(), data.user.id);
+      finished = await finishAccountDeletion(createAdminClient(), userId);
     } catch (err) {
       console.error("Finishing an account deletion failed:", err);
     }
@@ -147,15 +176,17 @@ export async function signup(
     password: pw,
     // The sign-up trigger copies these into profiles (privacy_version = the notice the person
     // agreed to; it saves the consent time).
-    options: { data: { role, full_name: fullName, phone, privacy_version: PRIVACY_VERSION } },
+    options: {
+      data: { role, full_name: fullName, phone, privacy_version: PRIVACY_VERSION },
+      captchaToken: captchaTokenFrom(formData.get(CAPTCHA_FIELD)),
+    },
   });
   if (error) return { error: authMessage(error), values };
 
   if (!data.session || !data.user) {
-    // Email confirmation is on in Supabase Auth settings.
-    return {
-      notice: "Check your email and tap the link to confirm your account, then log in.",
-    };
+    // Step 20: email confirmation is on (Supabase Auth settings): "Check your email".
+    await rememberCheckEmail(email);
+    redirect(CHECK_EMAIL_PATH);
   }
 
   // The profiles row is the source of truth for the role, not the form.
@@ -186,6 +217,67 @@ export async function acceptPrivacy(
   }
   redirect(viewer.suspended ? SUSPENDED_PATH : homeFor(viewer.role));
 }
+
+// --- Step 20: email confirmation ---
+
+// The address for the "Check your email" screen: a short-lived cookie, never the URL.
+async function rememberCheckEmail(email: string) {
+  (await cookies()).set(CHECK_EMAIL_COOKIE, email, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: CHECK_EMAIL_MAX_AGE,
+  });
+}
+
+// "Send the link again" on the "Check your email" screen. Supabase answers the same way
+// for an unknown or already confirmed address, so this never tells whether an account exists.
+export async function resendConfirmation(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const email = cleanEmail(formData.get("email"));
+  const values = { email: text(formData, "email") };
+  if (!email) return { error: "Please enter a valid email address.", values };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { captchaToken: captchaTokenFrom(formData.get(CAPTCHA_FIELD)) },
+  });
+  if (error) return { error: authMessage(error), values };
+  await rememberCheckEmail(email);
+  return {
+    notice: `We sent a new link to ${email}. It can take a minute; check your spam folder too.`,
+    values,
+  };
+}
+
+// "Confirm my email" on /confirm-email (the link in the email). A button, not the page
+// load, uses the one-time link: some mail apps open links by themselves to scan them.
+export async function confirmEmail(
+  _prev: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const link = parseConfirmLink(formData.get("token_hash"), formData.get("type"));
+  if (!link) return { error: CONFIRM_FAILED };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ type: "email", token_hash: link.tokenHash });
+  if (error || !data.user) {
+    if (error && !["otp_expired", "otp_disabled"].includes(error.code ?? "") && error.status !== 403) {
+      console.error("Confirming the email failed:", error.code, error.message);
+    }
+    return { error: error?.status === 429 ? authMessage(error) : CONFIRM_FAILED };
+  }
+  (await cookies()).delete(CHECK_EMAIL_COOKIE);
+  return finishLogin(supabase, data.user.id, {});
+}
+
+const CONFIRM_FAILED =
+  "This link has expired or was already used. If you already confirmed your email, just log in. Otherwise, send yourself a new link.";
 
 export async function logout() {
   const supabase = await createClient();

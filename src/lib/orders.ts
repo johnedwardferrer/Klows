@@ -205,6 +205,10 @@ export function numericItems(items: OrderItem[] | null | undefined): OrderItem[]
 
 // --- Error messages ---
 
+// Step 20: how many orders a customer may have waiting for a store to accept (pending) at
+// the same time, at any stores. place_order() decides (TOO_MANY_PENDING); keep both at 2.
+export const MAX_PENDING_ORDERS = 2;
+
 export const PLACE_ORDER_CODES = [
   "NOT_CUSTOMER",
   "ACCOUNT_SUSPENDED",
@@ -231,6 +235,8 @@ export const PLACE_ORDER_CODES = [
   "TOO_MANY_OPTIONS",
   "BELOW_MIN_ORDER",
   "FULLY_BOOKED",
+  "BLOCKED_BY_STORE",
+  "TOO_MANY_PENDING",
 ] as const;
 export type PlaceOrderCode = (typeof PLACE_ORDER_CODES)[number] | "NETWORK" | "UNKNOWN";
 
@@ -309,6 +315,10 @@ export function placeOrderMessage(
       return "This store is no longer available on Klows. Clear your cart to order from another store.";
     case "ACCOUNT_SUSPENDED":
       return "Your account is suspended, so you can't place orders.";
+    case "BLOCKED_BY_STORE":
+      return `${v} isn't taking orders from you. You can still order from other stores.`;
+    case "TOO_MANY_PENDING":
+      return `You already have ${MAX_PENDING_ORDERS} orders waiting for a store to accept. Wait until a store answers, or cancel one, then try again.`;
     case "ADDRESS_REQUIRED":
       return "Enter the address where the vendor should deliver your order.";
     case "DELIVERY_NOT_OFFERED":

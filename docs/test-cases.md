@@ -1,6 +1,6 @@
 # Klows — test cases
 
-One test case per feature (TC-48 to TC-50, phone notifications, added 2026-12-06 with Step 15b). Each has steps, the expected result, and a Pass/Fail result with
+One test case per feature (TC-48 to TC-50, phone notifications, added 2026-12-06 with Step 15b; TC-51 to TC-55, account safety, added 2026-12-06 with Step 20). Each has steps, the expected result, and a Pass/Fail result with
 the date for each browser:
 
 - **Android**: Chrome on a real Android phone, on the Vercel link. Fill in by hand (Pass or
@@ -99,6 +99,19 @@ The database rules behind these screens also have their own automated tests
 | TC-48 | New order alert with Klows closed | Vendor phone: Store → Turn on notifications → Allow, then close Klows. Customer phone: place an order at that store. Tap the alert. | Within a few seconds the vendor phone shows "New order #…" as a phone notification; tapping it opens that order. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-06 (scripted Chrome, 360 px: a real push through Google's push service was received and shown, with the order's link; sent by `/api/push` directly because the Vault secrets aren't set locally) |
 | TC-49 | Log out stops alerts | On a phone with notifications on, Log out; place an order for that account from another phone. | No phone notification on the logged-out phone. Logging in again with the same account turns them back on. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-06 (scripted: the subscription is removed on Log out and saved again after logging in) |
 | TC-50 | iPhone | On an iPhone in Safari, open Account (or the Store tab). Then Share → Add to Home Screen, open Klows from the icon, Turn on notifications. | In Safari: "On iPhone: tap Share, then Add to Home Screen…" and no button. From the Home Screen (iOS 16.4+): the button works and alerts arrive. | ☐ Pass ☐ Fail<br>Date: | Safari message checked 2026-12-06 (scripted, iPhone user agent); the Home Screen part needs a real iPhone |
+
+## Account safety (Step 20)
+
+Needs the settings in `docs/account-safety-setup.md` (TC-51 to TC-53 with both Supabase
+switches on). TC-54 and TC-55 work either way.
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-51 | Security check | Open Log in and Sign up. | A Cloudflare security box above the button; the button stays off until it shows a tick, then logging in works. Without a token Supabase refuses: "The security check didn't work. Try it again." | ☐ Pass ☐ Fail<br>Date: | Widget part Pass 2026-12-06 (scripted Chrome, 360 px, Cloudflare's always-pass test key: the box loads, compact at 360 px, the button turns on after it, login works). The refusal needs CAPTCHA on in Supabase (`test:auth` checks it then) |
+| TC-52 | Confirm your email | Sign up with a real email address. Open the email, tap the link, then **Confirm my email**. Tap the link again. | "Check your email" with the address; the email "Confirm your Klows account" arrives; the button logs you in (customer → Home, vendor → Set up your store). The second time: "This link has expired or was already used." | ☐ Pass ☐ Fail<br>Date: | Klows part Pass 2026-12-06 (scripted, with a link made by the admin API: the page only shows the button, the button confirms and opens Home; a used link is refused in `test:auth`). The real email needs the Gmail setup |
+| TC-53 | Log in before confirming | Sign up, don't open the email, Log in. Tap **Send the link again**, then **Send the link again** on the next screen. | "Please confirm your email first…" with "Send the link again"; a new email arrives. | ☐ Pass ☐ Fail<br>Date: | Not run (needs Confirm email on) |
+| TC-54 | 2 pending orders at most | As a customer, place orders at 2 stores (both still waiting), then try a third (any store). Cancel one and try again. | The third: "You already have 2 orders waiting for a store to accept…", nothing saved. After cancelling one, it goes through. The cart note with several stores mentions the limit. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-06 (scripted, 360 px: the cart note, checkout shows the message, no third order saved; more in `test:safety`) |
+| TC-55 | Block and unblock a customer | Vendor: open an order → **Block this customer** → **Block customer**. Customer: order from that store again, and from another store. Vendor: Store → Your account → **Blocked customers** → **Unblock**. | Vendor sees "You blocked this customer". The customer gets "… isn't taking orders from you" at that store only; other stores work; the open order can still be accepted. After Unblock the customer can order there again. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-06 (scripted, 360 px: block sheet, still blocked after a reload, BLOCKED_BY_STORE, Blocked customers list, Unblock) |
 
 ## Notes
 

@@ -4,7 +4,7 @@
 // The Privacy Notice version (its date). Change it when /privacy changes in a way people
 // must agree to again: every account whose saved version differs sees the one-time
 // "Review and accept the Privacy Notice" screen at its next visit.
-export const PRIVACY_VERSION = "2026-12-02";
+export const PRIVACY_VERSION = "2026-12-06";
 
 export const PRIVACY_CONTACT = {
   name: "Klows project team, CvSU Imus",

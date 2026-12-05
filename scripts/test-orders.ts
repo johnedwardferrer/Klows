@@ -10,6 +10,7 @@
 //   SUPABASE_SECRET_KEY is used only for setup and cleanup.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import {
   MAX_QTY,
   addItem,
@@ -233,7 +234,7 @@ async function makeUser(name: string, role: "customer" | "vendor"): Promise<Test
   });
   if (created.error) throw created.error;
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   await client.realtime.setAuth(signIn.data.session.access_token);
   return { id: created.data.user.id, client };

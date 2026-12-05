@@ -1,10 +1,9 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { passwordCheckClient } from "@/lib/account-server";
 import { deleteAccountWith } from "@/lib/account-delete-server";
 import { deleteAccountMessage } from "@/lib/privacy";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createAdminClient, createPasswordCheckClient } from "@/lib/supabase/admin";
 
 // What the "Delete my account" form gets back: only an error. On success this phone is
 // logged out and sent to "/?deleted=1" (which clears the phone's Klows data). If the
@@ -32,7 +31,7 @@ export async function runDeleteAccount(
   const result = await deleteAccountWith(
     supabase,
     admin,
-    () => passwordCheckClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!),
+    createPasswordCheckClient,
     userId,
     password,
   );

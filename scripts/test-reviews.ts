@@ -16,6 +16,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import { loadMyOrders } from "../src/lib/orders.ts";
 import {
   MAX_REVIEW_TEXT,
@@ -164,7 +165,7 @@ async function makeUser(name: string, role: "customer" | "vendor", fullName: str
   });
   if (created.error) throw created.error;
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   return { id: created.data.user.id, client };
 }

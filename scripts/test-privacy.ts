@@ -23,6 +23,7 @@
 //   even when a check fails or the run stops.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import {
   ACTIVE_ORDER_STATUSES,
   PRIVACY_FIELD_VALUE,
@@ -150,21 +151,22 @@ async function deleteTestUsers() {
 
 type TestUser = { id: string; email: string; client: SupabaseClient };
 
-// Signs up the way the app does (supabase.auth.signUp with the sign-up data), so the real
-// sign-up trigger saves the consent. Email confirmation is off in this project.
+// Makes an account with the same sign-up data the app sends (role, name, phone,
+// privacy_version), so the real sign-up trigger saves the consent. Step 20: through the
+// admin API (email already confirmed), because with CAPTCHA and email confirmation on a
+// script can't use the public sign-up, and no email is sent to a .test address.
 async function signUp(name: string, role: "customer" | "vendor", meta: Record<string, unknown> = { privacy_version: PRIVACY_VERSION }): Promise<TestUser> {
   const email = `${name}${DOMAIN}`;
   const client = newClient();
-  const { data, error } = await client.auth.signUp({
+  const { data, error } = await admin.auth.admin.createUser({
     email,
     password: PASSWORD,
-    options: { data: { role, full_name: `Priv ${name[0].toUpperCase()}${name.slice(1)}`, phone: "0900 333 4444", ...meta } },
+    email_confirm: true,
+    user_metadata: { role, full_name: `Priv ${name[0].toUpperCase()}${name.slice(1)}`, phone: "0900 333 4444", ...meta },
   });
   if (error || !data.user) throw new Error(`sign up ${email}: ${error?.message}`);
-  if (!data.session) {
-    const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
-    if (signIn.error) throw signIn.error;
-  }
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
+  if (signIn.error) throw signIn.error;
   return { id: data.user.id, email, client };
 }
 
@@ -248,7 +250,9 @@ async function send(who: TestUser, orderId: number, body: string) {
   return r;
 }
 
-const checkClient = () => newClient();
+// Step 20: like the app (createPasswordCheckClient), the password is checked with the secret
+// key, which Supabase Auth's CAPTCHA doesn't apply to.
+const checkClient = () => createClient(url!, secretKey!, noSession);
 const deleteAccount = (who: TestUser, password: unknown) => deleteAccountWith(who.client, admin, checkClient, who.id, password);
 
 async function profile(id: string) {
@@ -337,7 +341,7 @@ async function databaseTests() {
   check("the profile is a \"Deleted user\" with no phone or address", after?.full_name === "Deleted user" && after?.phone === null && after?.address === null && !!after?.deleted_at, after);
   const { data: login } = await admin.auth.admin.getUserById(juan.id);
   check("the login is gone", !login?.user);
-  const again = await newClient().auth.signInWithPassword({ email: juan.email, password: PASSWORD });
+  const again = await testSignIn(newClient(), { email: juan.email, password: PASSWORD });
   check("logging in no longer works", !!again.error, again.error?.code);
 
   const seen = await vendor.client.rpc("vendor_orders", { p_order_id: orderId });

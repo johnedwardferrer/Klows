@@ -15,6 +15,7 @@
 //   SUPABASE_SECRET_KEY is used only for setup and cleanup.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import { DEFAULT_FILTERS, applyFilters } from "../src/lib/browse-filters.ts";
 import {
   deliveryHere,
@@ -215,7 +216,7 @@ async function makeUser(name: string, role: "customer" | "vendor"): Promise<Test
   });
   if (created.error) throw created.error;
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   return { id: created.data.user.id, client };
 }
@@ -399,6 +400,13 @@ async function databaseTests() {
       ...extra,
     });
   const code = (r: { error: { message: string } | null }) => r.error?.message ?? "OK";
+  // Step 20: orders that aren't needed as "waiting" are cancelled by the customer right away
+  // (the saved spot stays), so this customer never has more than 2 waiting (TOO_MANY_PENDING).
+  const cancelNow = async (r: { data: unknown; error: { message: string } | null }) => {
+    if (r.error) return;
+    const c = await customer.client.rpc("update_order_status", { p_order_id: Number(r.data), p_new_status: "cancelled", p_reason: null });
+    if (c.error) throw new Error(`cancel order: ${c.error.message}`);
+  };
   check("no spot: LOCATION_REQUIRED", code(await order({})) === "LOCATION_REQUIRED");
   check(
     "the default location: LOCATION_REQUIRED",
@@ -428,6 +436,7 @@ async function databaseTests() {
   check("inside with a pin: placed", !viaPin.error, viaPin.error?.message);
   const viaGps = await order({ p_delivery_lat: INSIDE.lat, p_delivery_lng: INSIDE.lng, p_delivery_source: "gps" });
   check("inside with GPS: placed", !viaGps.error, viaGps.error?.message);
+  await cancelNow(viaGps);
   const pickup = await customer.client.rpc("place_order", {
     p_vendor_id: storeA.id,
     p_fulfillment: "pickup",
@@ -437,12 +446,14 @@ async function databaseTests() {
     p_delivery_source: "default",
   });
   check("pickup needs no spot (and ignores one sent)", !pickup.error, pickup.error?.message);
+  await cancelNow(pickup);
   const pickupPlain = await customer.client.rpc("place_order", {
     p_vendor_id: storeA.id,
     p_fulfillment: "pickup",
     p_items: [{ product_id: storeA.product, qty: 1 }],
   });
   check("pickup with nothing about a spot: placed", !pickupPlain.error, pickupPlain.error?.message);
+  await cancelNow(pickupPlain);
 
   const saved = must(
     await admin.from("orders").select("id, delivery_location").in("id", [viaPin.data, pickup.data]),
@@ -490,6 +501,7 @@ async function databaseTests() {
   check("now 3.3 km away is inside", (await dc(storeA.id, OUTSIDE)).data === true);
   const placedFar = await order({ p_delivery_lat: OUTSIDE.lat, p_delivery_lng: OUTSIDE.lng, p_delivery_source: "pin" });
   check("…and place_order() agrees", !placedFar.error, placedFar.error?.message);
+  await cancelNow(placedFar);
   check("11 km is refused", (await upd(vendorA, 11)).error !== null);
   check("0 km is refused", (await upd(vendorA, 0)).error !== null);
   const byOther = await upd(vendorB, 1);

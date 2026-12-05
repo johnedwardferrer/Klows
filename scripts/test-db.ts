@@ -4,6 +4,7 @@
 // every check runs as a normal logged-in user with the publishable key.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -81,7 +82,7 @@ async function makeUser(name: string, role: "customer" | "vendor", phone: string
   });
   if (created.error) throw created.error;
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   await client.realtime.setAuth(signIn.data.session.access_token);
   return { id: created.data.user.id, client };

@@ -23,7 +23,8 @@
     "test:delivery": "node --experimental-strip-types --env-file=.env.local scripts/test-delivery.ts",
     "test:admin": "node --experimental-strip-types --env-file=.env.local scripts/test-admin.ts",
     "test:privacy": "node --experimental-strip-types --env-file=.env.local scripts/test-privacy.ts",
-    "test:push": "node --experimental-strip-types --env-file=.env.local scripts/test-push.ts"
+    "test:push": "node --experimental-strip-types --env-file=.env.local scripts/test-push.ts",
+    "test:safety": "node --experimental-strip-types --env-file=.env.local scripts/test-safety.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -8,11 +8,13 @@ import { checkGroups } from "@/lib/product-options";
 import { isUuid } from "@/lib/vendors";
 import { REASONS, loadMyStore, statusUpdateMessage } from "@/lib/vendor-orders";
 import { checkReviewText, reviewMessage } from "@/lib/reviews";
-import { changePasswordWith, passwordCheckClient, saveProfile } from "@/lib/account-server";
+import { changePasswordWith, saveProfile } from "@/lib/account-server";
+import { createPasswordCheckClient } from "@/lib/supabase/admin";
 import { runDeleteAccount, type DeleteAccountState } from "@/lib/account-delete-action";
 import { markChatReadWith, sendMessageWith, type SendResult } from "@/lib/chat-server";
 import { SAVE_TIMEOUT_MESSAGE, isTimeoutError } from "@/lib/timeout";
 import { submitReportWith, type ReportResult } from "@/lib/reports-server";
+import { blockCustomerWith, unblockCustomerWith, type BlockResult } from "@/lib/blocks-server";
 import {
   PHOTO_BUCKET,
   capacityProblem,
@@ -383,6 +385,22 @@ export async function submitReport(input: unknown): Promise<ReportResult> {
   return submitReportWith(supabase, input);
 }
 
+// --- Blocking a customer (Step 20): block_customer() takes the customer from the order ---
+
+export async function blockCustomer(orderId: number): Promise<BlockResult> {
+  const { supabase } = await requireRole("vendor");
+  const res = await blockCustomerWith(supabase, orderId);
+  if (res.ok) revalidatePath("/vendor/account");
+  return res;
+}
+
+export async function unblockCustomer(blockId: number): Promise<BlockResult> {
+  const { supabase } = await requireRole("vendor");
+  const res = await unblockCustomerWith(supabase, blockId);
+  if (res.ok) revalidatePath("/vendor/account");
+  return res;
+}
+
 // --- Account (Step 13; the customer side is in src/app/(customer)/account/actions.ts) ---
 
 export async function saveAccount(input: unknown) {
@@ -394,7 +412,7 @@ export async function changePassword(input: unknown) {
   const { supabase } = await requireRole("vendor");
   return changePasswordWith(
     supabase,
-    () => passwordCheckClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!),
+    createPasswordCheckClient,
     input,
   );
 }

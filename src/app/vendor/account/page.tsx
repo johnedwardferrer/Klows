@@ -5,6 +5,9 @@ import { LogoutButton } from "@/components/logout-button";
 import { Notice } from "@/components/ui/notice";
 import { TopBar } from "@/components/ui/top-bar";
 import { requireRole } from "@/lib/auth/require-role";
+import { BlockedCustomersCard } from "@/components/vendor/block-customer";
+import { loadBlockedCustomers } from "@/lib/blocks-server";
+import type { BlockedCustomer } from "@/lib/blocks";
 import { changePassword, saveAccount } from "../actions";
 
 export const metadata: Metadata = { title: "Account · Klows" };
@@ -13,9 +16,14 @@ export const metadata: Metadata = { title: "Account · Klows" };
 // Store tab's "Your account" row; the 4 tabs stay.
 export default async function VendorAccountPage() {
   const { supabase, userId } = await requireRole("vendor");
-  const [{ data: profile, error }, { data: claims }] = await Promise.all([
+  const [{ data: profile, error }, { data: claims }, blocked] = await Promise.all([
     supabase.from("profiles").select("full_name, phone, address").eq("id", userId).maybeSingle(),
     supabase.auth.getClaims(),
+    // Step 20: the store's blocked customers (null = couldn't load).
+    loadBlockedCustomers(supabase).catch((err: unknown): BlockedCustomer[] | null => {
+      console.error("Loading blocked customers failed:", err);
+      return null;
+    }),
   ]);
   const email = typeof claims?.claims?.email === "string" ? claims.claims.email : null;
 
@@ -34,6 +42,7 @@ export default async function VendorAccountPage() {
             changePassword={changePassword}
           />
         )}
+        <BlockedCustomersCard initial={blocked ?? []} loadFailed={blocked === null} />
         <PrivacyLinks deleteHref="/vendor/account/delete" />
 
         <LogoutButton />

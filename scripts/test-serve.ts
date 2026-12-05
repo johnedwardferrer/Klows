@@ -13,6 +13,7 @@
 //   SUPABASE_SECRET_KEY is used only for setup and cleanup.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import { DEFAULT_FILTERS, activeFilterCount, applyFilters, filtersToParams, parseFilters } from "../src/lib/browse-filters.ts";
 import { PLACE_ORDER_CODES, placeOrderMessage, toPlaceOrderCode } from "../src/lib/orders.ts";
 import {
@@ -227,7 +228,7 @@ async function makeUser(name: string, role: "customer" | "vendor"): Promise<Test
   });
   if (created.error) throw created.error;
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   return { id: created.data.user.id, client };
 }
@@ -306,8 +307,8 @@ async function databaseTests() {
     "insert product",
   );
 
-  const order = (fulfillment: "pickup" | "delivery", readyAt: Date | null) =>
-    customer.client.rpc("place_order", {
+  const order = async (fulfillment: "pickup" | "delivery", readyAt: Date | null) => {
+    const placed = await customer.client.rpc("place_order", {
       p_vendor_id: store.id,
       p_fulfillment: fulfillment,
       p_items: [{ product_id: product.id, qty: 1 }],
@@ -317,6 +318,14 @@ async function databaseTests() {
       // Step 16: a real spot (a pin) inside the store's delivery area.
       ...(fulfillment === "delivery" ? { p_delivery_lat: SPOT.lat + 0.001, p_delivery_lng: SPOT.lng, p_delivery_source: "pin" } : {}),
     });
+    // Step 20: the store accepts each order at once, so this customer never has more than 2
+    // waiting (TOO_MANY_PENDING). Accepted orders still count toward the daily limit.
+    if (!placed.error) {
+      const accepted = await vendor.client.rpc("update_order_status", { p_order_id: Number(placed.data), p_new_status: "accepted", p_reason: null });
+      if (accepted.error) throw new Error(`accept order: ${accepted.error.message}`);
+    }
+    return placed;
+  };
 
   console.log("\nplace_order() with a requested time");
   const asap = await order("pickup", null);

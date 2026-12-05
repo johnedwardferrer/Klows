@@ -46,7 +46,12 @@ export const CONSENT_PATH = "/consent";
 // Step 19: photo credits for the seeded food photos; open to everyone like the Privacy Notice.
 export const CREDITS_PATH = "/credits";
 
-const PUBLIC_PATHS = new Set(["/", "/login", "/signup"]);
+// Step 20: "Check your email" after sign-up (logged-out page, like /login), and the page the
+// confirmation link opens (for everyone: someone else may be logged in on that phone).
+export const CHECK_EMAIL_PATH = "/check-email";
+export const CONFIRM_EMAIL_PATH = "/confirm-email";
+
+const PUBLIC_PATHS = new Set(["/", "/login", "/signup", CHECK_EMAIL_PATH]);
 
 export type Area = "public" | "open" | "suspended" | "consent" | "vendor" | "admin" | "customer";
 
@@ -56,7 +61,7 @@ function under(pathname: string, base: string) {
 
 export function areaFor(pathname: string): Area {
   if (PUBLIC_PATHS.has(pathname)) return "public";
-  if (pathname === PRIVACY_PATH || pathname === CREDITS_PATH) return "open";
+  if (pathname === PRIVACY_PATH || pathname === CREDITS_PATH || pathname === CONFIRM_EMAIL_PATH) return "open";
   if (pathname === SUSPENDED_PATH) return "suspended";
   if (pathname === CONSENT_PATH) return "consent";
   if (under(pathname, "/vendor")) return "vendor";

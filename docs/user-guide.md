@@ -25,7 +25,14 @@ Open the link; there is nothing to install. The screenshots are from a phone (36
 2. Choose **Customer**, enter your name, mobile number, email and a password.
 3. Tick **I agree to the Privacy Notice** (you can read it first; it opens in a new tab).
    You can't make an account without it.
-4. Tap **Create account**. Next time, use **Log in**.
+4. Wait for the small **security check** box above the button to show a tick (it usually
+   does by itself; sometimes you tap it once). It tells people from bots.
+5. Tap **Create account**. Next time, use **Log in** (it has the same security check).
+6. If Klows shows **Check your email**: open the email "Confirm your Klows account" (check
+   spam too), tap **Confirm my email**, then **Confirm my email** again on the Klows page.
+   You are logged in. No email? Tap **Send the link again**. The link works once, for 1 hour.
+
+<img src="user-guide/50-check-email.jpg" width="240" alt="Check your email"> <img src="user-guide/51-confirm-email.jpg" width="240" alt="Confirm your email">
 
 If the Privacy Notice changes, Klows asks you once to read and accept it again.
 
@@ -72,6 +79,10 @@ Tap the **heart** to save the store to your favorites (**Account → Favorites**
    or a pin on the map), and the store must deliver that far. If not, it says why.
 5. Check **When do you want it?** (ASAP or a time), then tap **Place order**. You pay cash
    on pickup or delivery.
+
+You can have **2 orders waiting** for a store to accept at the same time. For a third, wait
+until a store accepts one, or cancel one. If a store says it **isn't taking orders from
+you**, you can still order from other stores.
 
 ### 5. Track your order and chat
 
@@ -148,6 +159,11 @@ store as "Deleted user".
 - **Chat with customer** on the order page; quick replies fill in common messages.
 - **Sold outside Klows** on the Dashboard: tap + for walk-in or Messenger sales, so your
   daily order limit stays right.
+- A customer who doesn't show up or is abusive: tap **Block this customer** at the bottom of
+  their order. They can't place new orders at your store; this order isn't changed (decline
+  or cancel it if needed). Unblock them in **Store → Your account → Blocked customers**.
+
+<img src="user-guide/52-block-customer.jpg" width="240" alt="Block this customer"> <img src="user-guide/53-blocked-customers.jpg" width="240" alt="Blocked customers">
 
 <img src="user-guide/23-vendor-chat.jpg" width="240" alt="Chat with customer">
 

@@ -25,6 +25,7 @@
 //   "Deleted user" profile) at the end, even when a check fails or the run stops.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -354,7 +355,7 @@ async function makeUser(name: string, role: "customer" | "vendor" = "customer"):
   if (created.error) throw created.error;
   testUserIds.push(created.data.user.id);
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   return { id: created.data.user.id, email, client };
 }

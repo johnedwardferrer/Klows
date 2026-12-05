@@ -11,6 +11,7 @@
 //   SUPABASE_SECRET_KEY is used only for setup and cleanup.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import { STATUS_TEXT, loadMyOrder, type OrderStatus } from "../src/lib/orders.ts";
 import { ACTION_TIMEOUT_MS, SAVE_TIMEOUT_MESSAGE, SUPABASE_TIMEOUT_MS, TimeoutError, fetchWithTimeout, isTimeoutError, withTimeout } from "../src/lib/timeout.ts";
 import { createServer } from "node:http";
@@ -308,7 +309,7 @@ async function makeUser(name: string, role: "customer" | "vendor"): Promise<Test
   if (created.error) throw created.error;
   testUserIds.push(created.data.user.id);
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   await client.realtime.setAuth(signIn.data.session.access_token);
   return { id: created.data.user.id, client };

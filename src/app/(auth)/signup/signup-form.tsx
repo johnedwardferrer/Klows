@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { Turnstile, captchaOn } from "@/components/auth/turnstile";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { TextField } from "@/components/ui/text-field";
@@ -18,6 +19,8 @@ const roleOptions = [
 
 export function SignupForm() {
   const [state, formAction, pending] = useActionState(signup, initialState);
+  // Step 20: the CAPTCHA token (the widget resets after every answer: one token, one try).
+  const [token, setToken] = useState<string | null>(null);
 
   if (state.notice) return <Notice tone="info">{state.notice}</Notice>;
 
@@ -93,7 +96,8 @@ export function SignupForm() {
         hint="At least 6 characters."
       />
       <PrivacyCheckbox defaultChecked={state.values?.privacy} />
-      <Button type="submit" block disabled={pending} className="mt-1">
+      <Turnstile onToken={setToken} resetSignal={state} />
+      <Button type="submit" block disabled={pending || (captchaOn && !token)} className="mt-1">
         {pending ? "Creating account…" : "Create account"}
       </Button>
     </form>

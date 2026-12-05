@@ -15,6 +15,7 @@
 //   (stores, products and past orders, inserted as history like the seed) and cleanup.
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import {
   barPercent,
   busiestHour,
@@ -258,7 +259,7 @@ async function makeUser(name: string, role: "customer" | "vendor"): Promise<{ id
   });
   if (created.error) throw created.error;
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   return { id: created.data.user.id, client };
 }

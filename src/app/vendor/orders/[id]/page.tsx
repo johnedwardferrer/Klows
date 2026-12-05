@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { chatHasMessages } from "@/lib/chat";
 import { parseOrderId } from "@/lib/orders";
 import { loadVendorOrder, type VendorOrderDetail } from "@/lib/vendor-orders";
+import { loadOrderBlock } from "@/lib/blocks-server";
 import { VendorOrderView } from "./order-view";
 
 export const metadata: Metadata = { title: "Order · Klows" };
@@ -19,11 +20,15 @@ export default async function VendorOrderPage({ params }: { params: Promise<{ id
 
   let order: VendorOrderDetail | null;
   let hasMessages: boolean;
+  let blockId: number | null;
   try {
-    [order, hasMessages] = await Promise.all([
+    [order, hasMessages, blockId] = await Promise.all([
       loadVendorOrder(supabase, orderId),
       // Only decides whether a closed chat still shows "View chat": never fail the page.
       chatHasMessages(supabase, orderId).catch(() => true),
+      // Step 20: "Block this customer" or "You blocked this customer". Never fails the page
+      // (block_customer() answers ALREADY_BLOCKED, which the button shows as blocked).
+      loadOrderBlock(supabase, orderId).catch(() => null),
     ]);
   } catch (err) {
     console.error("Loading the vendor order failed:", err);
@@ -47,7 +52,7 @@ export default async function VendorOrderPage({ params }: { params: Promise<{ id
   }
   // vendor_orders() returns only this vendor's orders: someone else's looks like a missing one.
   if (!order) return <NotFound />;
-  return <VendorOrderView initial={order} hasMessages={hasMessages} />;
+  return <VendorOrderView initial={order} hasMessages={hasMessages} blocked={blockId !== null} />;
 }
 
 function NotFound() {

@@ -14,6 +14,7 @@
 
 import { isDeepStrictEqual } from "node:util";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { testSignIn } from "./test-session.ts";
 import { addItem, cartProblems, cartSubtotal, orderItems, parseCart, refreshItems, removeItem, setItemQty, type Cart } from "../src/lib/cart.ts";
 import { itemSummary, parseOptionDetail, placeOrderMessage, toPlaceOrderCode } from "../src/lib/orders.ts";
 import {
@@ -268,7 +269,7 @@ async function makeUser(name: string, role: "customer" | "vendor"): Promise<Test
   });
   if (created.error) throw created.error;
   const client = createClient(url!, publishableKey!, noSession);
-  const signIn = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const signIn = await testSignIn(client, { email, password: PASSWORD });
   if (signIn.error) throw signIn.error;
   return { id: created.data.user.id, client };
 }
@@ -411,7 +412,16 @@ async function databaseTests() {
   check("required group with nothing available: product shows unavailable", byId(teaId).is_available === false && byId(teaId).options_blocked === "Size" && byId(coffeeId).is_available);
 
   console.log("\nplace_order with options");
-  const order = (items: unknown) => customer.client.rpc("place_order", { p_vendor_id: store.id, p_fulfillment: "pickup", p_items: items });
+  const order = async (items: unknown) => {
+    const placed = await customer.client.rpc("place_order", { p_vendor_id: store.id, p_fulfillment: "pickup", p_items: items });
+    // Step 20: cancel each placed order at once (its items and prices stay), so this customer
+    // never has more than 2 waiting (TOO_MANY_PENDING).
+    if (!placed.error) {
+      const cancelled = await customer.client.rpc("update_order_status", { p_order_id: Number(placed.data), p_new_status: "cancelled", p_reason: null });
+      if (cancelled.error) throw new Error(`cancel order: ${cancelled.error.message}`);
+    }
+    return placed;
+  };
   const err = async (items: unknown) => {
     const r = await order(items);
     return { code: r.error?.message, detail: parseOptionDetail(r.error?.details) };

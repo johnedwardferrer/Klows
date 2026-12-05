@@ -169,6 +169,30 @@ Clean UI like a normal food ordering app; nothing fancy.
   phones = no call), read with a read-only `supabase db query` on `net._http_response`
   (otherwise SKIP). Own throwaway users (`@klows-pushtest.test`), deleted afterwards. Run it
   after any change to push, notifications, logout or `proxy.ts`.
+- `npm run test:safety` — runs `scripts/test-safety.ts` (Step 20): unit tests for the new
+  `place_order()` messages and `src/lib/blocks.ts` (and that `MAX_PENDING_ORDERS` matches the
+  migration), then the 2-pending-orders limit (TOO_MANY_PENDING at any store, nothing saved,
+  a problem with the order itself reported first, cancelling/accepting/preparing frees a slot,
+  two checkouts at two stores at the same moment: only one passes, 3 rounds) and store
+  blocks (`block_customer()` owner only, forged/other store/customer/logged-out refused,
+  ALREADY_BLOCKED, suspended vendor, CUSTOMER_DELETED; `order_customer_block()`,
+  `my_blocked_customers()`; the table's RLS and grants: owner reads without `customer_id`,
+  nobody writes directly; BLOCKED_BY_STORE at that store only, before TOO_MANY_PENDING;
+  orders already placed still accepted and chatted; unblocking; `delete_account()` removes
+  the blocks as customer and as vendor) on its own throwaway stores in the ocean
+  (`@klows-safetytest.test`), deleted afterwards even on failure. Run it after any change to
+  blocks, the pending limit or `place_order()`.
+- **Test logins (Step 20)**: every suite logs its throwaway users in through
+  `scripts/test-session.ts` (`testSignIn`): the real password on a SECRET-key client (Supabase
+  Auth asks no CAPTCHA token of the service role), then the session is handed to a normal
+  publishable-key client, so RLS applies as before. So the suites work with CAPTCHA on. Never
+  use the public `signUp()` in a test (CAPTCHA, and it would email a `.test` address): make
+  users with `admin.auth.admin.createUser({ email_confirm: true, user_metadata })` (the
+  sign-up trigger still runs). `captchaIsOn()` / `emailConfirmIsOn()` read the live settings.
+  `test:auth` says which are on; with CAPTCHA on it logs in by writing the app's login cookie
+  (`@supabase/ssr`) and SKIPs the checks only the login form can show, and adds "refused
+  without a token" checks; the confirmation link is tested with `admin.generateLink()` links
+  (no email sent).
 
 ## Environment variables
 
@@ -177,8 +201,14 @@ Clean UI like a normal food ordering app; nothing fancy.
   code. Never import it into client components, never prefix it with `NEXT_PUBLIC_`.
   Step 18: the app server needs it too (Vercel, "Secret" type) for "Delete my account":
   `src/lib/supabase/admin.ts` (`import "server-only"`), used only by
-  `src/lib/account-delete-action.ts`, the login action's "finish a half-done deletion" and
-  (Step 15b) `src/app/api/push/route.ts`.
+  `src/lib/account-delete-action.ts`, the login action's "finish a half-done deletion",
+  (Step 15b) `src/app/api/push/route.ts` and (Step 20) `createPasswordCheckClient()`: the
+  current-password check of "Change password" and "Delete my account" (Supabase Auth's
+  CAPTCHA doesn't apply to the service role; the person is already logged in).
+- Step 20: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — the Cloudflare Turnstile site key (public,
+  Vercel "Config" type, Production), read only in `src/lib/config.ts`. Empty = no security
+  check widget. The Turnstile SECRET key lives only in Supabase (Authentication → Attack
+  Protection), never in Vercel or the repo. Setup steps: `docs/account-safety-setup.md`.
 - `SEED_PASSWORD` — password for all demo accounts (seed script only)
 - Step 15b (push): `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (browser), `VAPID_PRIVATE_KEY`,
   `VAPID_SUBJECT` (`mailto:klows.thesis@gmail.com`) and `PUSH_WEBHOOK_SECRET` (server only,
@@ -200,8 +230,9 @@ Clean UI like a normal food ordering app; nothing fancy.
   update grant on `role`. One seeded admin: `admin@klows.test`.
 - After login: customers go to `/home`, vendors go to `/vendor`, admins go to `/admin`.
 - `proxy.ts` protects routes: `/vendor/*` for vendors only; `/admin/*` for admins only;
-  customer pages for customers only. Public pages: `/`, `/login`, `/signup` (logged-in users
-  are sent to their home). A suspended account (Step 17, `profiles.suspended_at`) is sent to
+  customer pages for customers only. Public pages: `/`, `/login`, `/signup`, (Step 20)
+  `/check-email` (logged-in users are sent to their home). Step 20: `/confirm-email` (the
+  email confirmation link) is open to everyone, like `/privacy`. A suspended account (Step 17, `profiles.suspended_at`) is sent to
   `/suspended` ("Your account is suspended", Log out) from every page, and `requireRole()`
   sends it there too. Step 18: `/privacy` (the Privacy Notice) is open to everyone, logged
   in or not, suspended or not; Step 19: so is `/credits` (Photo credits, `CREDITS_PATH`); Step 15b:
@@ -231,7 +262,8 @@ Clean UI like a normal food ordering app; nothing fancy.
   reached from the Dashboard's Reviews card), `/vendor/insights` (Step 12, from the
   Dashboard's Insights card) and `/vendor/account` (Step 13, from the Store tab's "Your
   account" row) and `/vendor/notifications` (Step 15, from the bell) and
-  `/vendor/account/delete` (Step 18); the 4 tabs stay. All
+  `/vendor/account/delete` (Step 18); the 4 tabs stay. Step 20: "Block this customer" on
+  the vendor's order page, "Blocked customers" (Unblock) on `/vendor/account`. All
   writes are Server Actions in `src/app/vendor/actions.ts` (each calls `requireRole('vendor')`,
   then runs with the vendor's session so RLS applies), except marking notifications read
   (Step 15, see "Notifications"). A vendor account with no store sees "Set up your store" (Step 13,
@@ -426,7 +458,11 @@ Clean UI like a normal food ordering app; nothing fancy.
   INVALID_ITEMS, INVALID_QTY (1–99), PRODUCT_NOT_FOUND, PRODUCT_UNAVAILABLE, OPTION_NOT_FOUND
   (not one of that product's options), OPTION_UNAVAILABLE (a chosen option is off, or a required
   group has no available option left), OPTION_REQUIRED, TOO_MANY_OPTIONS (more than 1 in 'one',
-  more than max_choices in 'many'), BELOW_MIN_ORDER, FULLY_BOOKED. The option codes put
+  more than max_choices in 'many'), BELOW_MIN_ORDER, FULLY_BOOKED, (Step 20) BLOCKED_BY_STORE
+  (this store blocked the customer; checked right after STORE_SUSPENDED), TOO_MANY_PENDING
+  (the customer already has 2 pending orders at any stores; checked LAST, after
+  FULLY_BOOKED, under a per-customer advisory lock taken after the store lock, so two
+  checkouts at two stores can't both pass). The option codes put
   `{"product", "group", "max"}` (JSON) in `error.details` (`parseOptionDetail()`), so the
   message can say "Choose a size for Iced Coffee".
 - `set_product_options(p_product_id, p_groups)` (Step 10b) saves all of one product's groups and
@@ -465,6 +501,19 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `nearby_vendors()` (Step 13) leaves out stores with no products (any product row, available
   or not), so a brand-new empty store isn't on the customer map or lists. `get_vendor()`
   still returns it (a storefront link keeps working).
+- `store_blocks` (Step 20) (vendor_id, customer_id, order_id = the order it was done from,
+  created_at; one per store and customer). RLS on; the store's owner reads `id, vendor_id,
+  order_id, created_at` (never `customer_id`: no column grant); customers read nothing; no
+  user insert/update/delete. Written only by `block_customer(p_order_id)` (security
+  definer; the store's owner of that order; the customer comes from the order; ORDER_NOT_FOUND
+  also for someone else's order, ACCOUNT_SUSPENDED, CUSTOMER_DELETED, ALREADY_BLOCKED;
+  returns the block id) and `unblock_customer(p_block_id)` (BLOCK_NOT_FOUND). Reading:
+  `my_blocked_customers()` → `id, customer_name, order_id, created_at` (newest first),
+  `order_customer_block(p_order_id)` → the block id or null. Messages in `blockMessage()`
+  (`src/lib/blocks.ts`); calls in `src/lib/blocks-server.ts`; Server Actions
+  `blockCustomer` / `unblockCustomer`. A block only stops NEW orders at that store
+  (`place_order()`); orders already placed are handled as usual; the customer gets no
+  notification. `delete_account()` deletes the person's blocks (as customer and as vendor).
 - `update_order_status(p_order_id, p_new_status, p_reason?)` error codes: ORDER_NOT_FOUND (also
   for someone else's order), INVALID_TRANSITION, REASON_REQUIRED, INVALID_REASON.
 - `mark_notifications_read(p_ids bigint[] default null)` (Step 15, security invoker) marks your
@@ -728,6 +777,37 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     reviews, replies, reports with a still-valid token), can't update its profile (policy),
     gets no notifications (`private.notifications_skip_deleted`), and its store is unlisted
     (`store_listed()` checks `deleted_at` on the store and the owner).
+- **Account safety (Step 20)**: all of it works with the two Supabase Auth switches on or
+  off (`docs/account-safety-setup.md` has the by-hand setup and the order to turn them on).
+  - CAPTCHA: Cloudflare Turnstile through Supabase Auth's built-in CAPTCHA support (no npm
+    package). `Turnstile` (`src/components/auth/turnstile.tsx`, loads Cloudflare's script
+    with `next/script`, explicit render; compact under 300 px so a 360 px phone never
+    scrolls sideways) on the login, sign-up and "Send the link again" forms; the button
+    stays off until it has a token; it resets after every answer (one token, one try). The
+    actions pass `captchaToken` (`CAPTCHA_FIELD`, rules in `src/lib/captcha.ts`); a refused
+    token says "The security check didn't work. Try it again." No widget when the site key
+    is empty. Server-side password checks use the secret key (see Environment variables).
+  - Email confirmation through Gmail SMTP (klows.thesis@gmail.com, app password, set in
+    Supabase). Sign-up with no session → `/check-email` ("Check your email", the address
+    from a 1-hour httpOnly cookie `klows_check_email`, never the URL; "Send the link again"
+    = `resendConfirmation`). Login before confirming: "Please confirm your email first" +
+    "Send the link again". The email's link (Supabase "Confirm signup" template)
+    is `{{ .SiteURL }}/confirm-email?token_hash={{ .TokenHash }}&type=email`; the page shows
+    "Confirm my email" and only the button uses the one-time link (`confirmEmail` →
+    `verifyOtp`, mail scanners open links), then the same rules as a login (`finishLogin`:
+    consent, suspended, deleted, home). Works on any phone. A used/expired link: "This
+    link has expired or was already used…" + "Send a new link". Seeded `@klows.test`
+    accounts are created confirmed.
+  - At most `MAX_PENDING_ORDERS` = 2 pending orders per customer at any stores
+    (TOO_MANY_PENDING, see `place_order()`); the multi-store cart note says so.
+  - Store blocks (see `store_blocks`): "Block this customer" (shield link next to "Report a
+    problem" on the vendor's order page, confirm sheet: the order itself isn't changed) →
+    "You blocked this customer. Manage"; "Blocked customers" card on `/vendor/account`
+    (`#blocked`) with Unblock (confirm sheet). The customer sees only "X isn't taking orders
+    from you" from `place_order()` (no storefront or cart change, by decision).
+  - Privacy Notice `2026-12-06` (bumped in Step 20: Cloudflare, the Gmail sender, blocks,
+    email confirmation); everyone accepts it once on `/consent`; the seed creates demo
+    accounts with the current version.
 - **Delivery area (Step 16)**: rules and words in `src/lib/delivery.ts`; the database decides.
   Vendors set "I deliver within X km" (1–10, `DeliveryRadiusField`, shown only when delivery
   is on) on setup and the Store tab. Store cards and the storefront say "Pickup only for your
@@ -1069,8 +1149,11 @@ One step per session, in this order. The full prompts are in `docs/prompts.md` (
   Chrome run at 1280 px on throwaway accounts, the Android column filled in by hand on a real
   phone); `docs/user-guide.md` (customers, vendors, admin; screenshots at 360 px in
   `docs/user-guide/`); demo checklist sections for Steps 18–19; overnight hours in the editor.
-- **Step 20 — Account safety** (optional, after Step 19 and 15b): CAPTCHA, email confirmation,
-  order limits.
+- **Step 20 — Account safety** (done): Cloudflare Turnstile CAPTCHA on login, sign-up and
+  resend (Supabase Auth's built-in support); email confirmation through Gmail SMTP with a
+  "Check your email" screen and a "Confirm my email" page; at most 2 pending orders per
+  customer (`place_order()`); vendors block/unblock customers (`store_blocks`); Privacy
+  Notice 2026-12-06. Both Supabase switches are set by hand (`docs/account-safety-setup.md`).
 - **Possible later step (not in scope now) — Pre-orders (order now for later today)**: let a
   customer order while the store is outside its hours (e.g. at 8 AM for 12 PM when it opens at
   10 AM). Today every order needs the store open right now (decided in Step 10); allowing this
