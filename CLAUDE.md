@@ -799,7 +799,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 ## UI guidelines
 
 - Mobile-first (design at 360â€“430 px wide), then let it stretch on larger screens.
-- Look and flows follow `reference/prototype.html` (open it in a browser). Reuse its patterns:
+- Look and flows follow `reference/prototype.html` (open it in a browser; local only, git-ignored
+  since 2026-12-05, like `docs/demo-checklist.md` and `docs/prompts.md`). Reuse its patterns:
   bottom tab bar, store cards with status pills, product cards with a mango "+" button, sticky
   "View cart" bar, bottom action bar on cart/checkout, order timeline.
   Copy only its look and flows. Do NOT copy its demo-only parts: the Customer/Vendor demo switch,
@@ -859,7 +860,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 
 ## Demo data
 
-- The live two-phone demo steps are in `docs/demo-checklist.md` (it must pass twice in a row).
+- The live two-phone demo steps are in `docs/demo-checklist.md` (it must pass twice in a row;
+  local only, not in the public repo).
   Test cases with results: `docs/test-cases.md`; user guide: `docs/user-guide.md`.
 
 - `seed/klows-seed.json`: 32 vendors, 166 products, 10 customers, categories, default location.
@@ -948,7 +950,7 @@ small admin area from Step 17), AI features, custom orders, native apps.
 
 ## Milestone 2 roadmap
 
-One step per session, in this order. The full prompts are in `docs/prompts.md`.
+One step per session, in this order. The full prompts are in `docs/prompts.md` (local only).
 
 - **Step 9 â€” Browse filters, budget, radius** (done): filter sheet (sort, distance, budget, open
   now, delivery), the same filters for list and map, radius circle on the map.
