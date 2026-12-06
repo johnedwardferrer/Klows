@@ -966,7 +966,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
     and the View cart bar
   - `bg` `#F8F7FB`, `surface` `#FFFFFF`, `line` (borders, grey fills) `#EEECF3` (greys with a
     faint ube tint: the Klows look)
-  - `ink` (text) `#111827`, `muted` (secondary text) `#6B7280`
+  - `ink` (text) `#111827`, `muted` (secondary text) `#626977` (darker than gray-500 so it
+    passes 4.5:1 contrast on grey fills and ube-soft panels)
   - `me` `#2563EB` — ONLY for the customer's own location dot on the map
   - `star` `#F59E0B` — ONLY for rating stars and the rating bars (Step 11)
   - Status only: `open` `#16A34A`, `busy` (full) `#D97706`, `error` `#DC2626`, each with

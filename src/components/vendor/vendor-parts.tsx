@@ -264,7 +264,11 @@ export function OrderCard({ order, timeZone }: { order: VendorOrder; timeZone: s
       </Link>
       {next && (
         <div className="px-4 pb-4">
-          {error && <p className="mb-2 text-[13px] font-semibold text-error-ink">{error}</p>}
+          {error && (
+            <p role="alert" className="mb-2 text-[13px] font-semibold text-error-ink">
+              {error}
+            </p>
+          )}
           <div className="flex gap-2">
             {canDecline(order.status) && (
               <Button variant="secondary" className="flex-1 px-3" disabled={busy} onClick={() => setDeclining(true)}>

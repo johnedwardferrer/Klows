@@ -16,7 +16,9 @@
   --color-surface: #ffffff;
   --color-line: #eeecf3;
   --color-ink: #111827;
-  --color-muted: #6b7280;
+  /* Secondary text. #626977, not Tailwind gray-500 (#6b7280): it passes 4.5:1 contrast on
+     every surface it sits on, grey fills and ube-soft panels included (UI pass). */
+  --color-muted: #626977;
   /* Desktop only: the backdrop on both sides of the app column. */
   --color-desk: #e9e7ef;
 

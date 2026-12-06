@@ -512,7 +512,7 @@ function DeliverySpot({
         </div>
         {checking && !failed && <div className="text-[13px] text-muted">Checking the delivery area…</div>}
         {failed && (
-          <div className="text-[13px] font-semibold text-error-ink">
+          <div role="alert" className="text-[13px] font-semibold text-error-ink">
             Couldn&apos;t check the delivery area.{" "}
             <button type="button" onClick={failed} className="-my-3 inline-block py-3 underline">
               Try again
