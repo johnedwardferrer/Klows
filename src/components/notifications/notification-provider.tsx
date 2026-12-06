@@ -219,6 +219,8 @@ export function NotificationProvider({
   return (
     <Ctx.Provider value={{ role, userId, data, failed, refresh, markRead, href, soundOn, setSoundOn }}>
       {children}
+      {/* Room for the sound bar (below), so it never covers the end of the page. */}
+      {showSoundBar && <div aria-hidden="true" className="h-16" />}
 
       <div
         aria-live="assertive"

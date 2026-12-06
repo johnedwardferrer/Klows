@@ -240,8 +240,10 @@ export function OrderCard({ order, timeZone }: { order: VendorOrder; timeZone: s
               <span className="font-bold">#{order.id}</span>
               <WantedPill requestedAt={order.requested_at} timeZone={timeZone} />
             </div>
-            <div className="truncate text-[13px] text-muted">
-              {order.customer_name} · {formatClock(order.created_at, timeZone)}
+            {/* A long name is shortened, never the time. */}
+            <div className="flex min-w-0 text-[13px] text-muted">
+              <span className="truncate">{order.customer_name}</span>
+              <span className="flex-none whitespace-pre"> · {formatClock(order.created_at, timeZone)}</span>
             </div>
           </div>
           <div className="flex flex-none flex-col items-end gap-1.5">

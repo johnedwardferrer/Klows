@@ -77,8 +77,8 @@ export function ProductList({ initial }: { initial: Product[] }) {
                     className="w-16"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className={`truncate font-semibold ${p.is_available ? "" : "text-muted"}`}>{p.name}</div>
-                    <div className="truncate text-[13px] text-muted">
+                    <div className={`line-clamp-2 leading-snug font-semibold ${p.is_available ? "" : "text-muted"}`}>{p.name}</div>
+                    <div className="text-[13px] text-muted">
                       {cat?.name ?? p.category}
                       {p.popular && " · Popular"}
                       {p.has_options && " · Options"}
