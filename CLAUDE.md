@@ -1009,6 +1009,11 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 - Every screen needs a loading state, an empty state, and a clear error message.
   Fallbacks (Step 8): unknown URLs show `src/app/not-found.tsx` (keep it a Server Component);
   unexpected crashes show `src/app/error.tsx` (Next 16 passes `retry`, not `reset`).
+  Loading screens (UI pass): `loading.tsx` files built from `src/components/ui/skeleton.tsx`
+  (`Bone`, `SkeletonPage`, `SkeletonTopBar`, `SkeletonCard`, `SkeletonLines`,
+  `GenericSkeleton`), shaped like Home, the storefront, a food page, Orders, an order, the
+  vendor Dashboard and admin. `src/app/vendor/loading.tsx` is the Dashboard's, so every
+  other folder under `src/app/vendor/` has its own small generic `loading.tsx`.
 - Touch targets at least 44 px. No horizontal scrolling on phones.
 - Desktop (cheap, no separate layouts): the app is a centered column `--app-w` wide
   (`max-w-(--app-w)`; 36rem, or on the customer/vendor areas marked `.app-wide` 48rem
