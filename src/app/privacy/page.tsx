@@ -75,7 +75,7 @@ export default function PrivacyPage() {
           <p className="font-semibold">Customers</p>
           <List
             items={[
-              "Your orders: the store, the food and options, prices, pickup or delivery, the time you want it, your note and each status change.",
+              "Your orders: the store, the food and options, prices, pickup or delivery, the time you want it (and whether it was a pre-order), your note and each status change.",
               "For delivery orders: the delivery address and the delivery spot (from your GPS or a pin you put on the map).",
               "Your reviews: the stars, your comment and your name shown as first name and surname initial (for example \"Juan D.\").",
               "The stores you save as favorites.",

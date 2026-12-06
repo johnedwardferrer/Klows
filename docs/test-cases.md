@@ -1,6 +1,6 @@
 # Klows — test cases
 
-One test case per feature (TC-48 to TC-50, phone notifications, added 2026-12-06 with Step 15b; TC-51 to TC-55, account safety, added 2026-12-06 with Step 20). Each has steps, the expected result, and a Pass/Fail result with
+One test case per feature (TC-48 to TC-50, phone notifications, added 2026-12-06 with Step 15b; TC-51 to TC-55, account safety, added 2026-12-06 with Step 20; TC-56 and TC-57, pre-orders, added 2026-12-07 with Step 21). Each has steps, the expected result, and a Pass/Fail result with
 the date for each browser:
 
 - **Android**: Chrome on a real Android phone, on the Vercel link. Fill in by hand (Pass or
@@ -112,6 +112,16 @@ switches on). TC-54 and TC-55 work either way.
 | TC-53 | Log in before confirming | Sign up, don't open the email, Log in. Tap **Send the link again**, then **Send the link again** on the next screen. | "Please confirm your email first…" with "Send the link again"; a new email arrives. | ☐ Pass ☐ Fail<br>Date: | Not run (needs Confirm email on) |
 | TC-54 | 2 pending orders at most | As a customer, place orders at 2 stores (both still waiting), then try a third (any store). Cancel one and try again. | The third: "You already have 2 orders waiting for a store to accept…", nothing saved. After cancelling one, it goes through. The cart note with several stores mentions the limit. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-06 (scripted, 360 px: the cart note, checkout shows the message, no third order saved; more in `test:safety`) |
 | TC-55 | Block and unblock a customer | Vendor: open an order → **Block this customer** → **Block customer**. Customer: order from that store again, and from another store. Vendor: Store → Your account → **Blocked customers** → **Unblock**. | Vendor sees "You blocked this customer". The customer gets "… isn't taking orders from you" at that store only; other stores work; the open order can still be accepted. After Unblock the customer can order there again. | ☐ Pass ☐ Fail<br>Date: | Pass 2026-12-06 (scripted, 360 px: block sheet, still blocked after a reload, BLOCKED_BY_STORE, Blocked customers list, Unblock) |
+
+## Pre-orders (Step 21)
+
+Needs a store that is switched on but outside its hours and opens again later today (e.g.
+in the morning before a daytime store opens, or in the afternoon before a night store opens).
+
+| ID | Test | Steps | Expected result | Android | Desktop |
+|---|---|---|---|---|---|
+| TC-56 | Pre-order while the store is closed | Customer: open the store (pill "Opens 10:00 AM" + "Pre-order") → + on a food → Cart → Checkout. With ASAP, then Change → a time later today → Place order. | ASAP: "… opens at 10:00 AM. Pick a time later today to pre-order" and Place order stays off. With a time: "This is a pre-order…"; after Place order: "Pre-order for 12:00 PM. The store will confirm when they open at 10:00 AM." A time before opening + prep time is refused as too soon. | ☐ Pass ☐ Fail<br>Date: | ☐ Pass ☐ Fail<br>Date: |
+| TC-57 | Vendor sees a pre-order | Vendor of that store: open the bell, the Orders tab and the order. | The notification ends "Pre-order · For 12:00 PM"; the order card and the order page show a "Pre-order" tag next to "For 12:00 PM"; Accept works while the store is outside its hours. | ☐ Pass ☐ Fail<br>Date: | ☐ Pass ☐ Fail<br>Date: |
 
 ## Notes
 

@@ -1,4 +1,4 @@
-import { STATUS_LABEL, type VendorStatus } from "@/lib/vendors";
+import { STATUS_LABEL, opensText, type VendorStatus } from "@/lib/vendors";
 
 // Soft tinted pills. Status colors are for status only; closed is neutral grey.
 const PILL_TONES = {
@@ -30,11 +30,41 @@ export function DemoTag() {
 
 const STATUS_TONE: Record<VendorStatus, PillTone> = {
   open: "open",
+  preorder: "neutral",
   full: "busy",
   closed_now: "neutral",
   closed: "neutral",
 };
 
-export function StatusPill({ status }: { status: VendorStatus }) {
+// Step 21: ube "Pre-order" tag next to "Opens 10:00 AM" (store cards, storefront, map).
+export function PreorderTag({ className = "" }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 text-[12.5px] font-semibold whitespace-nowrap text-primary-dark ${className}`}
+    >
+      Pre-order
+    </span>
+  );
+}
+
+// A pre-order store (Step 21) shows "Opens 10:00 AM" + the "Pre-order" tag, so pass its
+// `opensAt` and time zone.
+export function StatusPill({
+  status,
+  opensAt,
+  timeZone,
+}: {
+  status: VendorStatus;
+  opensAt?: string | null;
+  timeZone?: string;
+}) {
+  if (status === "preorder") {
+    return (
+      <>
+        <Pill tone="neutral">{opensAt && timeZone ? opensText(opensAt, timeZone) : "Closed now"}</Pill>
+        <PreorderTag />
+      </>
+    );
+  }
   return <Pill tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Pill>;
 }

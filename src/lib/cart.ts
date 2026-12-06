@@ -266,7 +266,7 @@ export function parseCarts(value: unknown): Carts {
 export type CartVendorState = {
   name: string;
   min_order: number;
-  // From vendorStatus(): "open" | "full" | "closed_now" | "closed"
+  // From vendorStatus(): "open" | "preorder" | "full" | "closed_now" | "closed"
   status: string;
 };
 
@@ -296,7 +296,10 @@ export function cartProblems(
     // Removed, or (Step 17) suspended by Klows: get_vendor() returns nothing for both.
     return { blocking: [STORE_GONE_MESSAGE], items, shortBy: 0 };
   }
-  if (vendor.status !== "open") blocking.push(statusWhy[vendor.status] || "This store isn't taking orders right now.");
+  // Step 21: a store taking pre-orders doesn't block; checkout asks for a time later today.
+  if (vendor.status !== "open" && vendor.status !== "preorder") {
+    blocking.push(statusWhy[vendor.status] || "This store isn't taking orders right now.");
+  }
 
   let bad = 0;
   for (const i of cart.items) {

@@ -135,7 +135,9 @@ export function CheckoutClient({ storeId, profile }: { storeId: string | null; p
   // Can the store have it ready by the chosen time (ASAP or later today)? place_order()
   // checks this again.
   const serve = vendor && check.state === "ready" ? canServe(vendor, check.hours, when, fulfillment, now) : null;
-  const storeOpen = vendor ? vendorStatus(vendor) === "open" : false;
+  // Step 21: a store taking pre-orders counts here too (it needs a time later today).
+  const storeStatus = vendor ? vendorStatus(vendor) : null;
+  const storeOpen = storeStatus === "open" || storeStatus === "preorder";
   // Delivery: wait for a real spot and the area check (place_order() checks both again).
   const spotMissing =
     fulfillment === "delivery" && (!realSpot || delivery.state !== "ready" || !delivery.delivers);
@@ -208,7 +210,7 @@ export function CheckoutClient({ storeId, profile }: { storeId: string | null; p
             </Link>
           </div>
         ) : (
-          <CheckNotes check={check} vendorId={cart.vendorId} />
+          <CheckNotes check={check} vendorId={cart.vendorId} preorderNote={false} />
         )}
 
         <section className={card}>
@@ -300,8 +302,10 @@ export function CheckoutClient({ storeId, profile }: { storeId: string | null; p
                 {!vendor || !serve
                   ? "Checking the store's time…"
                   : serve.ok
-                    ? `Ready by ${clock(serve.readyAt, vendor.timezone)} for ${fulfillment}.`
-                    : storeOpen
+                    ? `${serve.preorder ? "Pre-order: ready" : "Ready"} by ${clock(serve.readyAt, vendor.timezone)} for ${fulfillment}.`
+                    : serve.reason === "opens_later"
+                      ? "Pick a time later today to pre-order."
+                      : storeOpen
                       ? "The store can't serve this time."
                       : "The store isn't taking orders right now."}
               </div>
@@ -324,7 +328,15 @@ export function CheckoutClient({ storeId, profile }: { storeId: string | null; p
           )}
           {vendor && serve && !serve.ok && storeOpen && (
             <div className="mt-3">
-              <Notice tone="error">{reasonText(serve, when, vendor)}</Notice>
+              <Notice tone={serve.reason === "opens_later" ? "info" : "error"}>{reasonText(serve, when, vendor)}</Notice>
+            </div>
+          )}
+          {vendor && serve?.ok && serve.preorder && serve.opensAt && (
+            <div className="mt-3" data-testid="checkout-preorder">
+              <Notice tone="info">
+                This is a pre-order. {vendor.name} opens at {clock(serve.opensAt, vendor.timezone)} and will confirm
+                your order then.
+              </Notice>
             </div>
           )}
         </section>

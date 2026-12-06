@@ -11,6 +11,13 @@
 //   throwaway users and store (@klows-servetest.test), placed in the ocean far from the demo
 //   stores; everything is deleted at the end, even when a check fails or the run stops.
 //   SUPABASE_SECRET_KEY is used only for setup and cleanup.
+// Step 21 (pre-orders): unit tests for ordering while the store is closed for a time later
+//   today (prep from opening, ASAP refused, tomorrow refused, night stores across midnight,
+//   the texts and the "Pre-order" tag), then place_order() on a store that opens later
+//   today and on a night store (6 PM – 2 AM in its own zone): preorder saved and shown to
+//   both sides, the vendor's notification, opens_at in the store lists, and the daily
+//   limit counted on the store's own day (last night's after-midnight orders count today,
+//   yesterday's evening ones don't).
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { testSignIn } from "./test-session.ts";
@@ -25,14 +32,27 @@ import {
   openAt,
   reasonShort,
   reasonText,
+  nextOpenToday,
   requestedText,
   serveAll,
   timeSlots,
+  wantedText,
   whenLabel,
   type Serve,
   type ServeVendor,
 } from "../src/lib/serve-time.ts";
-import { fetchNearby, hoursByVendor, type Hours, type NearbyVendor, type Product } from "../src/lib/vendors.ts";
+import {
+  STATUS_WHY,
+  canAddToCart,
+  canOrder,
+  fetchNearby,
+  hoursByVendor,
+  vendorStatus,
+  type Hours,
+  type NearbyVendor,
+  type Product,
+} from "../src/lib/vendors.ts";
+import { cartProblems, type Cart } from "../src/lib/cart.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -138,6 +158,8 @@ function unitTests() {
   const kol = earliestReady(20, "pickup", at("2026-12-01T04:31:00Z")); // 10:01 in Kolkata (+5:30)
   check("half-hour zone (Kolkata): ready times still land on 5-minute marks", localParts(kol, "Asia/Kolkata").seconds % 300 === 0);
 
+  preorderUnitTests(v);
+
   console.log("\nPicking a time");
   const slots = timeSlots(new Date(2026, 11, 1, 10, 7));
   check("at 10:07 the first time is 10:15", slots[0]?.getHours() === 10 && slots[0]?.getMinutes() === 15);
@@ -171,7 +193,7 @@ function unitTests() {
   const mk = (id: string, extra: Partial<NearbyVendor> = {}): NearbyVendor => ({
     id, name: id, vendor_type: null, tagline: null, area: null, city: null, region: null, country_code: "PH",
     timezone: MNL, offers_pickup: true, offers_delivery: false, delivery_fee: 0, min_order: 0, prep_minutes: 30,
-    is_open: true, open_now: true, full_today: false, approx_lat: 0, approx_lng: 0, distance_m: 100, rating_avg: null, rating_count: 0, delivery_radius_km: 3, delivers_here: extra.offers_delivery ?? false, is_demo: false, ...extra,
+    is_open: true, open_now: true, full_today: false, approx_lat: 0, approx_lng: 0, distance_m: 100, rating_avg: null, rating_count: 0, delivery_radius_km: 3, delivers_here: extra.offers_delivery ?? false, is_demo: false, opens_at: null, ...extra,
   });
   const vendors = [
     mk("fast"),
@@ -195,6 +217,96 @@ function unitTests() {
   check("on: food only from stores that can serve", on.products.every((p) => p.vendor_id === "fast" || p.vendor_id === "deliv"));
   const off = applyFilters({ vendors, products: menu }, menu, { ...DEFAULT_FILTERS, serve: false }, null, serves);
   check("off: every store in one list, no 'Can't serve' list", off.vendors.length === 5 && off.cantServe.length === 0);
+}
+
+// Step 21: pre-orders.
+function preorderUnitTests(v: ServeVendor) {
+  const MNL = "Asia/Manila";
+  const tue = 2;
+  const day: Hours[] = [{ day_of_week: tue, opens: "10:00:00", closes: "19:00:00" }];
+  const shut = { ...v, open_now: false }; // switched on, outside its hours
+  const early = at("2026-12-01T00:00:00Z"); // 8:00 AM Tuesday in Manila
+
+  console.log("\nPre-orders (Step 21)");
+  check("next opening today: 10:00 AM", nextOpenToday(day, MNL, early)?.toISOString() === "2026-12-01T02:00:00.000Z", nextOpenToday(day, MNL, early));
+  check("no next opening after the last range opened", nextOpenToday(day, MNL, at("2026-12-01T03:00:00Z")) === null);
+  check("another day's hours don't count as an opening today", nextOpenToday([{ ...day[0], day_of_week: 3 }], MNL, early) === null);
+  const asap = canServe(shut, day, null, "pickup", early);
+  check(
+    "8 AM, opens 10 AM, ASAP: opens_later, opening 10:00, earliest 10:30",
+    !asap.ok && asap.reason === "opens_later" && asap.opensAt?.toISOString() === "2026-12-01T02:00:00.000Z" && asap.earliest.toISOString() === "2026-12-01T02:30:00.000Z",
+    asap,
+  );
+  const noon = canServe(shut, day, at("2026-12-01T04:00:00Z"), "pickup", early);
+  check("8 AM, 12:00 PM chosen: can serve as a pre-order", noon.ok && noon.preorder && noon.readyAt.toISOString() === "2026-12-01T04:00:00.000Z", noon);
+  check("pre-order at 10:00 AM (opening, no prep yet): too soon", reason(canServe(shut, day, at("2026-12-01T02:00:00Z"), "pickup", early)) === "too_soon");
+  check("pre-order at 10:15 AM: too soon (prep starts at opening)", reason(canServe(shut, day, at("2026-12-01T02:15:00Z"), "pickup", early)) === "too_soon");
+  check("pre-order at 10:30 AM: can serve", canServe(shut, day, at("2026-12-01T02:30:00Z"), "pickup", early).ok);
+  check("delivery pre-order at 10:40 AM: too soon (+15 min)", reason(canServe(shut, day, at("2026-12-01T02:40:00Z"), "delivery", early)) === "too_soon");
+  check("delivery pre-order at 10:45 AM: can serve", canServe(shut, day, at("2026-12-01T02:45:00Z"), "delivery", early).ok);
+  check("pre-order after closing (8 PM): outside hours", reason(canServe(shut, day, at("2026-12-01T12:00:00Z"), "pickup", early)) === "outside_hours");
+  check(
+    "pre-order for tomorrow noon: outside hours (later today only)",
+    reason(canServe(shut, [...day, { ...day[0], day_of_week: 3 }], at("2026-12-02T04:00:00Z"), "pickup", early)) === "outside_hours",
+  );
+  check("store switched off: closed (no pre-orders)", reason(canServe({ ...shut, is_open: false }, day, at("2026-12-01T04:00:00Z"), "pickup", early)) === "closed");
+  check("full for today: full (pre-orders count toward the limit)", reason(canServe({ ...shut, full_today: true }, day, at("2026-12-01T04:00:00Z"), "pickup", early)) === "full");
+  check("after its last hours today: closed now", reason(canServe(shut, day, at("2026-12-01T12:30:00Z"), "pickup", at("2026-12-01T12:00:00Z"))) === "closed_now");
+  const openNow = canServe(v, day, at("2026-12-01T04:00:00Z"), "pickup", at("2026-12-01T02:00:00Z"));
+  check("a store open now: a later time is not a pre-order", openNow.ok && !openNow.preorder);
+  const split: Hours[] = [
+    { day_of_week: tue, opens: "10:00:00", closes: "12:00:00" },
+    { day_of_week: tue, opens: "14:00:00", closes: "17:00:00" },
+  ];
+  const lunchBreak = at("2026-12-01T04:30:00Z"); // 12:30 PM, closed until 2 PM
+  check("closed for a break: next opening 2:00 PM", nextOpenToday(split, MNL, lunchBreak)?.toISOString() === "2026-12-01T06:00:00.000Z");
+  check("… 3:00 PM chosen: a pre-order", (() => { const s = canServe(shut, split, at("2026-12-01T07:00:00Z"), "pickup", lunchBreak); return s.ok && s.preorder; })());
+  check("… 2:15 PM chosen: too soon (2:30 PM earliest)", reason(canServe(shut, split, at("2026-12-01T06:15:00Z"), "pickup", lunchBreak)) === "too_soon");
+
+  console.log("\nPre-orders at a night store across midnight (6 PM – 2 AM)");
+  const night: Hours[] = [
+    { day_of_week: tue, opens: "18:00:00", closes: "23:59:00" },
+    { day_of_week: 3, opens: "00:00:00", closes: "02:00:00" },
+    { day_of_week: 3, opens: "18:00:00", closes: "23:59:00" },
+  ];
+  const afternoon = at("2026-12-01T07:00:00Z"); // 3:00 PM Tuesday
+  check("3 PM: ASAP is opens_later (6:00 PM)", (() => { const s = canServe(shut, night, null, "pickup", afternoon); return !s.ok && s.reason === "opens_later" && s.opensAt?.toISOString() === "2026-12-01T10:00:00.000Z"; })());
+  check("3 PM: 7:00 PM today is a pre-order", (() => { const s = canServe(shut, night, at("2026-12-01T11:00:00Z"), "pickup", afternoon); return s.ok && s.preorder; })());
+  check("3 PM: 11:30 PM today is a pre-order", canServe(shut, night, at("2026-12-01T15:30:00Z"), "pickup", afternoon).ok);
+  check("3 PM: 1:00 AM (tomorrow in the store's zone): outside hours", reason(canServe(shut, night, at("2026-12-01T17:00:00Z"), "pickup", afternoon)) === "outside_hours");
+  const halfPastMidnight = at("2026-12-01T16:30:00Z"); // 12:30 AM Wednesday, open
+  check("12:30 AM (open, after midnight): 1:30 AM is not a pre-order", (() => { const s = canServe(v, night, at("2026-12-01T17:30:00Z"), "pickup", halfPastMidnight); return s.ok && !s.preorder; })());
+  const threeAm = at("2026-12-01T19:00:00Z"); // 3:00 AM Wednesday, closed until 6 PM
+  check("3 AM Wednesday: next opening is 6:00 PM Wednesday", nextOpenToday(night, MNL, threeAm)?.toISOString() === "2026-12-02T10:00:00.000Z");
+  check("3 AM Wednesday: 7:00 PM Wednesday is a pre-order", (() => { const s = canServe(shut, night, at("2026-12-02T11:00:00Z"), "pickup", threeAm); return s.ok && s.preorder; })());
+  const ny = canServe({ ...shut, timezone: "America/New_York" }, [{ day_of_week: tue, opens: "18:00:00", closes: "23:59:00" }], at("2026-12-02T00:00:00Z"), "pickup", at("2026-12-01T15:00:00Z"));
+  check("New York night store at 10 AM New York time: 7:00 PM New York time is a pre-order", ny.ok && ny.preorder, ny);
+
+  console.log("\nPre-order texts and statuses");
+  const opensLater = asap as Extract<Serve, { ok: false }>;
+  check("short reason: 'Pick a time to pre-order'", reasonShort(opensLater, null, MNL) === "Pick a time to pre-order");
+  const long = reasonText(opensLater, null, { name: "Ate Test", prep_minutes: 30, timezone: MNL });
+  check("long reason names the opening and the earliest time", /opens at 10:00 AM/.test(long) && /10:30 AM/.test(long) && /pre-order/.test(long), long);
+  const soonLong = reasonText(canServe(shut, day, at("2026-12-01T02:15:00Z"), "pickup", early) as Extract<Serve, { ok: false }>, at("2026-12-01T02:15:00Z"), { name: "Ate Test", prep_minutes: 30, timezone: MNL });
+  check("too soon before opening says it opens at 10:00 AM (no 'or ASAP')", /opens at 10:00 AM/.test(soonLong) && !/ASAP/.test(soonLong), soonLong);
+  check("vendor: 'Pre-order · For 12:00 PM'", wantedText("2026-12-01T04:00:00Z", MNL, true) === "Pre-order · For 12:00 PM");
+  check("not a pre-order: 'For 12:00 PM' / ASAP", wantedText("2026-12-01T04:00:00Z", MNL) === "For 12:00 PM" && wantedText(null, MNL, true) === "ASAP");
+  const s = { is_open: true, open_now: false, full_today: false };
+  check("status: opens later today = preorder", vendorStatus({ ...s, opens_at: "2026-12-01T02:00:00Z" }) === "preorder");
+  check("status: no more hours today = closed now", vendorStatus({ ...s, opens_at: null }) === "closed_now");
+  check("status: opens later but full = full", vendorStatus({ ...s, full_today: true, opens_at: "2026-12-01T02:00:00Z" }) === "full");
+  check("status: switched off = closed", vendorStatus({ ...s, is_open: false, opens_at: null }) === "closed");
+  check("a pre-order store takes food into the cart", canAddToCart({ ...s, opens_at: "2026-12-01T02:00:00Z" }) && !canAddToCart({ ...s, opens_at: null }));
+  check("… but isn't 'open now' (the Open now filter stays strict)", !canOrder({ ...s, opens_at: "2026-12-01T02:00:00Z" }));
+  const cart: Cart = {
+    vendorId: "v",
+    vendorName: "Ate Test",
+    items: [{ key: "p", productId: "p", name: "Food", price: 100, qty: 1, emoji: "🍛", category: "rice", options: [] }],
+  };
+  const products = [{ id: "p", vendor_id: "v", is_available: true }];
+  check("cart: a pre-order store doesn't block checkout", cartProblems(cart, { name: "Ate Test", min_order: 0, status: "preorder" }, products, STATUS_WHY).blocking.length === 0);
+  check("cart: closed now (no more hours) still blocks", cartProblems(cart, { name: "Ate Test", min_order: 0, status: "closed_now" }, products, STATUS_WHY).blocking.length === 1);
+  check("OUTSIDE_HOURS message offers a pre-order", /pre-order/.test(placeOrderMessage("OUTSIDE_HOURS", { vendorName: "Ate Test", minOrder: 0, subtotal: 100 })));
 }
 
 // ---------------------------------------------------------------------------
@@ -428,9 +540,202 @@ async function databaseTests() {
   check("one outside sale less: orders work again", !reopened.error, reopened.error?.message);
 }
 
+// The moment a local wall time ("2026-12-01", "19:00") happens in a time zone.
+function atLocal(date: string, hhmm: string, timeZone: string): Date {
+  const [y, mo, d] = date.split("-").map(Number);
+  const [h, mi] = hhmm.split(":").map(Number);
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  const p = localParts(new Date(guess), timeZone);
+  const [py, pm, pd] = p.date.split("-").map(Number);
+  const shown = Date.UTC(py, pm - 1, pd) + p.seconds * 1000;
+  return new Date(guess - (shown - guess));
+}
+const dayBefore = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const dayAfter = (date: string) => new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+// Step 21: pre-orders against the database.
+async function preorderDatabaseTests() {
+  const start = new Date();
+  const TZ = pickZone(start); // mid-day there: 9 AM – 3 PM
+  const local = localParts(start, TZ);
+  const opens = hhmm(local.seconds + 2 * 3600); // opens in about 2 hours
+  const closes = hhmm(local.seconds + 5 * 3600);
+  console.log(`\nPre-orders: store time zone ${TZ} (local time ${hhmm(local.seconds)}, opens ${opens}–${closes})`);
+
+  const vendor = await makeUser("prevendor", "vendor");
+  const nightVendor = await makeUser("nightvendor", "vendor");
+  const customer = await makeUser("precustomer", "customer");
+  const product = async (storeId: string) =>
+    must(
+      await admin.from("products").insert({ vendor_id: storeId, name: "Test silog", price: 90, category: "rice", emoji: "🍳" }).select("id").single(),
+      "insert product",
+    );
+  const makeStore = async (owner: TestUser, name: string, lngShift: number, capacity: number) => {
+    const store = must(
+      await admin
+        .from("vendors")
+        .insert({
+          owner_id: owner.id, name, country_code: "NZ", timezone: TZ,
+          location: `SRID=4326;POINT(${SPOT.lng + lngShift} ${SPOT.lat})`,
+          offers_pickup: true, offers_delivery: true, delivery_fee: 20, min_order: 0, prep_minutes: 30,
+          is_open: true, daily_capacity: capacity, delivery_radius_km: 3,
+        })
+        .select("id, name")
+        .single(),
+      "insert store",
+    );
+    testStoreIds.push(store.id);
+    return store;
+  };
+
+  // --- A store that opens later today ---
+  const store = await makeStore(vendor, "Pre-order Test Kitchen", 0.02, 10);
+  must(await admin.from("operating_hours").insert({ vendor_id: store.id, day_of_week: local.dow, opens, closes }), "insert hours");
+  const food = await product(store.id);
+  const opening = atLocal(local.date, opens, TZ);
+  const place = (client: SupabaseClient, storeId: string, foodId: string, readyAt: Date | null, fulfillment: "pickup" | "delivery" = "pickup") =>
+    client.rpc("place_order", {
+      p_vendor_id: storeId,
+      p_fulfillment: fulfillment,
+      p_items: [{ product_id: foodId, qty: 1 }],
+      p_delivery_address: fulfillment === "delivery" ? "1 Test Road" : null,
+      p_note: null,
+      p_ready_at: readyAt ? readyAt.toISOString() : null,
+      ...(fulfillment === "delivery" ? { p_delivery_lat: SPOT.lat, p_delivery_lng: SPOT.lng + 0.02, p_delivery_source: "pin" } : {}),
+    });
+  // Accept each placed order at once (the 2-pending limit, Step 20); accepted orders still
+  // count toward the daily limit. A vendor may accept while outside their hours.
+  const accept = async (owner: TestUser, placed: { data: unknown; error: { message: string } | null }) => {
+    if (placed.error) return;
+    const res = await owner.client.rpc("update_order_status", { p_order_id: Number(placed.data), p_new_status: "accepted", p_reason: null });
+    if (res.error) throw new Error(`accept order: ${res.error.message}`);
+  };
+
+  const view = (must(await customer.client.rpc("get_vendor", { p_vendor_id: store.id }), "get_vendor") as NearbyVendor[])[0];
+  check("get_vendor: closed now, opens_at = today's opening", view?.open_now === false && Date.parse(view?.opens_at ?? "") === opening.getTime(), [view?.opens_at, opening]);
+  check("… so its status is 'preorder'", !!view && vendorStatus(view) === "preorder");
+  const near = await fetchNearby(customer.client, SPOT.lat, SPOT.lng + 0.02, 1000);
+  const nv = near.vendors.find((x) => x.id === store.id);
+  check("nearby_vendors: the same opens_at", Date.parse(nv?.opens_at ?? "") === opening.getTime(), nv?.opens_at);
+  const favAdd = await customer.client.from("favorites").insert({ vendor_id: store.id });
+  const favs = must(await customer.client.rpc("my_favorites", { lat: SPOT.lat, lng: SPOT.lng }), "my_favorites") as NearbyVendor[];
+  check("my_favorites: the same opens_at", !favAdd.error && Date.parse(favs.find((x) => x.id === store.id)?.opens_at ?? "") === opening.getTime(), favAdd.error?.message);
+  const nh = hoursByVendor(near.hours).get(store.id) ?? [];
+  check("the browser's next opening agrees with the database", nextOpenToday(nh, TZ, new Date())?.getTime() === opening.getTime());
+
+  const asap = await place(customer.client, store.id, food.id, null);
+  check("ASAP while closed: OUTSIDE_HOURS", asap.error?.message === "OUTSIDE_HOURS", asap.error?.message);
+  const atOpening = await place(customer.client, store.id, food.id, opening);
+  check("pre-order for the opening time itself: READY_TOO_SOON (prep starts at opening)", atOpening.error?.message === "READY_TOO_SOON", atOpening.error?.message);
+  const delivery40 = await place(customer.client, store.id, food.id, new Date(opening.getTime() + 40 * MIN), "delivery");
+  check("delivery 40 min after opening: READY_TOO_SOON (30 + 15 min)", delivery40.error?.message === "READY_TOO_SOON", delivery40.error?.message);
+  const tomorrow = await place(customer.client, store.id, food.id, new Date(opening.getTime() + 24 * 3600_000 + 60 * MIN));
+  check("pre-order for tomorrow: READY_OUTSIDE_HOURS (later today only)", tomorrow.error?.message === "READY_OUTSIDE_HOURS", tomorrow.error?.message);
+  const afterClose = await place(customer.client, store.id, food.id, new Date(opening.getTime() + 3.5 * 3600_000));
+  check("pre-order after closing: READY_OUTSIDE_HOURS", afterClose.error?.message === "READY_OUTSIDE_HOURS", afterClose.error?.message);
+
+  const wanted = new Date(opening.getTime() + 60 * MIN);
+  if (nv) {
+    const sv = canServe(nv, nh, wanted, "pickup");
+    check("the browser rule: an hour after opening is a pre-order", sv.ok && sv.preorder, sv);
+    check("the browser rule: ASAP is opens_later", reason(canServe(nv, nh, null, "pickup")) === "opens_later");
+  }
+  const pre = await place(customer.client, store.id, food.id, wanted);
+  check("pre-order an hour after opening: placed", !pre.error, pre.error?.message);
+  const preId = Number(pre.data);
+
+  const mine = (must(await customer.client.rpc("customer_orders", { p_order_id: preId }), "customer_orders") as { preorder: boolean; requested_at: string }[])[0];
+  check("the customer's order is marked as a pre-order, with its time", mine?.preorder === true && Date.parse(mine.requested_at) === wanted.getTime(), mine);
+  const theirs = (must(await vendor.client.rpc("vendor_orders", { p_order_id: preId }), "vendor_orders") as { preorder: boolean }[])[0];
+  check("the vendor sees it as a pre-order", theirs?.preorder === true, theirs);
+  const note = must(
+    await vendor.client.from("notifications").select("kind, body").eq("order_id", preId).eq("kind", "new_order"),
+    "vendor notifications",
+  ) as { body: string }[];
+  const expected = wantedText(wanted.toISOString(), TZ, true);
+  check(`the vendor's new-order notification says "${expected}"`, note.length === 1 && note[0].body.endsWith(expected), note);
+  const direct = await customer.client.from("orders").select("id, preorder").eq("id", preId).single();
+  check("orders.preorder is readable by the order's customer", direct.data?.preorder === true, direct.error?.message);
+  const forged = await customer.client.from("orders").update({ preorder: false }).eq("id", preId).select("id");
+  check("nobody can change preorder directly", !!forged.error || (forged.data ?? []).length === 0, forged.error?.message);
+  await accept(vendor, pre);
+  const first30 = await place(customer.client, store.id, food.id, new Date(opening.getTime() + 30 * MIN));
+  check("pre-order 30 min after opening (exactly the earliest): placed", !first30.error, first30.error?.message);
+  await accept(vendor, first30);
+  const preDelivery = await place(customer.client, store.id, food.id, new Date(opening.getTime() + 45 * MIN), "delivery");
+  check("delivery pre-order 45 min after opening: placed", !preDelivery.error, preDelivery.error?.message);
+  await accept(vendor, preDelivery);
+
+  must(await admin.from("vendors").update({ is_open: false }).eq("id", store.id), "switch the store off");
+  const switchedOff = await place(customer.client, store.id, food.id, wanted);
+  check("store switched off: STORE_CLOSED (no pre-orders)", switchedOff.error?.message === "STORE_CLOSED", switchedOff.error?.message);
+  const offView = (must(await customer.client.rpc("get_vendor", { p_vendor_id: store.id }), "get_vendor") as NearbyVendor[])[0];
+  check("… and opens_at is null (status 'closed')", offView?.opens_at === null && vendorStatus(offView) === "closed", offView?.opens_at);
+  must(await admin.from("vendors").update({ is_open: true, daily_capacity: 3 }).eq("id", store.id), "limit 3 a day");
+  const full = await place(customer.client, store.id, food.id, wanted);
+  check("3 pre-orders today with a limit of 3: FULLY_BOOKED", full.error?.message === "FULLY_BOOKED", full.error?.message);
+  const fullView = (must(await customer.client.rpc("get_vendor", { p_vendor_id: store.id }), "get_vendor") as NearbyVendor[])[0];
+  check("… and the customer sees it as full", fullView?.full_today === true && vendorStatus(fullView) === "full");
+
+  const openStore = (must(await admin.from("orders").select("id, preorder").neq("vendor_id", store.id).in("vendor_id", testStoreIds), "orders at the open store") as { preorder: boolean }[]);
+  check("orders placed while a store was open are not pre-orders", openStore.length > 0 && openStore.every((o) => o.preorder === false), openStore.length);
+
+  // --- A night store: 6 PM – 2 AM in its own zone (6 PM – 11:59 PM, then 12 AM – 2 AM) ---
+  const night = await makeStore(nightVendor, "Night Pre-order Kitchen", 0.04, 3);
+  const tomorrowDow = (local.dow + 1) % 7;
+  const yesterdayDow = (local.dow + 6) % 7;
+  must(
+    await admin.from("operating_hours").insert([
+      { vendor_id: night.id, day_of_week: yesterdayDow, opens: "18:00", closes: "23:59" },
+      { vendor_id: night.id, day_of_week: local.dow, opens: "00:00", closes: "02:00" },
+      { vendor_id: night.id, day_of_week: local.dow, opens: "18:00", closes: "23:59" },
+      { vendor_id: night.id, day_of_week: tomorrowDow, opens: "00:00", closes: "02:00" },
+    ]),
+    "night hours",
+  );
+  const nightFood = await product(night.id);
+  const evening = atLocal(local.date, "18:00", TZ);
+  const nightView = (must(await customer.client.rpc("get_vendor", { p_vendor_id: night.id }), "get_vendor") as NearbyVendor[])[0];
+  check("night store at mid-day: closed, opens at 6:00 PM its time", nightView?.open_now === false && Date.parse(nightView?.opens_at ?? "") === evening.getTime(), nightView?.opens_at);
+  const nightAsap = await place(customer.client, night.id, nightFood.id, null);
+  check("night store, ASAP at mid-day: OUTSIDE_HOURS", nightAsap.error?.message === "OUTSIDE_HOURS", nightAsap.error?.message);
+  const sevenPm = await place(customer.client, night.id, nightFood.id, atLocal(local.date, "19:00", TZ));
+  check("night store, 7:00 PM today: placed as a pre-order", !sevenPm.error, sevenPm.error?.message);
+  await accept(nightVendor, sevenPm);
+  const sixFifteen = await place(customer.client, night.id, nightFood.id, atLocal(local.date, "18:15", TZ));
+  check("night store, 6:15 PM (opens 6 PM, 30 min prep): READY_TOO_SOON", sixFifteen.error?.message === "READY_TOO_SOON", sixFifteen.error?.message);
+  const oneAm = await place(customer.client, night.id, nightFood.id, atLocal(dayAfter(local.date), "01:00", TZ));
+  check("night store, 1:00 AM tonight (tomorrow in its zone): READY_OUTSIDE_HOURS", oneAm.error?.message === "READY_OUTSIDE_HOURS", oneAm.error?.message);
+  const nightOrders = must(await nightVendor.client.rpc("vendor_orders"), "vendor_orders") as { preorder: boolean; requested_at: string }[];
+  check("the night vendor sees the 7:00 PM order as a pre-order", nightOrders.length === 1 && nightOrders[0].preorder === true, nightOrders);
+
+  // The daily limit counts the store's own calendar day: last night's order at 12:30 AM
+  // (today in its zone) counts, yesterday evening's at 11:30 PM doesn't.
+  const pastOrder = (createdAt: Date) => ({
+    customer_id: customer.id, vendor_id: night.id, fulfillment: "pickup", delivery_address: null,
+    subtotal: 90, delivery_fee: 0, total: 90, payment_method: "cash", status: "completed", note: null,
+    created_at: createdAt.toISOString(), updated_at: createdAt.toISOString(), ended_at: createdAt.toISOString(), requested_at: null,
+  });
+  must(
+    await admin.from("orders").insert([
+      pastOrder(atLocal(dayBefore(local.date), "23:30", TZ)),
+      pastOrder(atLocal(local.date, "00:30", TZ)),
+    ]),
+    "insert last night's orders",
+  );
+  const count = (must(await nightVendor.client.rpc("get_my_vendor"), "get_my_vendor") as { orders_today: number }[])[0];
+  check("orders today in the store's zone: the 12:30 AM one and the 7:00 PM pre-order (not 11:30 PM yesterday)", count?.orders_today === 2, count);
+  const third = await place(customer.client, night.id, nightFood.id, atLocal(local.date, "21:00", TZ));
+  check("night store, 9:00 PM: placed (3rd of 3 today)", !third.error, third.error?.message);
+  await accept(nightVendor, third);
+  const fourth = await place(customer.client, night.id, nightFood.id, atLocal(local.date, "22:00", TZ));
+  check("night store, 10:00 PM: FULLY_BOOKED (limit 3 on its own day)", fourth.error?.message === "FULLY_BOOKED", fourth.error?.message);
+}
+
 async function main() {
   unitTests();
   await databaseTests();
+  await preorderDatabaseTests();
 }
 
 main()

@@ -113,14 +113,19 @@ export default async function StorePage({ params }: Props) {
       <TopBar title={vendor.name} fallback="/browse" />
 
       <div className="overflow-hidden rounded-b-card bg-surface shadow-card">
-        <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open"} className="h-[136px]">
+        <VendorBanner
+          vendorId={vendor.id}
+          emojis={emojis}
+          dim={status !== "open" && status !== "preorder"}
+          className="h-[136px]"
+        >
           <HeartButton vendorId={vendor.id} vendorName={vendor.name} onImage className="absolute top-3 left-3" />
         </VendorBanner>
         <div className="px-4 pt-4 pb-5">
           {/* Name first, then status and rating side by side, then the rest. */}
           <h1 className="text-2xl leading-tight font-bold tracking-tight">{vendor.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <StatusPill status={status} />
+            <StatusPill status={status} opensAt={vendor.opens_at} timeZone={vendor.timezone} />
             <a href="#reviews" className="-my-2 inline-flex min-h-11 items-center px-1 text-[14px]">
               <RatingBadge rating={vendor} />
             </a>
@@ -131,7 +136,7 @@ export default async function StorePage({ params }: Props) {
             <p className="mt-2.5 text-muted">{vendor.description || vendor.tagline}</p>
           )}
 
-          {status !== "open" && (
+          {status !== "open" && status !== "preorder" && (
             <div
               className="mt-4 flex gap-2.5 rounded-btn bg-busy-soft px-3.5 py-3 text-[13.5px] leading-snug text-busy-ink"
               role="status"

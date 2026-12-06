@@ -57,7 +57,13 @@ Clean UI like a normal food ordering app; nothing fancy.
   (`src/lib/serve-time.ts`, with fixed clocks and several time zones), then `place_order()` with
   a requested time, the new error codes and "Sold outside Klows" on a throwaway store whose time
   zone is picked so its local time is mid-day (`@klows-servetest.test`), deleted afterwards even
-  on failure. Run it after any change to ready times, the time picker, capacity or place_order.
+  on failure. Step 21: also the pre-order rules (unit, fixed clocks: prep from opening, ASAP
+  refused, tomorrow refused, breaks, a night store across midnight, texts, statuses) and, on
+  its own stores, `place_order()` before opening (OUTSIDE_HOURS for ASAP, READY_TOO_SOON at
+  opening, `preorder` saved and shown to both sides, the "Pre-order · For …" notification,
+  `opens_at` in all three store lists, switched off, full) and a 6 PM – 2 AM night store in
+  its own zone (7 PM today placed, 1 AM refused, the daily limit on its own day). Run it
+  after any change to ready times, the time picker, capacity, pre-orders or place_order.
 - `npm run test:options` — runs `scripts/test-options.ts`: unit tests for the option rules
   (`src/lib/product-options.ts`), cart lines with options, old saved carts and the editor checks,
   then option RLS, `set_product_options()` and `place_order()` with options (missing required
@@ -295,6 +301,9 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `orders` (customer_id, vendor_id, fulfillment pickup|delivery, delivery_address, subtotal,
   delivery_fee, total, payment_method = 'cash', status, note, created_at, requested_at)
   - `requested_at` (Step 10) = when the customer wants it; null = ASAP.
+  - `preorder` (Step 21) = placed while the store was outside its hours (a pre-order for
+    later today). Set ONLY by `place_order()`; readable; returned by `vendor_orders()` /
+    `customer_orders()`.
   - `delivery_location` (Step 16) = the delivery spot (geography point; null for pickup).
     Hidden (no column grant), like `delivery_address`; the vendor reads it through
     `vendor_orders()` only after accepting.
@@ -418,7 +427,10 @@ Clean UI like a normal food ordering app; nothing fancy.
     `open_now`, `full_today`, `approx_lat`/`approx_lng` (the public point rounded to ~100 m), and (Step 11)
     `rating_avg` (1 decimal, null with no reviews) and `rating_count`, and (Step 16)
     `delivery_radius_km`, and `is_demo`; `nearby_vendors()` also returns `delivers_here` (the store delivers
-    and the given spot is inside its area; false when it doesn't deliver)
+    and the given spot is inside its area; false when it doesn't deliver). Step 21: all three
+    (with `my_favorites()`) return `opens_at` = the next opening later today
+    (`private.store_opens_at()`: today's first range that opens after the local time now)
+    while the store is switched on but outside its hours; else null
   - **The store's public point** (`vendors.public_location`, CvSU demo fix): the pin moved
     100–200 m in a random direction, picked by a trigger (`private.vendors_place_and_demo`)
     on insert and whenever `location` changes; nobody can read or write it. EVERYTHING a
@@ -446,7 +458,11 @@ Clean UI like a normal food ordering app; nothing fancy.
 - `place_order(p_vendor_id, p_fulfillment, p_items [{product_id, qty}], p_delivery_address?, p_note?, p_ready_at?, p_delivery_lat?, p_delivery_lng?, p_delivery_source?)`
   returns the order id. Delivery (Step 16) needs the customer's spot with source `gps` or
   `pin` (never `default`: LOCATION_REQUIRED) inside the store's area (OUTSIDE_DELIVERY_AREA);
-  the spot is saved in `orders.delivery_location`. Pickup ignores the spot. `p_ready_at` (Step 10) = the requested time, null = ASAP. Each item may
+  the spot is saved in `orders.delivery_location`. Pickup ignores the spot. `p_ready_at` (Step 10) = the requested time, null = ASAP.
+  Step 21 (pre-orders): outside its hours right now, ASAP gets OUTSIDE_HOURS, but a time
+  later today inside its hours is accepted as a pre-order (`orders.preorder` = true); its
+  earliest time = the next opening + prep (+15 min delivery), rounded up to 5 minutes
+  (`private.earliest_ready_at()`), else READY_TOO_SOON. Each item may
   carry `options: [option ids]` (Step 10b); a missing or null `options` key = no options (so
   older browsers keep working). Lines are merged by product + set of options. Error codes in
   `error.message`: NOT_CUSTOMER, ACCOUNT_SUSPENDED (Step 17), VENDOR_NOT_FOUND,
@@ -557,7 +573,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 ## Business rules (enforce in the database, not only in the UI)
 
 - **Orders are created only by `place_order()`** (SQL function, one transaction): lock the
-  vendor row; check the store is open (`is_open`) and inside today's operating hours; every
+  vendor row; check the store is open (`is_open`) and inside today's operating hours (Step 21:
+  or, for a pre-order, that the requested time later today is inside them); every
   product is available and belongs to that vendor; delivery only if the vendor offers it;
   subtotal ≥ min_order; and today's orders (not declined or cancelled) < daily_capacity.
   Then insert the order, items, and the first history row. Return clear error codes.
@@ -580,15 +597,42 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
 - **Can serve you (Step 10)**: the customer picks ASAP (default) or a time later today in
   15-minute steps (`WhenProvider`, saved in the browser by `src/lib/when-store.ts`; a time that
   has passed is ASAP). Earliest ready time = now + `prep_minutes` (+15 min for delivery), rounded
-  up to 5 minutes. A store can serve only if it is switched on AND open right now (no
-  pre-orders), not full today, and the time (for ASAP: the earliest ready time) is inside its
-  hours (closing time included) and not before the earliest ready time. The rule lives in
+  up to 5 minutes. A store can serve only if it is switched on, not full today, and the time
+  (for ASAP: the earliest ready time) is inside its hours (closing time included) and not
+  before the earliest ready time. ASAP needs it open right now; a time later today may be a
+  pre-order (Step 21, below). The rule lives in
   `src/lib/serve-time.ts` (pure, used by Home, Browse, the map, the storefront and checkout) and
   again in `place_order()`, which decides. All of it uses the store's time zone; the picker's
   "today" is the phone's day. Lists use pickup timing (delivery when the store only delivers or
   the "Offers delivery" filter is on); checkout uses the customer's choice. Orders show
   "For 3:00 PM" or "ASAP" (`WantedPill`) to the vendor (cards and order page) and on the
   customer's tracking page and Orders list.
+- **Pre-orders (Step 21)**: a customer may order while the store is outside its hours, for
+  a time LATER TODAY (the store's own day, its time zone) inside its hours; ASAP still needs
+  the store open right now. Rules (decided 2026-12-07): (1) later today only, never
+  tomorrow; (2) the "Taking orders" switch (`is_open`) must be on, no other vendor setting;
+  (3) prep starts at opening: opens 10:00, 30 min prep -> earliest 10:30 (10:45 delivery);
+  (4) everything else unchanged: the daily limit (the store's today), the 2-pending limit,
+  the vendor accepts or declines (also while outside their hours). Same rule in
+  `canServe()` (`nextOpenToday()`, reason `opens_later`, `Serve.preorder`/`opensAt`) and in
+  `place_order()`, which decides.
+  - Store status `preorder` (`vendorStatus()`: switched on, closed now, `opens_at` set, not
+    full): pill "Opens 10:00 AM" + ube "Pre-order" tag (`StatusPill`, `PreorderTag`); its
+    food can go in the cart (`canAddToCart()`, `productBlock()`, product page note), but it
+    isn't "open now" (`canOrder()`: the Open now filter, Home sorting). A store with no more
+    hours today stays `closed_now`.
+  - Storefront "Your time": "Pre-order for later today" + "Pick a time", then "Pre-order ·
+    Ready by 12:00 PM"; cards "Pre-order · Ready by …"; map markers grey unless it can serve
+    the chosen time. Cart: "{store} opens at 10:00 AM. You can pre-order…" (`CheckNotes`).
+    Checkout: with ASAP, "Pick a time later today to pre-order" and Place order stays off;
+    with a time, "This is a pre-order. {store} opens at 10:00 AM and will confirm your order
+    then." Confirmation (`/orders/[id]?placed=1`, pending): "Pre-order for 12:00 PM. The store
+    will confirm when they open at 10:00 AM." (opening time from `get_vendor().opens_at`).
+  - Vendor: "Pre-order" tag next to "For 12:00 PM" (`WantedPill preorder`) on order cards
+    and the order page; the new-order notification body ends "Pre-order · For 12:00 PM"
+    (`private.notify_order_status`, `wantedText()`). The vendor's own status pill never shows
+    `preorder` (`get_my_vendor()` has no `opens_at`); its "outside your hours" text says
+    customers can pre-order for later today.
 - **Ratings and reviews (Step 11)**: rules in `src/lib/reviews.ts` (pure + loaders). A store
   with fewer than 3 reviews shows "New" instead of its average; otherwise "★ 4.6 (23)"
   (`RatingBadge`). Customer: "How was it? Rate your order" on completed orders in the Orders
@@ -1167,10 +1211,10 @@ One step per session, in this order. The full prompts are in `docs/prompts.md` (
   "Check your email" screen and a "Confirm my email" page; at most 2 pending orders per
   customer (`place_order()`); vendors block/unblock customers (`store_blocks`); Privacy
   Notice 2026-12-06. Both Supabase switches are set by hand (`docs/account-safety-setup.md`).
-- **Possible later step (not in scope now) — Pre-orders (order now for later today)**: let a
-  customer order while the store is outside its hours (e.g. at 8 AM for 12 PM when it opens at
-  10 AM). Today every order needs the store open right now (decided in Step 10); allowing this
-  would change `place_order()`'s OUTSIDE_HOURS rule, the cart and the "+" buttons.
+- **Step 21 — Pre-orders** (done, added after the feature freeze at the user's request,
+  2026-12-07): order now for later today while the store is outside its hours (e.g. at 8 AM
+  for 12 PM when it opens at 10 AM); see "Pre-orders (Step 21)". Still not allowed: orders
+  for another day.
 
 ## Milestone 2 rules
 
@@ -1190,8 +1234,8 @@ One step per session, in this order. The full prompts are in `docs/prompts.md` (
 - **Counts stay private**: favorite counts and order counts are never shown to customers.
 - **Privacy**: follow the Data Privacy Act of 2012 (RA 10173): consent at sign-up, a privacy
   page, account deletion. Collect only what the app needs.
-- **Feature freeze**: the feature list is frozen. Anything new goes under future work (like
-  "Possible later step" above), not into the app.
+- **Feature freeze**: the feature list is frozen. Anything new goes under future work, not into
+  the app (Step 21, pre-orders, was the one exception, asked for by the user).
 
 ## How to work in this repo
 

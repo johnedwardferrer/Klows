@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { NEARBY_RADIUS_M } from "./config.ts";
 import { formatPrice, formatTime } from "./format.ts";
 import type { ProductRank, StoreRank } from "./recommendations.ts";
+import { clock } from "./serve-time.ts";
 
 // Shapes returned by nearby_vendors() / get_vendor() and the products table, plus the
 // rules for showing a vendor's status. Used on the server and in the browser.
@@ -37,6 +38,9 @@ export type NearbyVendor = {
   delivers_here: boolean;
   // A made-up seeded store ("Demo store" label). Set only by the seed; never for sign-ups.
   is_demo: boolean;
+  // Step 21: the store's next opening later today (ISO time) while it is switched on but
+  // outside its hours; null otherwise. Such a store takes pre-orders for later today.
+  opens_at: string | null;
 };
 
 // get_vendor() has no customer location, so no distance or delivers_here (the storefront
@@ -78,24 +82,36 @@ export type VendorHours = Hours & { vendor_id: string };
 export const PRODUCT_COLUMNS =
   "id, vendor_id, name, description, price, category, emoji, photo_url, is_available, popular, option_groups(name, required, sort_order, options(is_available))";
 
-export type VendorStatus = "open" | "full" | "closed_now" | "closed";
+export type VendorStatus = "open" | "preorder" | "full" | "closed_now" | "closed";
 
-// open: taking orders now. full: daily limit reached. closed_now: switched on but outside
-// today's hours. closed: the vendor switched the store off. The database decides these
-// (open_now, full_today); the UI only labels them. place_order() checks them again.
-export function vendorStatus(v: Pick<NearbyVendor, "is_open" | "open_now" | "full_today">): VendorStatus {
+type StatusFields = Pick<NearbyVendor, "is_open" | "open_now" | "full_today"> & { opens_at?: string | null };
+
+// open: taking orders now. preorder (Step 21): switched on, outside its hours now, opens
+// later today: pre-orders for later today only. full: daily limit reached. closed_now:
+// switched on but no more hours today. closed: the vendor switched the store off. The
+// database decides these (open_now, full_today, opens_at); the UI only labels them.
+// place_order() checks them again.
+export function vendorStatus(v: StatusFields): VendorStatus {
   if (!v.is_open) return "closed";
-  if (!v.open_now) return "closed_now";
+  if (!v.open_now) return v.opens_at ? (v.full_today ? "full" : "preorder") : "closed_now";
   if (v.full_today) return "full";
   return "open";
 }
 
-export function canOrder(v: Pick<NearbyVendor, "is_open" | "open_now" | "full_today">): boolean {
+// Open right now (ASAP orders, the "Open now" filter). Pre-order stores are not.
+export function canOrder(v: StatusFields): boolean {
   return vendorStatus(v) === "open";
+}
+
+// Food can go in the cart: open now, or (Step 21) taking pre-orders for later today.
+export function canAddToCart(v: StatusFields): boolean {
+  const s = vendorStatus(v);
+  return s === "open" || s === "preorder";
 }
 
 export const STATUS_LABEL: Record<VendorStatus, string> = {
   open: "Open",
+  preorder: "Pre-order",
   full: "Full for today",
   closed_now: "Closed now",
   closed: "Closed",
@@ -103,10 +119,16 @@ export const STATUS_LABEL: Record<VendorStatus, string> = {
 
 export const STATUS_WHY: Record<VendorStatus, string> = {
   open: "",
+  preorder: "This store is closed right now. You can pre-order for later today: pick a time.",
   full: "This store has reached its order limit for today. Try again tomorrow.",
   closed_now: "This store is outside its opening hours right now.",
   closed: "This store is closed and not taking orders right now.",
 };
+
+// "Opens 10:00 AM" (the store's time zone), for a pre-order store's status pill.
+export function opensText(opensAt: string, timeZone: string): string {
+  return `Opens ${clock(new Date(opensAt), timeZone)}`;
+}
 
 export type NearbyData = {
   vendors: NearbyVendor[];

@@ -9,12 +9,15 @@ import { useDeliveryCheck } from "./use-delivery-check";
 
 // Storefront (Step 10): when this store can have the order ready for the customer's chosen
 // time ("Ready by 6:45 PM"), or why it can't. Closed and full stores already explain
-// themselves above, so this shows only while the store is taking orders.
+// themselves above, so this shows only while the store is taking orders. Step 21: also for
+// a store that is closed now but opens later today ("Opens at 10:00 AM. Pick a time…",
+// then "Pre-order · Ready by 12:00 PM").
 // Step 16: a store that only delivers, and not to the customer's location, can't serve.
 export function StoreServe({ vendor, hours }: { vendor: StoreVendor; hours: Hours[] }) {
   const { when, now, ready, openPicker } = useWhen();
   const dc = useDeliveryCheck(vendor.id, vendor.offers_delivery);
-  if (!ready || vendorStatus(vendor) !== "open") return null;
+  const status = vendorStatus(vendor);
+  if (!ready || (status !== "open" && status !== "preorder")) return null;
 
   const v = { ...vendor, delivers_here: dc.state === "ready" ? dc.delivers : undefined };
   const main = listFulfillment(v);
@@ -29,6 +32,7 @@ export function StoreServe({ vendor, hours }: { vendor: StoreVendor; hours: Hour
           <div className="text-xs font-semibold text-primary-dark">Your time</div>
           {serve.ok ? (
             <div className="text-[15px] font-bold text-ink" data-testid="ready-by">
+              {serve.preorder && "Pre-order · "}
               Ready by {clock(serve.readyAt, vendor.timezone)}
               <span className="font-semibold text-muted"> · {main}</span>
               {otherServe?.ok && (
@@ -37,6 +41,8 @@ export function StoreServe({ vendor, hours }: { vendor: StoreVendor; hours: Hour
                 </span>
               )}
             </div>
+          ) : serve.reason === "opens_later" ? (
+            <div className="text-[15px] font-bold text-ink">Pre-order for later today</div>
           ) : (
             <div className="text-[15px] font-bold text-ink">Can&apos;t serve at that time</div>
           )}
@@ -53,7 +59,7 @@ export function StoreServe({ vendor, hours }: { vendor: StoreVendor; hours: Hour
           <span>
             {reasonText(serve, when, vendor)}{" "}
             <button type="button" onClick={openPicker} className="-my-3 inline-block py-3 font-semibold underline">
-              Change time
+              {serve.reason === "opens_later" ? "Pick a time" : "Change time"}
             </button>
           </span>
         </div>

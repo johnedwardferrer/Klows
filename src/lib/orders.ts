@@ -56,6 +56,8 @@ export type CustomerOrder = {
   updated_at: string;
   ended_at: string | null; // Step 14: when it became completed, declined or cancelled
   requested_at: string | null; // when the customer wants it; null = ASAP
+  // Step 21: placed while the store was outside its hours (a pre-order for later today).
+  preorder?: boolean;
   items: OrderItem[];
   timezone: string; // the vendor's, for showing times
   review: Review | null; // Step 11: the customer's review of this order, if any
@@ -298,7 +300,8 @@ export function placeOrderMessage(
     case "STORE_CLOSED":
       return `${v} is closed right now and isn't taking orders. Try again when it opens.`;
     case "OUTSIDE_HOURS":
-      return `${v} is outside its opening hours right now. Check the store's hours and order when it's open.`;
+      // Step 21: only ASAP orders get this now (a time later today can be a pre-order).
+      return `${v} is outside its opening hours right now. Pick a time later today to pre-order, or check the store's hours.`;
     case "FULLY_BOOKED":
       return `${v} is full for today: it has reached its order limit. Try again tomorrow.`;
     case "PRODUCT_UNAVAILABLE":

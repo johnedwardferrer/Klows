@@ -21,6 +21,8 @@ export type VendorOrder = {
   updated_at: string;
   ended_at: string | null; // Step 14: when it became completed, declined or cancelled
   requested_at: string | null; // when the customer wants it; null = ASAP
+  // Step 21: placed while the store was outside its hours (a pre-order for later today).
+  preorder?: boolean;
   customer_name: string;
   customer_phone: string | null; // null until the vendor accepts
   delivery_address: string | null; // null until the vendor accepts

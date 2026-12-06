@@ -21,6 +21,7 @@ import {
   type StoreVendor,
 } from "@/lib/vendors";
 import { OPTION_GROUP_COLUMNS, toGroups } from "@/lib/product-options";
+import { clock } from "@/lib/serve-time";
 import { ProductActions } from "./product-actions";
 import { buttonClass } from "@/components/ui/button";
 
@@ -77,7 +78,8 @@ export default async function ProductPage({ params }: Props) {
   const groups = toGroups((groupsRes?.data ?? []) as Parameters<typeof toGroups>[0]);
 
   const status = vendorStatus(vendor);
-  const ok = product.is_available && status === "open";
+  // Step 21: a store taking pre-orders (closed now, opens later today) can be added to.
+  const ok = product.is_available && (status === "open" || status === "preorder");
   const why = product.options_blocked
     ? `No ${product.options_blocked.toLowerCase()} choice is available right now, so this can't be ordered.`
     : !product.is_available
@@ -113,6 +115,19 @@ export default async function ProductPage({ params }: Props) {
           >
             <Icon name="info" className="mt-px h-[18px] w-[18px]" />
             <span>{why}</span>
+          </div>
+        )}
+
+        {ok && status === "preorder" && vendor.opens_at && (
+          <div
+            className="mt-4 flex gap-2.5 rounded-btn bg-primary-soft px-3.5 py-3 text-[13.5px] leading-snug text-primary-dark"
+            role="status"
+          >
+            <Icon name="clock" className="mt-px h-[18px] w-[18px]" />
+            <span>
+              {vendor.name} opens at {clock(new Date(vendor.opens_at), vendor.timezone)}. You can pre-order now for
+              later today: pick the time at checkout.
+            </span>
           </div>
         )}
 

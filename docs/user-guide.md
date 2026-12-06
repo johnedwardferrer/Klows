@@ -80,6 +80,12 @@ Tap the **heart** to save the store to your favorites (**Account → Favorites**
 5. Check **When do you want it?** (ASAP or a time), then tap **Place order**. You pay cash
    on pickup or delivery.
 
+**Pre-order**: a store that is closed now but opens later today shows **Opens 10:00 AM**
+and a **Pre-order** tag. You can add its food and order now for a time **later today**:
+at checkout tap **Change** under **When do you want it?** and pick a time (ASAP isn't
+possible until it opens). The earliest time is its opening plus its preparation time. The
+store confirms your order when it opens. Orders for another day aren't possible.
+
 You can have **2 orders waiting** for a store to accept at the same time. For a third, wait
 until a store accepts one, or cancel one. If a store says it **isn't taking orders from
 you**, you can still order from other stores.
@@ -154,6 +160,11 @@ store as "Deleted user".
   notifications** (Android phones work best; on an iPhone, add Klows to the Home Screen first).
 - Open the order and tap **Accept order** or **Decline order** (pick a reason). The
   customer's phone and delivery address show only after you accept.
+- **Pre-orders**: while **Taking orders** is on but you are outside your opening hours,
+  customers can order for a time later today (from your opening time plus your prep time).
+  These orders have a **Pre-order** tag next to the time ("For 12:00 PM"). Accept or decline
+  them as usual, also before you open. They count toward today's order limit. Don't want
+  orders while you are closed? Turn **Taking orders** off.
 - Then tap **Start preparing**, **Ready for pickup** (or **Out for delivery**) and
   **Mark as completed**. The customer sees each step right away.
 - **Chat with customer** on the order page; quick replies fill in common messages.

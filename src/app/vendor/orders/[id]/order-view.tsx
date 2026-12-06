@@ -84,9 +84,9 @@ export function VendorOrderView({
             </h2>
             <VendorStatusPill status={order.status} />
           </div>
-          <div className="mt-2 flex items-center gap-2 text-[14px] text-muted">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-muted">
             <span>Customer wants it</span>
-            <WantedPill requestedAt={order.requested_at} timeZone={tz} />
+            <WantedPill requestedAt={order.requested_at} timeZone={tz} preorder={order.preorder} />
           </div>
           {(order.status === "declined" || order.status === "cancelled") && (
             <p className="mt-2 text-[14px] text-muted">

@@ -2,18 +2,20 @@ import Link from "next/link";
 import { FoodArt } from "@/components/food-art";
 import { categoryOf } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
-import { STATUS_LABEL, vendorStatus, type NearbyVendor, type Product } from "@/lib/vendors";
+import { STATUS_LABEL, canAddToCart, vendorStatus, type NearbyVendor, type Product } from "@/lib/vendors";
 import { AddButton } from "./add-button";
 import { OverBudgetTag } from "./budget-bits";
 import { Pill } from "@/components/ui/status-pill";
 
-type VendorState = Pick<NearbyVendor, "id" | "name" | "is_open" | "open_now" | "full_today">;
+type VendorState = Pick<NearbyVendor, "id" | "name" | "is_open" | "open_now" | "full_today"> & {
+  opens_at?: string | null;
+};
 
-// Why a product can't be ordered right now, or null when it can.
+// Why a product can't be added to the cart now, or null when it can. Step 21: a store
+// taking pre-orders (closed now, opens later today) takes food into the cart.
 export function productBlock(product: Product, vendor: VendorState): string | null {
   if (!product.is_available) return "Unavailable";
-  const status = vendorStatus(vendor);
-  return status === "open" ? null : STATUS_LABEL[status];
+  return canAddToCart(vendor) ? null : STATUS_LABEL[vendorStatus(vendor)];
 }
 
 // Step 12: one of the store's top 3 most ordered items (store_rank from best_sellers() or

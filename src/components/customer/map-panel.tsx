@@ -11,7 +11,7 @@ import { buttonClass } from "@/components/ui/button";
 import { toneFor } from "@/lib/categories";
 import {
   STATUS_WHY,
-  canOrder,
+  canAddToCart,
   vendorStatus,
   type NearbyVendor,
   type VendorStatus,
@@ -45,6 +45,7 @@ type Props = {
 
 const MARKER_CLASS: Record<VendorStatus, string> = {
   open: "",
+  preorder: "",
   full: " mk--full",
   closed_now: " mk--off",
   closed: " mk--off",
@@ -149,7 +150,10 @@ export default function MapPanel(props: Props) {
     for (const v of vendors) {
       keep.add(v.id);
       const status = vendorStatus(v);
-      const cant = status === "open" && serves?.get(v.id)?.ok === false;
+      // Step 21: a pre-order store is grey unless it can serve the chosen time.
+      const cant =
+        (status === "open" && serves?.get(v.id)?.ok === false) ||
+        (status === "preorder" && serves?.get(v.id)?.ok !== true);
       const emoji = emojis.get(v.id)?.[0] ?? "🍽️";
       const icon = L.divIcon({
         className: "mkwrap",
@@ -166,7 +170,7 @@ export default function MapPanel(props: Props) {
       }
       m.setLatLng([v.approx_lat, v.approx_lng]);
       m.setIcon(icon);
-      m.setZIndexOffset(selected === v.id ? 1000 : status === "open" && !cant ? 100 : 0);
+      m.setZIndexOffset(selected === v.id ? 1000 : (status === "open" || status === "preorder") && !cant ? 100 : 0);
     }
     for (const [id, m] of markers.current) {
       if (!keep.has(id)) {
@@ -371,7 +375,7 @@ function VendorPreview({
   onClose: () => void;
 }) {
   const status = vendorStatus(vendor);
-  const ok = canOrder(vendor);
+  const ok = canAddToCart(vendor);
   return (
     <div className="animate-rise grid gap-3 rounded-card bg-surface p-3.5 shadow-raised">
       <div className="flex items-start gap-3">
@@ -379,7 +383,7 @@ function VendorPreview({
         <div className="min-w-0 flex-1">
           <div className="text-[16.5px] leading-tight font-bold">{vendor.name}</div>
           <div className="mt-1 mb-1.5 flex flex-wrap gap-1.5">
-            <StatusPill status={status} />
+            <StatusPill status={status} opensAt={vendor.opens_at} timeZone={vendor.timezone} />
             {vendor.vendor_type && (
               <Pill tone="neutral">{vendor.vendor_type}</Pill>
             )}
@@ -399,7 +403,7 @@ function VendorPreview({
           <HeartButton vendorId={vendor.id} vendorName={vendor.name} />
         </div>
       </div>
-      {!ok && <p className="text-[13.5px] text-muted">{STATUS_WHY[status]}</p>}
+      {(!ok || status === "preorder") && <p className="text-[13.5px] text-muted">{STATUS_WHY[status]}</p>}
       <Link
         href={`/store/${vendor.id}`}
         className={buttonClass(ok ? "primary" : "secondary", "min-h-11 w-full text-sm")}

@@ -1,5 +1,6 @@
 // "Can serve you" (Step 10). The customer picks when they want the food: ASAP (null) or a
-// time later today. These pure rules say whether a vendor can have the order ready by then
+// time later today. Step 21: a store that is switched on but outside its hours right now
+// takes pre-orders for a time later today (its own day); ASAP still needs it open now. These pure rules say whether a vendor can have the order ready by then
 // and when. place_order() runs the same rule in the database and has the final say; this
 // copy lets Home, Browse, the map, the storefront and checkout show "Ready by 6:45 PM" or
 // why a vendor can't serve. All store times use the vendor's own time zone.
@@ -13,11 +14,22 @@ export type Fulfillment = "pickup" | "delivery";
 // reached (Klows orders + sales outside Klows). outside_hours: not open at the chosen time
 // (for ASAP: it closes before the food would be ready). too_soon: earlier than its prep time.
 // no_delivery_here (Step 16): it only delivers, and not to the customer's location.
-export type ServeReason = "closed" | "closed_now" | "full" | "outside_hours" | "too_soon" | "no_delivery_here";
+// opens_later (Step 21): ASAP at a store that is closed now but opens later today (pick a
+// time to pre-order). closed_now is then only for a store with no more hours today.
+export type ServeReason =
+  | "closed"
+  | "closed_now"
+  | "opens_later"
+  | "full"
+  | "outside_hours"
+  | "too_soon"
+  | "no_delivery_here";
 
+// preorder (Step 21): the store is outside its hours right now; opensAt = its next opening
+// today (set when it is closed now and opens later today).
 export type Serve =
-  | { ok: true; readyAt: Date }
-  | { ok: false; reason: ServeReason; earliest: Date };
+  | { ok: true; readyAt: Date; preorder: boolean; opensAt: Date | null }
+  | { ok: false; reason: ServeReason; earliest: Date; opensAt: Date | null };
 
 export type ServeVendor = {
   is_open: boolean;
@@ -34,11 +46,12 @@ export const DELIVERY_EXTRA_MINUTES = 15;
 export const SLOT_MINUTES = 15;
 const FIVE_MIN = 5 * 60_000;
 
-// Earliest ready time for an order placed at `now`: prep time (+15 min for delivery),
-// rounded up to the next 5 minutes. Same as private.earliest_ready() in the database.
-export function earliestReady(prepMinutes: number, fulfillment: Fulfillment, now: Date): Date {
+// Earliest ready time when the work starts at `start` (now, or for a pre-order the store's
+// opening): prep time (+15 min for delivery), rounded up to the next 5 minutes. Same as
+// private.earliest_ready() / earliest_ready_at() in the database.
+export function earliestReady(prepMinutes: number, fulfillment: Fulfillment, start: Date): Date {
   const extra = fulfillment === "delivery" ? DELIVERY_EXTRA_MINUTES : 0;
-  const t = now.getTime() + (prepMinutes + extra) * 60_000;
+  const t = start.getTime() + (prepMinutes + extra) * 60_000;
   return new Date(Math.ceil(t / FIVE_MIN) * FIVE_MIN);
 }
 
@@ -92,10 +105,25 @@ export function openAt(hours: Hours[], timeZone: string, at: Date): boolean {
   );
 }
 
+// The store's next opening later today (its own day and time zone): the earliest range of
+// today that opens after the local time now, or null. Same as private.store_opens_at().
+export function nextOpenToday(hours: Hours[], timeZone: string, now: Date): Date | null {
+  const { dow, seconds } = localParts(now, timeZone);
+  const later = hours
+    .filter((h) => h.day_of_week === dow && toSeconds(h.opens) > seconds)
+    .map((h) => toSeconds(h.opens));
+  if (!later.length) return null;
+  // Whole seconds from now to the opening (the local clock has no daylight-saving jump
+  // inside one day for the zones we use; place_order() decides anyway).
+  const ms = now.getTime() - (now.getTime() % 1000);
+  return new Date(ms + (Math.min(...later) - seconds) * 1000);
+}
+
 // --- The rule ---
 
 // Can this vendor have the order ready at `when` (null = ASAP)? `hours` are this vendor's
-// weekly hours. The store must be open right now for every order (no pre-orders).
+// weekly hours. ASAP needs the store open right now; a chosen time later today may be a
+// pre-order (Step 21): prep then starts at the store's next opening.
 export function canServe(
   v: ServeVendor,
   hours: Hours[],
@@ -103,14 +131,19 @@ export function canServe(
   fulfillment: Fulfillment,
   now: Date = new Date(),
 ): Serve {
-  const earliest = earliestReady(v.prep_minutes, fulfillment, now);
-  const no = (reason: ServeReason): Serve => ({ ok: false, reason, earliest });
+  const opensAt = v.is_open && !v.open_now ? nextOpenToday(hours, v.timezone, now) : null;
+  // Prep starts now, or for a store that is closed now at its next opening.
+  const earliest = earliestReady(v.prep_minutes, fulfillment, opensAt ?? now);
+  const no = (reason: ServeReason): Serve => ({ ok: false, reason, earliest, opensAt });
   if (!v.is_open) return no("closed");
-  if (!v.open_now) return no("closed_now");
+  if (!v.open_now && !opensAt) return no("closed_now");
   if (v.full_today) return no("full");
   if (fulfillment === "delivery" && v.delivers_here === false) return no("no_delivery_here");
   if (when === null) {
-    return openAt(hours, v.timezone, earliest) ? { ok: true, readyAt: earliest } : no("outside_hours");
+    if (opensAt) return no("opens_later");
+    return openAt(hours, v.timezone, earliest)
+      ? { ok: true, readyAt: earliest, preorder: false, opensAt: null }
+      : no("outside_hours");
   }
   if (
     localParts(when, v.timezone).date !== localParts(now, v.timezone).date ||
@@ -119,7 +152,7 @@ export function canServe(
     return no("outside_hours");
   }
   if (when.getTime() < earliest.getTime()) return no("too_soon");
-  return { ok: true, readyAt: when };
+  return { ok: true, readyAt: when, preorder: !!opensAt, opensAt };
 }
 
 // On Browse and the storefront the customer hasn't chosen pickup or delivery yet: use
@@ -195,6 +228,8 @@ export function reasonShort(s: Extract<Serve, { ok: false }>, when: Date | null,
       return "Closed";
     case "closed_now":
       return "Closed now";
+    case "opens_later":
+      return "Pick a time to pre-order";
     case "full":
       return "Full today";
     case "outside_hours":
@@ -218,6 +253,8 @@ export function reasonText(
       return `${name} is closed and not taking orders right now.`;
     case "closed_now":
       return `${name} is outside its opening hours right now.`;
+    case "opens_later":
+      return `${name} opens at ${clock(s.opensAt ?? s.earliest, v.timezone)}. Pick a time later today to pre-order (the earliest is ${clock(s.earliest, v.timezone)}).`;
     case "full":
       return `${name} has reached its order limit for today. Try again tomorrow.`;
     case "outside_hours":
@@ -225,7 +262,9 @@ export function reasonText(
         ? `${name} isn't open at ${clock(when, v.timezone)}. Pick a time inside its hours, or ASAP.`
         : `${name} closes before your order would be ready (about ${clock(s.earliest, v.timezone)}).`;
     case "too_soon":
-      return `${name} needs about ${formatMinutes(v.prep_minutes)} to prepare, so the earliest it can be ready is ${clock(s.earliest, v.timezone)}. Pick a later time or ASAP.`;
+      return s.opensAt
+        ? `${name} opens at ${clock(s.opensAt, v.timezone)} and needs about ${formatMinutes(v.prep_minutes)} to prepare, so the earliest it can be ready is ${clock(s.earliest, v.timezone)}. Pick a later time.`
+        : `${name} needs about ${formatMinutes(v.prep_minutes)} to prepare, so the earliest it can be ready is ${clock(s.earliest, v.timezone)}. Pick a later time or ASAP.`;
     case "no_delivery_here":
       return `${name} only delivers, and your location is outside its delivery area.`;
   }
@@ -234,9 +273,17 @@ export function reasonText(
 // Sort key for the "Can't serve" list: the closest to serving first.
 export const REASON_ORDER: Record<ServeReason, number> = {
   too_soon: 0,
-  outside_hours: 1,
-  full: 2,
-  closed_now: 3,
-  closed: 4,
-  no_delivery_here: 5,
+  opens_later: 1,
+  outside_hours: 2,
+  full: 3,
+  closed_now: 4,
+  closed: 5,
+  no_delivery_here: 6,
 };
+
+// "Pre-order · For 12:00 PM" / "For 12:00 PM" / "ASAP" (Step 21: orders placed while the
+// store was outside its hours say so, for the vendor and the customer).
+export function wantedText(requestedAt: string | null, timeZone: string, preorder = false): string {
+  const text = requestedText(requestedAt, timeZone);
+  return preorder && requestedAt ? `Pre-order · ${text}` : text;
+}

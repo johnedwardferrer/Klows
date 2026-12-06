@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useCart } from "./cart-provider";
 import type { CartCheck } from "./use-cart-check";
+import { clock } from "@/lib/serve-time";
+import { vendorStatus } from "@/lib/vendors";
 
 // The cart's store was removed or (Step 17) suspended: get_vendor() returns nothing. The
 // message comes from cartProblems(); this adds the way out, so checkout never just fails.
@@ -18,8 +20,17 @@ function StoreGone({ vendorId }: { vendorId: string }) {
 }
 
 // Messages from the fresh check of one store's cart: problems that stop checkout, or a
-// price change.
-export function CheckNotes({ check, vendorId }: { check: CartCheck; vendorId: string }) {
+// price change. Step 21: on the cart, a store that is closed now but opens later today says
+// it takes pre-orders (checkout explains it with the chosen time instead: preorderNote off).
+export function CheckNotes({
+  check,
+  vendorId,
+  preorderNote = true,
+}: {
+  check: CartCheck;
+  vendorId: string;
+  preorderNote?: boolean;
+}) {
   if (check.state === "loading") {
     return <p className="text-sm text-muted" role="status">Checking your cart with the store…</p>;
   }
@@ -46,6 +57,12 @@ export function CheckNotes({ check, vendorId }: { check: CartCheck; vendorId: st
         </div>
       ))}
       {!check.vendor && <StoreGone vendorId={vendorId} />}
+      {preorderNote && check.vendor?.opens_at && vendorStatus(check.vendor) === "preorder" && (
+        <Notice tone="info">
+          {check.vendor.name} opens at {clock(new Date(check.vendor.opens_at), check.vendor.timezone)}. You can
+          pre-order for later today: pick the time at checkout.
+        </Notice>
+      )}
       {check.pricesChanged && <Notice tone="info">Some prices changed since you added the food. Your cart shows the current prices.</Notice>}
     </>
   );

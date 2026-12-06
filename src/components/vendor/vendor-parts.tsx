@@ -67,6 +67,7 @@ export function storeStatus(store: MyStore): VendorStatus {
 
 const STORE_TONE: Record<VendorStatus, "open" | "busy" | "neutral"> = {
   open: "open",
+  preorder: "neutral",
   full: "busy",
   closed_now: "neutral",
   closed: "neutral",
@@ -75,7 +76,10 @@ const STORE_TONE: Record<VendorStatus, "open" | "busy" | "neutral"> = {
 export const STORE_WHY: Record<VendorStatus, string> = {
   open: "Customers can order from you now.",
   full: "You've reached today's order limit, so customers can't order. Raise the limit in Store if you can make more.",
-  closed_now: "You're taking orders, but it's outside your opening hours, so customers can't order right now.",
+  // get_my_vendor() has no opens_at, so the vendor's own status is never "preorder".
+  preorder: "You're outside your opening hours. Customers can pre-order for later today.",
+  closed_now:
+    "You're taking orders, but it's outside your opening hours. Customers can't order now, but can pre-order for a time later today when you open again today.",
   closed: "Your store is switched off. Customers can see your menu but can't order.",
 };
 
@@ -238,7 +242,7 @@ export function OrderCard({ order, timeZone }: { order: VendorOrder; timeZone: s
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-bold">#{order.id}</span>
-              <WantedPill requestedAt={order.requested_at} timeZone={timeZone} />
+              <WantedPill requestedAt={order.requested_at} timeZone={timeZone} preorder={order.preorder} />
             </div>
             {/* A long name is shortened, never the time. */}
             <div className="flex min-w-0 text-[13px] text-muted">

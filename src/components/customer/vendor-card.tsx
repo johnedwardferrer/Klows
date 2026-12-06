@@ -62,6 +62,7 @@ export function VendorMeta({ vendor, serve }: { vendor: NearbyVendor; serve?: Se
         <Icon name="clock" className="h-[15px] w-[15px] text-muted" />
         {serve?.ok ? (
           <span className="font-semibold" data-testid="ready-by">
+            {serve.preorder ? "Pre-order · " : ""}
             {readyText(serve.readyAt, vendor.timezone)}
           </span>
         ) : (
@@ -81,8 +82,9 @@ export function VendorMeta({ vendor, serve }: { vendor: NearbyVendor; serve?: Se
   );
 }
 
-// Why a store that is open can't serve the chosen time ("Too soon · earliest 6:45 PM").
-// Closed and full stores already say so in their status pill.
+// Why a store that is open (or, Step 21, taking pre-orders) can't serve the chosen time
+// ("Too soon · earliest 6:45 PM", "Pick a time to pre-order"). Closed and full stores
+// already say so in their status pill.
 export function ServeReason({
   vendor,
   serve,
@@ -94,7 +96,8 @@ export function ServeReason({
   when: Date | null;
   className?: string;
 }) {
-  if (!serve || serve.ok || vendorStatus(vendor) !== "open") return null;
+  const status = vendorStatus(vendor);
+  if (!serve || serve.ok || (status !== "open" && status !== "preorder")) return null;
   return (
     <p className={`flex items-center gap-1.5 text-[13px] font-semibold text-busy-ink ${className}`} data-testid="serve-reason">
       <Icon name="info" className="h-[15px] w-[15px] flex-none" />
@@ -126,9 +129,13 @@ export function VendorCard({
       href={`/store/${vendor.id}`}
       className="block h-full overflow-hidden rounded-card bg-surface shadow-card transition-shadow hover:shadow-raised"
     >
-      <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open" || serve?.ok === false}>
+      <VendorBanner
+        vendorId={vendor.id}
+        emojis={emojis}
+        dim={(status !== "open" && !(status === "preorder" && serve?.ok)) || serve?.ok === false}
+      >
         <span className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          <StatusPill status={status} />
+          <StatusPill status={status} opensAt={vendor.opens_at} timeZone={vendor.timezone} />
           {vendor.is_demo && <DemoTag />}
         </span>
       </VendorBanner>

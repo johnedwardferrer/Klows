@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useLiveOrders } from "@/components/use-live-orders";
 import { formatDateTime } from "@/lib/format";
-import { requestedText } from "@/lib/serve-time";
+import { clock, requestedText } from "@/lib/serve-time";
 import { isActive, loadMyOrder, orderHeadline, paymentText, timeline, type TrackedOrder } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/client";
 import { cancelOrder } from "../actions";
@@ -27,11 +27,14 @@ export function OrderTracker({
   viewerId,
   placed,
   hasMessages,
+  opensAt = null,
 }: {
   initial: TrackedOrder;
   viewerId: string;
   placed: boolean;
   hasMessages: boolean;
+  // Step 21: the store's opening time today, for a pre-order placed while it was closed.
+  opensAt?: string | null;
 }) {
   const [order, setOrder] = useState(initial);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -91,6 +94,14 @@ export function OrderTracker({
             <p className="mt-1 text-4xl font-bold tracking-tight text-primary" data-testid="order-number">
               #{order.id}
             </p>
+            {order.preorder && order.requested_at && (
+              <p className="mt-3 text-[14px] text-muted" data-testid="preorder-confirm">
+                Pre-order for {clock(new Date(order.requested_at), order.timezone)}.
+                {opensAt && order.status === "pending" && (
+                  <> The store will confirm when they open at {clock(new Date(opensAt), order.timezone)}.</>
+                )}
+              </p>
+            )}
           </section>
         )}
 
@@ -105,9 +116,9 @@ export function OrderTracker({
             <OrderStatusPill status={order.status} />
           </div>
           <p className="mt-1 text-[14px] text-muted">{head.text}</p>
-          <div className="mt-2.5 mb-4 flex items-center gap-2 text-[14px] text-muted">
+          <div className="mt-2.5 mb-4 flex flex-wrap items-center gap-2 text-[14px] text-muted">
             <span>You want it</span>
-            <WantedPill requestedAt={order.requested_at} timeZone={order.timezone} />
+            <WantedPill requestedAt={order.requested_at} timeZone={order.timezone} preorder={order.preorder} />
           </div>
           <Timeline steps={steps} timeZone={order.timezone} />
           {order.status === "pending" && (

@@ -320,6 +320,14 @@ async function databaseTests() {
   // Pedro (customer): ordered at both stores; both block him, then his account is deleted.
   await endActiveOrders(vendorA, storeA.id);
   await endActiveOrders(vendorB, storeB.id);
+  // The races above don't have to give him an order at store B (store A's request goes out
+  // first and may win every round), so make sure he has one, then end it (his account is
+  // deleted below, which needs no active orders).
+  const pedroAtB = must(await admin.from("orders").select("id").eq("customer_id", pedro.id).eq("vendor_id", storeB.id).limit(1), "pedro at B");
+  if (!pedroAtB.length) {
+    await placeOk(pedro, storeB, "he orders at store B too (setup)");
+    await endActiveOrders(vendorB, storeB.id);
+  }
   const pedroA = must(await admin.from("orders").select("id").eq("customer_id", pedro.id).eq("vendor_id", storeA.id).limit(1).single(), "pedro A").id as number;
   check("store A blocks him (setup)", code(await vendorA.client.rpc("block_customer", { p_order_id: pedroA })) === "ok");
   const pedroB = must(await admin.from("orders").select("id").eq("customer_id", pedro.id).eq("vendor_id", storeB.id).limit(1).single(), "pedro B").id as number;

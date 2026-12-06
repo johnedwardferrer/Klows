@@ -96,6 +96,7 @@ function vendor(id: string, over: Partial<NearbyVendor> = {}): NearbyVendor {
     delivery_radius_km: 3,
     delivers_here: true,
     is_demo: false,
+    opens_at: null,
     ...over,
   };
 }
