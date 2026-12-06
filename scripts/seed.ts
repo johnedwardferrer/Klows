@@ -357,16 +357,19 @@ const DEMO_PLANS: PastPlan[] = [
 // (orders per day, busiest hours) has something to show. Other stores get 5-8; the
 // nearby-city stores (c1-c8, 6-16 km from the demo campus) a few.
 const PAST_ORDERS: Record<string, number> = { v1: 28, c1: 4, c2: 4, c3: 5, c4: 5, c5: 4, c6: 4, c7: 3 };
-// The nearby-city stores were added after the others. Their past orders get their food
-// picked last, so adding them didn't change what the older stores' past orders contain.
-const ADDED_LATER = /^c\d+$/;
+// Stores added later get their past orders' food picked after the older stores' (in the
+// order they were added), so adding them didn't change what the older stores' past orders
+// contain: the nearby-city stores (c1-c8), then the 9 AM - 5 PM stores added for the thesis
+// defense (k1-k10 around campus, m1-m10 farther in Imus, t1-t10 in nearby cities).
+const ADDED_LATER = [/^c\d+$/, /^[kmt]\d+$/];
+const addedLater = (key: string) => ADDED_LATER.findIndex((r) => r.test(key)) + 1;
 
 // Order times lean toward lunch, early dinner and late evening (minutes after midnight), so
 // "Busiest hours" has a shape.
 const MEAL_PEAKS = [12 * 60 + 15, 18 * 60 + 30, 21 * 60 + 30];
 
 // Stores that stay "New" (fewer than 3 reviews): [orders, reviews].
-const NEW_STORES: Record<string, [number, number]> = { v7: [1, 1], v9: [2, 2], n4: [2, 1], c8: [2, 1] };
+const NEW_STORES: Record<string, [number, number]> = { v7: [1, 1], v9: [2, 2], n4: [2, 1], c8: [2, 1], k9: [2, 1], t4: [1, 1] };
 
 const RATING_MIX = {
   great: [5, 5, 5, 5, 4, 4],
@@ -532,7 +535,7 @@ async function createPastOrders(
   };
   const now = Date.now();
   const iso = (ms: number) => new Date(ms).toISOString();
-  const laterLast = (a: DraftPlan, b: DraftPlan) => Number(ADDED_LATER.test(a.vendor)) - Number(ADDED_LATER.test(b.vendor));
+  const laterLast = (a: DraftPlan, b: DraftPlan) => addedLater(a.vendor) - addedLater(b.vendor);
   const drafts = [...plans].sort(laterLast).map((plan) => {
     const v = vendorOf(plan.vendor);
     const customer = byEmail.get(plan.customer)!;

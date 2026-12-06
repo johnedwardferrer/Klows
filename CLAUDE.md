@@ -1073,11 +1073,11 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   local only, not in the public repo).
   Test cases with results: `docs/test-cases.md`; user guide: `docs/user-guide.md`.
 
-- `seed/klows-seed.json`: 32 vendors, 166 products, 10 customers, categories, default location.
+- `seed/klows-seed.json`: 62 vendors, 286 products, 10 customers, categories, default location.
   All made up; every seeded store gets `is_demo` (the "Demo store" label), and the landing
   page says "Stores shown are made-up examples for demonstration."
   One vendor is closed (Oven ni Carmi) and one product is unavailable.
-- **Photos (Step 19; all products since 2026-12-05)**: every one of the 166 products has
+- **Photos (Step 19; all products since 2026-12-05)**: every one of the 286 products has
   `"photo": "<file>.jpg"`, one of 113 photos in `seed/photos/` (640 px JPEG). Rule: no two
   products of the same store share a photo; stores may share one. 87 are from Wikimedia
   Commons under public domain, CC0, CC BY or CC BY-SA only (no NC/ND), each picked by hand:
@@ -1097,7 +1097,8 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   Extra rice, Extra egg), Ate Joy's drinks, the Pares and night Tapsilog, the night Iced Barako
   Latte, and a daytime **Iced Coffee** (Ate Joy's Snack Corner, v11: Size, Sugar level, Add-ons
   with Extra shot) for the options demo; and 15 at the nearby-city stores (milk tea, shawarma,
-  sizzling silog, lechon manok sauce, bibingka, pancit, ube halaya).
+  sizzling silog, lechon manok sauce, bibingka, pancit, ube halaya); and 23 at the defense
+  stores (`k`/`m`/`t`, below: sizes, sugar levels, Add-ons).
   Vendors `v1`–`v12` are daytime stores; `n1`–`n12` are night stores (evening until morning,
   every day) so the demo also works at night. Hours can't cross midnight (opens < closes), so a
   night store has two ranges per day: evening–23:59 and 00:00–morning.
@@ -1109,6 +1110,15 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   `c1`–`c8` are nearby-city stores (day and evening hours): Kawit and Bacoor (6.5 and 7.3 km;
   no part of those cities is 8 km or more from campus), General Trias (9–16 km) and
   Dasmariñas (11–15 km), so each distance filter (1/3/5/10/20 km) shows a different set.
+  **Defense stores (added 2026-12-07)**: 30 more stores, ALL open 9:00 AM – 5:00 PM every day
+  (the thesis defense's hours), 4 products each, every photo reused from `seed/photos/`
+  (none new; still no photo twice in one store): `k1`–`k10` within 2 km of campus (the
+  campus is on the Bacoor border, so 4 are in Bacoor's Mambog I/II, Salinas II and Panapaan
+  V, 6 in Imus), `m1`–`m10` farther in Imus (3.3–6.7 km: Buhay na Tubig, Alapan, Anabu,
+  Bucandala, Malagasang, Pasong Buaya), `t1`–`t10` in nearby cities (Bacoor 2, Kawit,
+  Noveleta, Rosario, Tanza 2, General Trias, Dasmariñas 2; 2.4–14.4 km). Logins
+  `nonoy@`…`nita@klows.test`; phones `0900 123 47xx/48xx/49xx`. With them: 11 / 27 / 40 /
+  54 / 62 stores within 1 / 3 / 5 / 10 / 20 km.
   Pins are rounded to 3 decimals (about 100 m) on purpose: the repo is public, so the seed
   never holds a point on one real house; each was checked against OpenStreetMap (residential,
   not on water, a main road, a school or the campus) and its `area` is its barangay. The
@@ -1137,10 +1147,11 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks �
   `popular` food is picked about 3 times as often (so best sellers look real); order times
   lean toward lunch, early dinner and late evening (so "Busiest hours" has a shape).
   `customer@`/`customer2@` have 3 past orders each, one of them not rated yet. Ate Lorna has
-  2 reviews waiting for a reply. Oven ni Carmi, Mang Ben's, Mang Isko's and Ate Liza's stay
-  "New" (< 3 reviews). The nearby-city stores have 3–5 past orders each; their food is picked
-  after the older stores' (`ADDED_LATER`), so adding them didn't change those stores' past
-  orders. Fixed random seed, so every run makes the same data (except the public points,
+  2 reviews waiting for a reply. Oven ni Carmi, Mang Ben's, Mang Isko's, Ate Liza's, Kuya
+  Arnel's (k9) and Kuya Jojo's (t4) stay "New" (< 3 reviews). The nearby-city stores have
+  3–5 past orders each, the defense stores 5–8; each later group's food is picked after the
+  older stores' (`ADDED_LATER`: c, then k/m/t), so adding them didn't change older stores'
+  past orders (about 390 orders and 280 reviews in all). Fixed random seed, so every run makes the same data (except the public points,
   which the database picks); dates count back from the
   day it runs, so seed the day before a demo. Inserted with the secret key (history, not new
   orders: new orders still only come from `place_order()`).
