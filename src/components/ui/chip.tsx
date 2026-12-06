@@ -5,8 +5,8 @@ import { Icon } from "@/components/icons";
 // it stands out from the white ones. Never wraps or shrinks, so the text is never cut off.
 export function chipClass(on: boolean, extra = "") {
   const base =
-    "inline-flex min-h-11 flex-none items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap";
-  return `${base} ${on ? "bg-primary text-white" : "bg-surface text-ink ring-1 ring-line ring-inset"} ${extra}`;
+    "inline-flex min-h-11 flex-none items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors";
+  return `${base} ${on ? "bg-primary text-white hover:bg-primary-dark" : "bg-surface text-ink ring-1 ring-line ring-inset hover:ring-primary/40"} ${extra}`;
 }
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { on: boolean; check?: boolean };

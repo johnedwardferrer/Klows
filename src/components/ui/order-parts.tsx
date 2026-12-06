@@ -75,7 +75,7 @@ type Line = Pick<OrderItem, "name" | "price" | "qty"> & { options?: { group: str
 // option on its own line with its group ("Size: Large") so nothing is missed in the kitchen.
 export function ItemLines({ items, detailed = false }: { items: Line[]; detailed?: boolean }) {
   return (
-    <ul className="grid gap-2.5 text-[15px]">
+    <ul className="grid gap-2.5 text-[15px] tabular-nums">
       {items.map((i, n) => (
         <li key={n} className="flex gap-2">
           <span className="w-8 flex-none font-semibold text-muted">{i.qty}×</span>
@@ -96,7 +96,7 @@ export function ItemLines({ items, detailed = false }: { items: Line[]; detailed
                 </div>
               ))}
           </div>
-          <span className="font-semibold">{formatPrice(i.price * i.qty)}</span>
+          <span className="flex-none font-semibold">{formatPrice(i.price * i.qty)}</span>
         </li>
       ))}
     </ul>
@@ -115,7 +115,7 @@ export function Totals({
   delivery: boolean;
 }) {
   return (
-    <dl className="grid gap-1.5 text-[15px]">
+    <dl className="grid gap-1.5 text-[15px] tabular-nums">
       <div className="flex justify-between">
         <dt className="text-muted">Subtotal</dt>
         <dd>{formatPrice(subtotal)}</dd>

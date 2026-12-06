@@ -43,7 +43,7 @@ export function ProductCard({
   const block = productBlock(product, vendor);
   const tone = categoryOf(product.category)?.tone ?? "mint";
   return (
-    <div className={`relative flex min-w-0 flex-col rounded-card bg-surface px-2 pt-2 pb-3 shadow-card ${className}`}>
+    <div className={`relative flex min-w-0 flex-col rounded-card bg-surface px-2 pt-2 pb-3 shadow-card transition-shadow hover:shadow-raised ${className}`}>
       <Link
         href={`/product/${product.id}`}
         aria-label={product.name}
@@ -61,7 +61,7 @@ export function ProductCard({
       </div>
       <div className="mx-1 truncate text-[12.5px] text-muted">{vendor.name}</div>
       <div className="mx-1 mt-auto flex items-center justify-between pt-2">
-        <span className="text-base font-bold">{formatPrice(product.price)}</span>
+        <span className="text-base font-bold tabular-nums">{formatPrice(product.price)}</span>
         {!block && <AddButton product={product} vendor={vendor} />}
       </div>
     </div>
@@ -81,7 +81,7 @@ export function ProductRow({
   const block = productBlock(product, vendor);
   const tone = categoryOf(product.category)?.tone ?? "mint";
   return (
-    <div className="relative flex items-center gap-3 p-3.5">
+    <div className="relative flex items-center gap-3 p-3.5 transition-colors hover:bg-bg">
       <Link
         href={`/product/${product.id}`}
         aria-label={product.name}
@@ -95,7 +95,7 @@ export function ProductRow({
           <div className="mt-0.5 line-clamp-2 text-[13px] text-muted">{product.description}</div>
         )}
         <div className="mt-1.5 flex items-center gap-2">
-          <span className="text-base font-bold">{formatPrice(product.price)}</span>
+          <span className="text-base font-bold tabular-nums">{formatPrice(product.price)}</span>
           {!product.is_available && (
             <Pill tone="neutral">Unavailable</Pill>
           )}

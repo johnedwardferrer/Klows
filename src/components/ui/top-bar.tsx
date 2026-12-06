@@ -29,7 +29,7 @@ export function TopBar({
             if (window.history.length > 1) router.back();
             else router.push(fallback);
           }}
-          className="grid h-11 w-11 flex-none place-items-center rounded-full active:bg-line"
+          className="grid h-11 w-11 flex-none place-items-center rounded-full hover:bg-line active:bg-line"
         >
           <Icon name="back" />
         </button>

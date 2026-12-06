@@ -124,7 +124,7 @@ export function VendorCard({
     <div className={`relative ${className}`} data-testid="vendor-card">
     <Link
       href={`/store/${vendor.id}`}
-      className="block overflow-hidden rounded-card bg-surface shadow-card"
+      className="block overflow-hidden rounded-card bg-surface shadow-card transition-shadow hover:shadow-raised"
     >
       <VendorBanner vendorId={vendor.id} emojis={emojis} dim={status !== "open" || serve?.ok === false}>
         <span className="absolute top-3 left-3 flex flex-wrap gap-1.5">

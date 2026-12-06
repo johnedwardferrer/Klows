@@ -1,3 +1,4 @@
+import { FoodPhoto } from "@/components/food-photo";
 import { TONE_CLASS, type Tone } from "@/lib/categories";
 
 // A product photo, or (no photo) the emoji on a woven "bilao" tray on a soft colored
@@ -18,19 +19,7 @@ export function FoodArt({
   round?: boolean;
 }) {
   const shape = round ? "rounded-full" : "rounded-btn";
-  if (photoUrl) {
-    return (
-      // Product photos come from Supabase Storage at any size; a plain img keeps it simple.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={photoUrl}
-        alt=""
-        loading="lazy"
-        className={`aspect-square flex-none object-cover ${shape} ${dim ? "opacity-60 grayscale" : ""} ${className}`}
-      />
-    );
-  }
-  return (
+  const tile = (
     <span
       aria-hidden="true"
       className={`art aspect-square flex-none ${shape} ${TONE_CLASS[tone]} ${dim ? "is-dim" : ""} ${className}`}
@@ -38,6 +27,16 @@ export function FoodArt({
       <Bilao emoji={emoji} />
     </span>
   );
+  if (photoUrl) {
+    return (
+      <FoodPhoto
+        src={photoUrl}
+        fallback={tile}
+        className={`aspect-square flex-none object-cover ${shape} ${dim ? "opacity-60 grayscale" : ""} ${className}`}
+      />
+    );
+  }
+  return tile;
 }
 
 // The woven tray with an emoji on a banana leaf (styles in globals.css). Default width is

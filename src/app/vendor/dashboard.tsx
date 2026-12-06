@@ -226,7 +226,7 @@ function Stat({
 }) {
   const body = (
     <>
-      <b className="block text-[26px] leading-tight font-bold" data-testid={testId}>
+      <b className="block text-[26px] leading-tight font-bold tabular-nums" data-testid={testId}>
         {value}
       </b>
       <span className={`text-[13px] font-semibold ${hot ? "text-white/90" : "text-muted"}`}>{label}</span>
@@ -234,7 +234,7 @@ function Stat({
   );
   const cls = `block min-h-[80px] rounded-card p-3.5 shadow-card ${hot ? "bg-primary text-white" : "bg-surface"}`;
   return href ? (
-    <Link href={href} className={`${cls} active:scale-[.99]`}>
+    <Link href={href} className={`${cls} transition hover:shadow-raised active:scale-[.99]`}>
       {body}
     </Link>
   ) : (

@@ -17,7 +17,7 @@ export function Stepper({
   label: string;
 }) {
   const btn =
-    "grid h-11 w-11 place-items-center rounded-full bg-surface shadow-card disabled:opacity-40 active:scale-95";
+    "grid h-11 w-11 place-items-center rounded-full bg-surface shadow-card transition hover:text-primary disabled:opacity-40 disabled:hover:text-ink active:scale-95";
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
   return (
     <div className="inline-flex items-center rounded-full bg-line p-[3px]">
@@ -33,7 +33,7 @@ export function Stepper({
           const n = Number(e.target.value.replace(/\D/g, ""));
           if (Number.isFinite(n)) onChange(clamp(n));
         }}
-        className="h-11 w-12 bg-transparent text-center font-bold outline-none"
+        className="h-11 w-12 bg-transparent text-center font-bold tabular-nums outline-none"
       />
       <button type="button" onClick={() => onChange(clamp(value + 1))} disabled={value >= max} aria-label={`Raise ${label}`} className={btn}>
         <Icon name="plus" className="h-4 w-4" />

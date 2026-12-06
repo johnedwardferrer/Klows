@@ -991,6 +991,13 @@ Categories (ids): rice, noodles, trays, merienda, street, bread, cakes, drinks â
 - Sideways-scrolling rows use `ScrollRow` (faded edges show there is more to swipe). A sheet
   with action buttons passes them as `BottomSheet`'s `footer`, so only the content scrolls and
   the buttons never cover it.
+- Polish rules (UI pass, 2026-12-06): mouse hover states use plain `hover:` (Tailwind v4
+  applies them only with a mouse, so phones never keep a hover color); pressable things
+  show the hand cursor (`@layer base`); `prefers-reduced-motion` turns animations off
+  (`globals.css`); money, counts and quantities use `tabular-nums`. `BottomSheet` locks the
+  page behind it (`useScrollLock`, also used by the full-screen pin picker), keeps Tab
+  inside and gives focus back on close. Product photos go through `FoodPhoto`
+  (`src/components/food-photo.tsx`): a photo that fails to load shows the emoji tile.
 - Shared parts for both sides are in `src/components/ui/`: `TabBar`, `TopBar`, `BottomSheet`, `Chip`, `ScrollRow`,
   `EmptyState`, `Pill`/`StatusPill`, order parts (`ItemLines`, `Totals`, `Timeline`), `Switch` +
   `SettingRow`, `Stepper`, `TextField`/`TextAreaField` (with `error`), `Notice`. Reuse them.

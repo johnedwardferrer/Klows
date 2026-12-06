@@ -81,6 +81,29 @@ html {
     background: color-mix(in srgb, var(--color-primary) 22%, white);
     color: var(--color-ink);
   }
+  /* Tailwind v4 gives buttons the arrow cursor; with a mouse, things you can press show
+     the hand, like links. Phones have no cursor, so nothing changes there. */
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Phones and computers set to "reduce motion": no sliding sheets, pulsing or smooth
+   scrolling. Things still appear, just without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 body {
@@ -322,4 +345,13 @@ body {
 }
 .animate-rise {
   animation: rise 0.2s ease;
+}
+/* The dark backdrop behind a sheet fades in under the rising panel. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.animate-fade-in {
+  animation: fade-in 0.2s ease;
 }

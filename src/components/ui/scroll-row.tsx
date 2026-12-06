@@ -47,7 +47,9 @@ export function ScrollRow({
 
   const scrollBy = (dir: 1 | -1) => {
     const el = row.current;
-    if (el) el.scrollBy({ left: dir * Math.max(120, el.clientWidth * 0.8), behavior: "smooth" });
+    if (!el) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * Math.max(120, el.clientWidth * 0.8), behavior: still ? "auto" : "smooth" });
   };
 
   return (

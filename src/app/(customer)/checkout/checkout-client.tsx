@@ -372,11 +372,11 @@ export function CheckoutClient({ storeId, profile }: { storeId: string | null; p
 
         <section className={card}>
           <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="text-[17px] font-bold">Order summary</h2>
-            <span className="truncate text-[13px] text-muted">{cart.vendorName}</span>
+            <h2 className="flex-none text-[17px] font-bold">Order summary</h2>
+            <span className="min-w-0 truncate text-[13px] text-muted">{cart.vendorName}</span>
           </div>
           <ItemLines items={cart.items} />
-          <dl className="mt-3 grid gap-1.5 border-t border-line pt-3 text-[15px]">
+          <dl className="mt-3 grid gap-1.5 border-t border-line pt-3 text-[15px] tabular-nums">
             <div className="flex justify-between">
               <dt className="text-muted">Subtotal</dt>
               <dd>{formatPrice(subtotal)}</dd>

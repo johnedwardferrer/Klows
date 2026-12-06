@@ -6,7 +6,7 @@ import type { Product } from "@/lib/vendors";
 import { useCart } from "./cart-provider";
 
 const PLUS =
-  "relative z-[2] grid h-11 w-11 flex-none place-items-center rounded-full bg-accent text-on-accent active:scale-95";
+  "relative z-[2] grid h-11 w-11 flex-none place-items-center rounded-full bg-accent text-on-accent transition hover:brightness-95 active:scale-95";
 
 // The mango "+" button: adds one of this food to the cart straight away.
 // Food from another store goes in its own cart (each store is a separate order).

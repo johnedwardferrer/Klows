@@ -41,8 +41,8 @@ export function TabBar({ label, tabs }: { label: string; tabs: Tab[] }) {
               key={tab.href}
               href={tab.href}
               aria-current={on ? "page" : undefined}
-              className={`relative flex min-h-[50px] flex-1 flex-col items-center justify-center gap-[3px] rounded-btn px-0.5 text-[11.5px] font-semibold ${
-                on ? "text-primary" : "text-muted"
+              className={`relative flex min-h-[50px] flex-1 flex-col items-center justify-center gap-[3px] rounded-btn px-0.5 text-[11.5px] font-semibold transition-colors ${
+                on ? "text-primary" : "text-muted hover:text-ink"
               }`}
             >
               <span className="relative">
@@ -56,7 +56,7 @@ export function TabBar({ label, tabs }: { label: string; tabs: Tab[] }) {
                   <span
                     aria-hidden="true"
                     data-testid={`badge-${tab.label.toLowerCase()}`}
-                    className="absolute -top-1.5 -right-2.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] leading-none font-bold text-white"
+                    className="absolute -top-1.5 -right-2.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] leading-none font-bold text-white tabular-nums"
                   >
                     {badge > 99 ? "99+" : badge}
                   </span>

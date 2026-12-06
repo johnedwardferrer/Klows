@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
+import { useScrollLock } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_LOCATION } from "@/lib/config";
 
@@ -44,6 +45,7 @@ function Picker({ initial, onClose, onDone }: { initial: Point | null; onClose: 
   const [pin, setPin] = useState<Point | null>(initial);
   const [focus, setFocus] = useState(0);
   const [gps, setGps] = useState<{ asking: boolean; error: string }>({ asking: false, error: "" });
+  useScrollLock(true);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
