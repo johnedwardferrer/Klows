@@ -465,11 +465,16 @@ async function main() {
   const burst = await Promise.all(
     Array.from({ length: 8 }, (_, i) => order(i % 2 === 0 ? custA : custB)),
   );
+  // Two customers place 4 orders each, and since Step 20 a customer may have at most 2
+  // pending orders: when one customer's 3rd order arrives while a slot is still free, it is
+  // refused with TOO_MANY_PENDING (checked after FULLY_BOOKED) and another order gets that
+  // slot. Which happens depends on arrival order, so both refusals are accepted; what
+  // matters is that exactly 3 get through and nothing else goes wrong.
   const ok = burst.filter((r) => !r.error).length;
-  const full = burst.filter((r) => r.error?.message === "FULLY_BOOKED").length;
+  const refused = burst.filter((r) => r.error?.message === "FULLY_BOOKED" || r.error?.message === "TOO_MANY_PENDING").length;
   check(
-    "8 simultaneous orders with 3 slots left: exactly 3 succeed, 5 are FULLY_BOOKED",
-    ok === 3 && full === 5,
+    "8 simultaneous orders with 3 slots left: exactly 3 succeed, 5 are FULLY_BOOKED (or TOO_MANY_PENDING)",
+    ok === 3 && refused === 5,
     burst.map((r) => r.error?.message ?? "ok"),
   );
 }
