@@ -28,6 +28,8 @@ export type CartCheck =
       hours: Hours[];
       problems: CartProblems & { messages: string[] };
       pricesChanged: boolean;
+      // Product photos by product id (the cart itself keeps only the emoji).
+      photos: Map<string, string>;
       retry: () => void;
       // Checks again in the background, keeping the current result on screen.
       recheck: () => void;
@@ -143,6 +145,7 @@ export function useCartCheck(cart: Cart | null): CartCheck {
       hours: data.hours,
       problems: { ...base, messages },
       pricesChanged: data.pricesChanged,
+      photos: new Map(data.products.flatMap((p) => (p.photo_url ? [[p.id, p.photo_url] as const] : []))),
       retry,
       recheck,
     };

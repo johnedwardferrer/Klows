@@ -176,8 +176,10 @@ function StoreCart({
         <FoodArt
           emoji={item.emoji}
           tone={categoryOf(item.category)?.tone ?? "mint"}
+          photoUrl={check.state === "ready" ? check.photos.get(item.productId) : null}
           dim={!!issue}
-          className="w-16"
+          // self-start: a flex row would otherwise stretch the square tile into a tall one.
+          className="w-16 self-start"
         />
         <div className="min-w-0 flex-1">
           <div className="leading-tight font-semibold">{item.name}</div>
@@ -194,7 +196,7 @@ function StoreCart({
           )}
           <div className="mt-2 flex items-center justify-between gap-2">
             <QtyStepper qty={item.qty} name={item.name} onChange={(q) => setQty(cart.vendorId, item.key, q)} />
-            <span className="font-bold">{formatPrice(item.price * item.qty)}</span>
+            <span className="font-bold tabular-nums">{formatPrice(item.price * item.qty)}</span>
           </div>
         </div>
         <button

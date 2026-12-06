@@ -117,17 +117,18 @@ export default async function StorePage({ params }: Props) {
           <HeartButton vendorId={vendor.id} vendorName={vendor.name} onImage className="absolute top-3 left-3" />
         </VendorBanner>
         <div className="px-4 pt-4 pb-5">
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Name first, then status and rating side by side, then the rest. */}
+          <h1 className="text-2xl leading-tight font-bold tracking-tight">{vendor.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <StatusPill status={status} />
-            {vendor.vendor_type && <Pill tone="neutral">{vendor.vendor_type}</Pill>}
-            {vendor.is_demo && <DemoTag />}
             <a href="#reviews" className="-my-2 inline-flex min-h-11 items-center px-1 text-[14px]">
               <RatingBadge rating={vendor} />
             </a>
+            {vendor.vendor_type && <Pill tone="neutral">{vendor.vendor_type}</Pill>}
+            {vendor.is_demo && <DemoTag />}
           </div>
-          <h1 className="mt-2.5 mb-1 text-2xl font-bold tracking-tight">{vendor.name}</h1>
           {(vendor.description || vendor.tagline) && (
-            <p className="text-muted">{vendor.description || vendor.tagline}</p>
+            <p className="mt-2.5 text-muted">{vendor.description || vendor.tagline}</p>
           )}
 
           {status !== "open" && (

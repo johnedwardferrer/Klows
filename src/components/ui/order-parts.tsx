@@ -52,7 +52,11 @@ export function Timeline({ steps, timeZone }: { steps: TimelineStep[]; timeZone:
               {s.state === "now" && <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-primary" />}
             </span>
             <div className="min-w-0 pt-0.5">
-              <div className={`font-semibold ${s.state === "todo" ? "text-muted" : ""}`}>{s.label}</div>
+              <div
+                className={`font-semibold ${s.state === "todo" ? "text-muted" : s.state === "now" ? "font-bold text-primary-dark" : ""}`}
+              >
+                {s.label}
+              </div>
               {(s.at || s.reason) && (
                 <div className="text-[13px] text-muted">
                   {s.at && formatClock(s.at, timeZone)}
